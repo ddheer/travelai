@@ -277,6 +277,7 @@ var S={
   options:[],picks:{},anchor:'',optState:'idle',optMsg:'',resultsFor:'',openId:null,wide:false,chosen:null,
   minRating:'8',minRental:'4.8',dMiles:'',dFrom:'',sort:'price',sortDir:1,show:'all',openPass:false,openFail:false,checkIds:[],cardMsg:{},cardReply:{},cardDone:{},reqOpen:{},cardBusy:'',sources:[],left:0,judge:'idle',judgeMsg:'',loadMsg:'',busySince:0,geo:false,searchedAt:0
 };
+var JUDGE_GROUP=6,JUDGE_AT_ONCE=4;
 var HOSTED=!!window.roamHost,sample=null,sampleReady=false,mcp=null,mcpReady=false,runId=0,ctl=null,timer=null,foundSeq=0;
 
 try{
@@ -332,6 +333,13 @@ function errCopy(e){
   if(c==='session_expired')return 'Your Claude session has expired. Sign in again, then reload this page.';
   if(c==='invalid_json')return 'The answer came back in a form the page could not read. Select the button to try again.';
   if(c==='refused')return 'Claude declined this request. Change the city or the entries and try again.';
+  if(c==='timeout')return 'Claude took too long to answer. Select the button to try again.';
+  if(c==='network')return 'The connection to the app was lost. Check your connection and try again.';
+  if(c==='passcode')return 'The passcode is missing or wrong. Reload the page and enter it again.';
+  if(c==='claude_not_set')return 'Claude is not set up in this web version yet.';
+  if(c==='claude_key')return 'The Claude key on the host was not accepted. The owner checks the key in the host settings.';
+  if(c==='claude_request')return 'Claude did not accept the request'+(e.message?': '+str(e.message,200):'.');
+  if(c==='too_long')return 'The request was too long for one analysis.';
   return 'Something went wrong while asking Claude. Select the button to try again.';
 }
 
@@ -691,27 +699,79 @@ async function judge(my,signal){
   if(!sample){S.judge='none';done();renderOptions();return;}
   S.judge='loading';S.busySince=Date.now();renderOptions();
   var cands=S.options.map(function(o){var b=rank(o);return {id:o.id,name:o.name,type:o.kind||'unknown',district:o.district||'unknown',miles_to_anchor:o.miles==null?null:Math.round(o.miles*10)/10,within_miles_of_anchor:o.miles==null&&o.within?o.within:null,guest_rating:o.rating||null,rating_scale:o.scale===5?5:10,passes_rating:!ratingCheck(o),passes_distance:!distCheck(o),reviews:o.reviews||null,lowest_total_usd:b.price,tax_included:b.tax,price_notes:b.attrs,facilities:o.amen.slice(0,18)};});
-  var prompt='You are the judging step of a travel stay finder. Reply with only one JSON object, no other text.\n\n'+
-    'Traveller brief:\n'+JSON.stringify({place:S.city,anchor:S.anchor,check_in:S.checkin,check_out:S.checkout,nights:nights(),guests:S.guests,wants_to_do:onNames(S.interests),must_haves:S.must.concat(distVague()?['Distance around '+distVague()+' miles from '+S.anchor]:[]),preferred_budget_usd_total:num(S.budget)||null})+'\n\n'+
-    'Stays found by live search, with live prices. Do not change, add or invent any price, rating or stay:\n'+JSON.stringify(cands)+'\n\n'+
-    'Return exactly this shape:\n{"stays":[{"id":string,"rules":[{"rule":string,"status":"met"|"not met"|"unknown","note":string}],"must_haves_ok":boolean,"reason":string,"praised":[string],"complaints":[string],"tradeoff":string,"not_verified":[string]}],"picks":{"value":string,"convenient":string}}\n\n'+
+  var brief=JSON.stringify({place:S.city,anchor:S.anchor,check_in:S.checkin,check_out:S.checkout,nights:nights(),guests:S.guests,wants_to_do:onNames(S.interests),must_haves:S.must.concat(distVague()?['Distance around '+distVague()+' miles from '+S.anchor]:[]),preferred_budget_usd_total:num(S.budget)||null});
+  var allPrices=cands.map(function(c){return c.lowest_total_usd;}).filter(function(x){return x>0;}).sort(function(x,y){return x-y;}),allMiles=cands.map(function(c){return c.miles_to_anchor;}).filter(function(x){return x!=null;}).sort(function(x,y){return x-y;});
+  var summary={stays_in_whole_list:cands.length,lowest_total_usd:allPrices[0]||null,median_total_usd:allPrices[Math.floor(allPrices.length/2)]||null,highest_total_usd:allPrices[allPrices.length-1]||null,nearest_miles_to_anchor:allMiles.length?allMiles[0]:null,farthest_miles_to_anchor:allMiles.length?allMiles[allMiles.length-1]:null};
+  /* whole=true asks for every stay and the picks in one answer. whole=false asks for one group of a longer list. */
+  function judgePrompt(list,whole){
+    return 'You are the judging step of a travel stay finder. Reply with only one JSON object, no other text.\n\n'+
+    'Traveller brief:\n'+brief+'\n\n'+
+    'Stays found by live search, with live prices. Do not change, add or invent any price, rating or stay:\n'+JSON.stringify(list)+'\n\n'+
+    (whole?'':'These stays are one part of a longer list. Summary of the whole list, for comparison only:\n'+JSON.stringify(summary)+'\n\n')+
+    'Return exactly this shape:\n{"stays":[{"id":string,"rules":[{"rule":string,"status":"met"|"not met"|"unknown","note":string}],"must_haves_ok":boolean,"reason":string,"praised":[string],"complaints":[string],"tradeoff":string,"not_verified":[string]}]'+(whole?',"picks":{"value":string,"convenient":string}':'')+'}\n\n'+
     'Rules:\n- One entry in stays for every id given, same ids.\n- A stay of type "Rental on Airbnb" is a private rental: use its facilities line for beds and baths, and treat host presence and kitchen as unknown unless stated.\n- rules: one entry per must_have. Use the facilities given first, then what you reliably know about this property. Use "unknown" when you cannot tell. note under 90 characters.\n'+
     '- A must_have that begins "Distance around" is judged from miles_to_anchor. Read a general wording sensibly, for example "walking" as about 1 mile and "a few" as about 3 miles, and state the miles in the note.\n- must_haves_ok is false only when a must_have is "not met".\n- reason: one sentence on why this stay does or does not suit this traveller, using the price, rating and distance given.\n'+
     '- praised and complaints: up to 3 short themes each from what you know guests generally say about this property. Use [] when you do not know the property.\n'+
-    '- tradeoff: one sentence comparing its price against its location, relative to the other stays given.\n- not_verified: 1 to 3 short things to confirm before paying, such as parking fee, cancellation terms or front desk hours.\n'+
-    '- picks.value: the id with the best balance of price, rating and distance among stays with must_haves_ok true, passes_rating true and passes_distance true. picks.convenient: the id closest to the anchor among those same stays.\n'+
+    '- tradeoff: one sentence comparing its price against its location, relative to the other stays given'+(whole?'':' and to the summary of the whole list')+'.\n- not_verified: 1 to 3 short things to confirm before paying, such as parking fee, cancellation terms or front desk hours.\n'+
+    (whole?'- picks.value: the id with the best balance of price, rating and distance among stays with must_haves_ok true, passes_rating true and passes_distance true. picks.convenient: the id closest to the anchor among those same stays.\n':'')+
     '- Plain text only, no markdown. Write in plain English without contractions.';
-  try{
-    var d=await sample.json(prompt,{signal:signal});
-    if(my!==runId)return;
-    var map={};S.options.forEach(function(o){map[o.id]=o;});
+  }
+  function valuePrompt(list){
+    return 'You are the judging step of a travel stay finder. Reply with only one JSON object, no other text.\n\n'+
+    'Traveller brief:\n'+brief+'\n\n'+
+    'These stays passed every check. The prices are live. Do not change, add or invent any price, rating or stay:\n'+JSON.stringify(list.map(function(o){var b=rank(o);return {id:o.id,name:o.name,type:o.kind||'unknown',miles_to_anchor:o.miles==null?null:Math.round(o.miles*10)/10,guest_rating:o.rating||null,rating_scale:o.scale===5?5:10,reviews:o.reviews||null,lowest_total_usd:b.price,tax_included:b.tax};}))+'\n\n'+
+    'Return exactly this shape:\n{"value":string}\n\nRules:\n- value: the id with the best balance of price, guest rating and distance to the anchor for this traveller. Use only an id from the list.';
+  }
+  function applyStays(d){
+    var map={},n=0;S.options.forEach(function(o){map[o.id]=o;});
     arr(d&&d.stays).forEach(function(j){j=j||{};var o=map[str(j.id,8)];if(!o)return;
       o.rules=arr(j.rules).slice(0,12).map(function(r){r=r||{};var s=str(r.status,10).toLowerCase();return {rule:str(r.rule,80),status:s==='met'?'met':s==='not met'?'notmet':'unknown',note:str(r.note,140)};});
       o.mustFail=j.must_haves_ok===false;o.reason=str(j.reason,260);
       o.praised=arr(j.praised).slice(0,3).map(function(x){return str(x,80);});o.complaints=arr(j.complaints).slice(0,3).map(function(x){return str(x,80);});
-      o.tradeoff=str(j.tradeoff,260);o.not_verified=arr(j.not_verified).slice(0,4).map(function(x){return str(x,120);});o.judged=true;
+      o.tradeoff=str(j.tradeoff,260);o.not_verified=arr(j.not_verified).slice(0,4).map(function(x){return str(x,120);});
+      if(!o.judged){o.judged=true;n++;}
     });
-    S.picks={value:str(d&&d.picks&&d.picks.value,8),convenient:str(d&&d.picks&&d.picks.convenient,8)};
+    return n;
+  }
+  try{
+    if(HOSTED){
+      /* On the web every request must finish inside the host's time limit, so the stays are judged in small groups, a few groups at a time. */
+      var groups=[],gi=0,judged=0,lastErr=null,k;
+      for(k=0;k<cands.length;k+=JUDGE_GROUP)groups.push(cands.slice(k,k+JUDGE_GROUP));
+      var worker=async function(){
+        while(gi<groups.length){
+          var g=groups[gi++],tries=0;
+          for(;;){
+            try{var part=await sample.json(judgePrompt(g,false),{signal:signal});if(my!==runId)return;judged+=applyStays(part);softRender();break;}
+            catch(e){
+              if(my!==runId)return;
+              if(e&&e.code==='cancelled')throw e;
+              lastErr=e;
+              if(++tries>1||!(e&&(e.code==='rate_limited'||e.code==='timeout'||e.code==='network')))break;
+              await new Promise(function(r){setTimeout(r,6000);});
+              if(my!==runId)return;
+            }
+          }
+        }
+      };
+      var ws=[];for(k=0;k<JUDGE_AT_ONCE;k++)ws.push(worker());
+      await Promise.all(ws);
+      if(my!==runId)return;
+      if(!judged)throw lastErr||{code:'failed'};
+      var okList=S.options.filter(function(o){return o.judged&&passes(o);});
+      S.picks={value:'',convenient:''};
+      if(okList.length===1)S.picks.value=okList[0].id;
+      else if(okList.length>1){
+        try{var pv=await sample.json(valuePrompt(okList),{signal:signal});if(my!==runId)return;S.picks.value=str(pv&&pv.value,8);}
+        catch(e2){if(my!==runId)return;if(e2&&e2.code==='cancelled')throw e2;}
+      }
+      if(judged<cands.length){S.judge='error';S.judgeMsg='The analysis finished for '+judged+' of '+cands.length+' stays. '+errCopy(lastErr)+' The live prices below are complete.';done();renderOptions();return;}
+    }else{
+      var d=await sample.json(judgePrompt(cands,true),{signal:signal});
+      if(my!==runId)return;
+      applyStays(d);
+      S.picks={value:str(d&&d.picks&&d.picks.value,8),convenient:str(d&&d.picks&&d.picks.convenient,8)};
+    }
     S.judge='ok';
   }catch(e){
     if(my!==runId)return;

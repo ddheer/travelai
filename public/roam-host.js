@@ -57,6 +57,7 @@
   }, function () { return { sources: [], claude: false }; });
   window.roamHost = {
     status: status,
+    usage: [], /* tokens used by each Claude request in this visit, for cost checks */
     locate: function (city, near, signal) { return api('/api/locate', { city: city, near: near }, signal); }
   };
   window.claude = {
@@ -68,7 +69,17 @@
             callTool: function (server, tool, input, opts) { return api('/api/mcp', { server: server, tool: tool, input: input }, opts && opts.signal); }
           };
         }
-        return null; /* Claude analysis is added in a later step, once the key is set on the host. */
+        if (name === 'sample' && s.claude) {
+          return {
+            json: function (prompt, opts) {
+              return api('/api/sample', { prompt: prompt }, opts && opts.signal).then(function (d) {
+                if (d.usage) window.roamHost.usage.push(d.usage);
+                return d.json;
+              });
+            }
+          };
+        }
+        return null; /* No Claude key on the host: the page still searches for live prices. */
       });
     }
   };

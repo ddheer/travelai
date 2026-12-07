@@ -6,7 +6,7 @@ const { SOURCES } = require('../lib/mcp');
 module.exports = async function (req, res) {
   send(res, 200, {
     sources: Object.keys(SOURCES),
-    claude: false,
+    claude: !!process.env.ANTHROPIC_API_KEY,
     passcode: passcodeSet(),
     setup: needsSetup(),
     unlocked: passcodeOk(req)
