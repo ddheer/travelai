@@ -568,6 +568,8 @@ function parseAirbnbPage(p,within){
 }
 function mcpCopy(e,name){
   var c=e&&e.code;
+  if(HOSTED&&c==='server_refused')return name+' refused the connection. The owner checks the '+(name==='Airbnb'?'Apify token':'connection')+' in the host settings.';
+  if(HOSTED&&(c==='server_not_connected'||c==='not_in_manifest'))return name+' is not connected in this web version yet.';
   if(name==='Airbnb'&&(c==='server_not_connected'||c==='selection_required'||c==='server_not_found'))return 'Airbnb is searched through Apify, which is not connected. Add Apify in Claude under Settings, Connectors.';
   if(c==='server_not_connected'||c==='selection_required'||c==='server_not_found')return name+' is not connected. Add it in Claude under Settings, Connectors.';
   if(c==='needs_reauth')return name+' needs reconnecting in Claude under Settings, Connectors.';
@@ -637,7 +639,7 @@ async function runOptions(){
   if(signal.aborted){S.optState='error';S.optMsg='Search stopped.';renderOptions();return;}
   var geo=isFinite(loc.lat)&&isFinite(loc.lng);
   S.anchor=loc.anchor||loc.destination;S.geo=geo;S.at=geo?{lat:loc.lat,lng:loc.lng}:null;
-  S.loadMsg=mcp.servers?'Searching '+mcp.servers.join(' and ')+' for live prices':'Searching Expedia, Booking.com, Trivago, Tripadvisor and Airbnb for live prices';renderOptions();
+  S.loadMsg=mcp.servers?'Searching '+listOf(mcp.servers.map(function(n){return n==='Apify'?'Airbnb':n;}))+' for live prices':'Searching Expedia, Booking.com, Trivago, Tripadvisor and Airbnb for live prices';renderOptions();
 
   var exBase={destination:loc.destination,check_in_date:S.checkin,check_out_date:S.checkout,adult_count:S.guests,limit:25,query_text:'hotels in '+loc.destination,user_locale:'en-US',user_location:{country:'US'},client_device_info:{device_type:'desktop',agent_name:'ClaudeAI'}};
   var exCheap=JSON.parse(JSON.stringify(exBase));exCheap.sort_type='CHEAPEST';exCheap.search_radius=lim?Math.max(1,Math.ceil(lim)):8;
@@ -850,7 +852,7 @@ function renderOptions(){
     return;
   }
   if(S.resultsFor!==searchKey())body.append(h('div',{'class':'banner warn'},'Your stay details changed after this search. ',h('button',{type:'button','class':'btn sm',text:'Search again',onclick:runOptions})));
-  body.append(h('div',{'class':'banner',text:'Every price is live from the source named beside it, for your dates, fetched at '+new Date(S.searchedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+(HOSTED?'. Trivago, Tripadvisor and hotel-site totals are before tax, so they will be higher at checkout.':'. Expedia totals include tax and fees. Booking.com, Trivago, Tripadvisor, hotel-site and Airbnb totals are before tax, so they will be higher at checkout.')+' A stay is ranked on its lowest tax-included price when it has one, unless a before-tax price is lower by more than 20 percent.'+(S.left>0?' '+S.left+(S.left===1?' more result':' more results')+' further from '+S.anchor+' or higher in price '+(S.left===1?'was':'were')+' left out.':'')}));
+  body.append(h('div',{'class':'banner',text:'Every price is live from the source named beside it, for your dates, fetched at '+new Date(S.searchedAt).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'. Expedia totals include tax and fees. Booking.com, Trivago, Tripadvisor, hotel-site and Airbnb totals are before tax, so they will be higher at checkout.'+' A stay is ranked on its lowest tax-included price when it has one, unless a before-tax price is lower by more than 20 percent.'+(S.left>0?' '+S.left+(S.left===1?' more result':' more results')+' further from '+S.anchor+' or higher in price '+(S.left===1?'was':'were')+' left out.':'')}));
   if(S.judge==='loading')body.append(busy('Checking each stay against your must-haves'));
   if(S.judge==='error')body.append(h('div',{'class':'banner warn',text:S.judgeMsg}));
   if(S.judge==='none')body.append(h('div',{'class':'banner warn',text:HOSTED?'The must-have check and the analysis need Claude, which is not set up in this web version yet. The live prices are complete.':'Claude is not available in this view, so the must-have check and the analysis are missing. The live prices are complete.'}));
@@ -921,7 +923,7 @@ function renderOptions(){
   var hasAb=S.sources.filter(function(x){return x.name==='Airbnb'&&(x.ok||x.pasted);}).length>0;
   body.append(h('div',{'class':'banner'},HOSTED?'Vrbo is not connected, so its prices are not live here. ':'Vrbo has no connection that Claude can search, so its prices are not live here. ',
     h('a',{href:'https://www.vrbo.com/search?destination='+q+'&startDate='+S.checkin+'&endDate='+S.checkout+'&adults='+S.guests,target:'_blank',rel:'noopener',text:'Search Vrbo for these dates'}),'.',
-    hasAb?' Airbnb results above are the first two pages of the Airbnb search inside the map area around your anchor. ':HOSTED?' Airbnb is not connected in this web version yet. ':' Airbnb is searched through the Apify connector. ',
+    hasAb?' Airbnb results above are the first two pages of the Airbnb search inside the map area around your anchor. ':HOSTED?(mcp&&mcp.servers&&mcp.servers.indexOf('Apify')>=0?' Airbnb returned no rentals for this search. ':' Airbnb is not connected in this web version yet. '):' Airbnb is searched through the Apify connector. ',
     h('a',{href:'https://www.airbnb.com/s/'+q+'/homes?checkin='+S.checkin+'&checkout='+S.checkout+'&adults='+S.guests,target:'_blank',rel:'noopener',text:'Open the Airbnb search'}),'.'));
 }
 function slug(n){return n.replace(/[^a-z0-9]+/gi,'-');}
@@ -1219,7 +1221,7 @@ $('stay-form').addEventListener('submit',function(e){e.preventDefault();runOptio
 window.addEventListener('hashchange',route);
 renderForm();renderGuide();route();
 function listOf(a){return a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.join('');}
-if(HOSTED)window.roamHost.status.then(function(st){var n=arr(st&&st.sources),all=['Trivago','Tripadvisor','Expedia','Booking.com','Airbnb'],off=all.filter(function(x){return n.indexOf(x)<0;});
+if(HOSTED)window.roamHost.status.then(function(st){var n=arr(st&&st.sources).map(function(x){return x==='Apify'?'Airbnb':x;}),all=['Trivago','Tripadvisor','Expedia','Booking.com','Airbnb'],off=all.filter(function(x){return n.indexOf(x)<0;});
   document.querySelector('footer').textContent='Test version on the web. Prices are live from '+(n.length?listOf(n):'no source yet')+', including the booking sites and hotel sites that Trivago and Tripadvisor list. '+(off.length?listOf(off)+(off.length>1?' are':' is')+' not connected in this web version yet. ':'')+'This page does not book a stay or take payment.';});
 var NOC='Claude is not available in this view, so the page cannot search. Open this page inside Claude while signed in.';
 if(window.claude&&typeof window.claude.use==='function'){
