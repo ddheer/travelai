@@ -54,29 +54,42 @@ Expedia totals include tax and fees. Booking.com, Trivago, Tripadvisor, hotel-si
 
 `POST /api/quote`
 
-Rechecks one stay room by room before the traveller decides. The search returns each site's headline price, which is the cheapest room of any kind. A quote names the room each price buys.
+Rechecks one stay across its sellers before the traveller decides. The search returns each site's headline price, which is the cheapest room of any kind. A quote lists every seller's price for the stay side by side, and names the room wherever the seller states it.
 
 | Field | Needed | Meaning |
 |---|---|---|
 | `name` | Yes | The stay's name, as returned by the search. |
-| `city` | No | City and country. It helps find the right property when names are similar. |
+| `city` | No | City and country. Expedia needs it, and it stops a stay of the same name in another city from being matched. |
 | `check_in`, `check_out` | Yes | Dates as `YYYY-MM-DD`. |
 | `guests` | No | Adults. Default 2. |
+| `sellers` | No | Limit the checks, for example `["Booking.com","Trivago"]`. Default: all three. |
+
+The three checks run at the same time. One that fails is reported in `sources` and the others still answer.
+
+| Check | What it returns | Tax |
+|---|---|---|
+| Booking.com | Every available room with its rates: room name, bathroom, cancellation deadline, meal plan. | Not stated |
+| Trivago | One price for each seller it lists for the stay, such as Hotels.com, Expedia or the stay's own site, with that seller's terms. The room is not named. | Not stated |
+| Expedia | One total for the stay. The room is not named. | Included |
 
 The answer:
 
 | Field | Meaning |
 |---|---|
-| `source` | The seller that was rechecked. This version rechecks Booking.com only. |
-| `matched_name`, `name_matches` | The property the seller matched, and whether its name agrees with the name asked for. When `name_matches` is false, confirm it is the same stay. |
-| `property_url` | The seller's page for the stay and dates. |
-| `rooms` | Rooms with availability, lowest price first. |
-| `lowest` | The lowest-priced room and rate. |
-| `notes` | Limits of this quote, in plain words. |
+| `sources` | Each check that ran: `name`, `ok`, `matched_name`, `name_matches`, `property_url`, the count of `offers`, and `error` when it failed. When `name_matches` is false, confirm it is the same stay. |
+| `offers` | Every price found, lowest first. |
+| `lowest` | The lowest offer by the search's rule: a tax-included price when there is one, unless a price without tax stated is lower by more than 20 percent. |
+| `lowest_with_tax` | The lowest offer whose total includes tax, or null. |
+| `rooms`, `rooms_source` | Booking.com's rooms with availability, lowest price first. |
+| `notes` | Limits of this quote in plain words, including a warning when sellers disagree widely on the price. |
+
+Each offer: `seller`, `found_on` (the check that returned it), `level` (`room` when the room is named, `stay` when it is the seller's cheapest room of any kind), `room`, `bed_from_name`, `private_bathroom`, `total_usd` for the whole stay, `tax_included` (true, or null when the seller does not say), `free_cancellation` (true, false, or null when not stated), `free_cancellation_until`, `meal_plan`, `terms` (the seller's own wording) and `url` to that offer.
 
 Each room: `room` (the seller's room name), `bed_from_name` (king, queen, double, twin and so on, when the room name says it), `private_bathroom` (true, false, or null when the facilities do not say), `size_sqm`, `max_occupancy`, `facilities`, and `rates`.
 
 Each rate: `total_usd` for the whole stay, `tax_included` (null: the seller does not say in this answer), `free_cancellation`, `free_cancellation_until`, `meal_plan`, `rooms_left`, and `url` to that room and rate at the seller.
+
+Not rechecked: Tripadvisor, which returns one price without naming the seller, and Airbnb, whose rentals are already one listing with one price in the search. The stay's own website is listed only when Trivago carries it.
 
 ## Other requests
 

@@ -5,7 +5,7 @@ const { quote } = require('../lib/quote');
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const STATUS = { not_connected: 503, rate_limited: 429, timeout: 504 };
 
-// Rechecks one stay room by room: room name, bathroom, cancellation deadline, price and booking link. See API.md.
+// Rechecks one stay across its sellers: each seller's price, and the room, bathroom, cancellation deadline and booking link where stated. See API.md.
 module.exports = async function (req, res) {
   if (req.method !== 'POST') return sendError(res, 405, 'method', 'Use POST.');
   if (!passcodeOk(req)) return sendError(res, 401, 'passcode', 'The passcode is missing or wrong.');
@@ -15,7 +15,8 @@ module.exports = async function (req, res) {
     city: String(b.city || '').trim().slice(0, 80),
     check_in: String(b.check_in || ''),
     check_out: String(b.check_out || ''),
-    guests: Math.round(Number(b.guests === undefined ? 2 : b.guests))
+    guests: Math.round(Number(b.guests === undefined ? 2 : b.guests)),
+    sellers: Array.isArray(b.sellers) ? b.sellers.map(function (x) { return String(x).slice(0, 30); }).slice(0, 6) : null
   };
   if (!q.name) return sendError(res, 400, 'bad_request', 'name is needed: the stay to recheck.');
   if (!DATE.test(q.check_in) || !DATE.test(q.check_out)) return sendError(res, 400, 'bad_request', 'check_in and check_out are needed as YYYY-MM-DD.');
