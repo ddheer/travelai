@@ -544,6 +544,15 @@ function parseTripadvisor(p){
 }
 function abHalf(t){t=String(t||'').replace(/,\s*$/,'').trim();var h=t.length/2;return t.length%2===0&&t.slice(0,h)===t.slice(h)?t.slice(0,h):t;}
 function parseAirbnbPage(p,within){
+  if(p&&Array.isArray(p.airbnb))return p.airbnb.map(function(x){x=x||{};
+    var rid=str(x.rid,24),title=str(x.title,80),second=str(x.subtitle,90),hotel=/^Hotel in /i.test(second)||arr(x.badges).indexOf('Featured hotel')>=0;
+    if(!rid||!num(x.total)||Number(x.nights)!==nights())return null;
+    var name=hotel?title:(second||title);if(!name)return null;
+    var area=/ in (.+)$/.exec(hotel?second:title);
+    return {name:name,lat:typeof x.lat==='number'?x.lat:NaN,lng:typeof x.lng==='number'?x.lng:NaN,within:within,rid:rid,rating:Number(x.rating)||0,reviews:Number(x.reviews)||0,scale:5,rental:true,
+      kind:hotel?'Hotel room on Airbnb':'Rental on Airbnb',district:area?str(area[1],40):'',amen:(hotel?[]:[title]).concat(arr(x.beds).map(function(b){return str(b,40);}),x.free_cancellation?['Free cancellation']:[]),
+      prices:[{source:'Airbnb',total:num(x.total),tax:false,url:'https://www.airbnb.com/rooms/'+rid+'?check_in='+S.checkin+'&check_out='+S.checkout+'&adults='+S.guests,attrs:['Includes Airbnb fees'].concat(x.discounted?['Discounted']:[])}]};
+  }).filter(Boolean);
   var md='';
   try{var b=p&&typeof p.body==='string'?JSON.parse(p.body):p;md=String((b&&b.markdown)||(p&&p.markdown)||'');}catch(e){md='';}
   var parts=md.split(/\]\(https:\/\/www\.airbnb\.[a-z.]+\/rooms\/(\d+)[^)]*\)/),rows=[],seen={};
