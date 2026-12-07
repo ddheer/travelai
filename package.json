@@ -1,0 +1,12 @@
+{
+  "name": "roam-stays",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Roam Stays: one search across travel sites, with the lowest trusted price for each stay.",
+  "scripts": {
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
