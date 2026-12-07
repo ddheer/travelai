@@ -1,7 +1,7 @@
 # Roam Stays API (test mode)
 
 One search across travel sites, returned as one list of stays with a live price from each source.
-This version searches only. It does not hold, book or take payment.
+This version searches and quotes. It does not hold, book or take payment.
 
 ## Access
 
@@ -50,6 +50,34 @@ Each stay:
 Rows for the same stay from different sources are joined by name and position.
 Expedia totals include tax and fees. Booking.com, Trivago, Tripadvisor, hotel-site and Airbnb totals are before tax.
 
+## Quote
+
+`POST /api/quote`
+
+Rechecks one stay room by room before the traveller decides. The search returns each site's headline price, which is the cheapest room of any kind. A quote names the room each price buys.
+
+| Field | Needed | Meaning |
+|---|---|---|
+| `name` | Yes | The stay's name, as returned by the search. |
+| `city` | No | City and country. It helps find the right property when names are similar. |
+| `check_in`, `check_out` | Yes | Dates as `YYYY-MM-DD`. |
+| `guests` | No | Adults. Default 2. |
+
+The answer:
+
+| Field | Meaning |
+|---|---|
+| `source` | The seller that was rechecked. This version rechecks Booking.com only. |
+| `matched_name`, `name_matches` | The property the seller matched, and whether its name agrees with the name asked for. When `name_matches` is false, confirm it is the same stay. |
+| `property_url` | The seller's page for the stay and dates. |
+| `rooms` | Rooms with availability, lowest price first. |
+| `lowest` | The lowest-priced room and rate. |
+| `notes` | Limits of this quote, in plain words. |
+
+Each room: `room` (the seller's room name), `bed_from_name` (king, queen, double, twin and so on, when the room name says it), `private_bathroom` (true, false, or null when the facilities do not say), `size_sqm`, `max_occupancy`, `facilities`, and `rates`.
+
+Each rate: `total_usd` for the whole stay, `tax_included` (null: the seller does not say in this answer), `free_cancellation`, `free_cancellation_until`, `meal_plan`, `rooms_left`, and `url` to that room and rate at the seller.
+
 ## Other requests
 
 | Request | Purpose |
@@ -61,7 +89,7 @@ Expedia totals include tax and fees. Booking.com, Trivago, Tripadvisor, hotel-si
 
 ## Not built yet
 
-The booking steps are planned in this order, all in test mode first: quote (recheck one price with tax, cancellation deadline and amount due today), hold, approve, book, confirm.
+The quote step rechecks Booking.com only; rechecking the other sellers of the same stay, and tax and amount due today, are not built. The remaining booking steps are planned in this order, all in test mode first: hold, approve, book, confirm.
 Hotels will be booked through a hotel booking supplier in its test mode. Airbnb, Vrbo and membership prices will join the search, and their booking will be a handoff to the seller's own checkout.
 
 ## Host settings

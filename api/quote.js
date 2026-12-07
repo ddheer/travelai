@@ -1,0 +1,31 @@
+'use strict';
+const { send, sendError, readJson, passcodeOk } = require('../lib/http');
+const { quote } = require('../lib/quote');
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const STATUS = { not_connected: 503, rate_limited: 429, timeout: 504 };
+
+// Rechecks one stay room by room: room name, bathroom, cancellation deadline, price and booking link. See API.md.
+module.exports = async function (req, res) {
+  if (req.method !== 'POST') return sendError(res, 405, 'method', 'Use POST.');
+  if (!passcodeOk(req)) return sendError(res, 401, 'passcode', 'The passcode is missing or wrong.');
+  const b = (await readJson(req)) || {};
+  const q = {
+    name: String(b.name || '').trim().slice(0, 120),
+    city: String(b.city || '').trim().slice(0, 80),
+    check_in: String(b.check_in || ''),
+    check_out: String(b.check_out || ''),
+    guests: Math.round(Number(b.guests === undefined ? 2 : b.guests))
+  };
+  if (!q.name) return sendError(res, 400, 'bad_request', 'name is needed: the stay to recheck.');
+  if (!DATE.test(q.check_in) || !DATE.test(q.check_out)) return sendError(res, 400, 'bad_request', 'check_in and check_out are needed as YYYY-MM-DD.');
+  const n = Math.round((Date.parse(q.check_out + 'T00:00:00Z') - Date.parse(q.check_in + 'T00:00:00Z')) / 86400000);
+  if (!(n >= 1 && n <= 30)) return sendError(res, 400, 'bad_request', 'check_out must be 1 to 30 nights after check_in.');
+  if (!(q.guests >= 1 && q.guests <= 16)) return sendError(res, 400, 'bad_request', 'guests must be 1 to 16.');
+  try {
+    send(res, 200, await quote(q));
+  } catch (e) {
+    const code = (e && e.code) || 'failed';
+    sendError(res, STATUS[code] || 502, code, (e && e.message) || 'The quote could not be completed.');
+  }
+};
