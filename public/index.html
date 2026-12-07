@@ -919,9 +919,9 @@ function renderOptions(){
   }
   var q=encodeURIComponent(S.city);
   var hasAb=S.sources.filter(function(x){return x.name==='Airbnb'&&(x.ok||x.pasted);}).length>0;
-  body.append(h('div',{'class':'banner'},'Vrbo has no connection that Claude can search, so its prices are not live here. ',
+  body.append(h('div',{'class':'banner'},HOSTED?'Vrbo is not connected, so its prices are not live here. ':'Vrbo has no connection that Claude can search, so its prices are not live here. ',
     h('a',{href:'https://www.vrbo.com/search?destination='+q+'&startDate='+S.checkin+'&endDate='+S.checkout+'&adults='+S.guests,target:'_blank',rel:'noopener',text:'Search Vrbo for these dates'}),'.',
-    hasAb?' Airbnb results above are the first two pages of the Airbnb search inside the map area around your anchor. ':' Airbnb is searched through the Apify connector. ',
+    hasAb?' Airbnb results above are the first two pages of the Airbnb search inside the map area around your anchor. ':HOSTED?' Airbnb is not connected in this web version yet. ':' Airbnb is searched through the Apify connector. ',
     h('a',{href:'https://www.airbnb.com/s/'+q+'/homes?checkin='+S.checkin+'&checkout='+S.checkout+'&adults='+S.guests,target:'_blank',rel:'noopener',text:'Open the Airbnb search'}),'.'));
 }
 function slug(n){return n.replace(/[^a-z0-9]+/gi,'-');}
@@ -1218,7 +1218,9 @@ wireAdd('area-new','area-add',function(v){S.areas.push({name:v,summary:'Stays ar
 $('stay-form').addEventListener('submit',function(e){e.preventDefault();runOptions();});
 window.addEventListener('hashchange',route);
 renderForm();renderGuide();route();
-if(HOSTED)document.querySelector('footer').textContent='Test version on the web. Prices are live from Trivago and Tripadvisor, including the booking sites and hotel sites they list. Expedia, Booking.com and Airbnb are not connected in this web version yet. This page does not book a stay or take payment.';
+function listOf(a){return a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a.join('');}
+if(HOSTED)window.roamHost.status.then(function(st){var n=arr(st&&st.sources),all=['Trivago','Tripadvisor','Expedia','Booking.com','Airbnb'],off=all.filter(function(x){return n.indexOf(x)<0;});
+  document.querySelector('footer').textContent='Test version on the web. Prices are live from '+(n.length?listOf(n):'no source yet')+', including the booking sites and hotel sites that Trivago and Tripadvisor list. '+(off.length?listOf(off)+(off.length>1?' are':' is')+' not connected in this web version yet. ':'')+'This page does not book a stay or take payment.';});
 var NOC='Claude is not available in this view, so the page cannot search. Open this page inside Claude while signed in.';
 if(window.claude&&typeof window.claude.use==='function'){
   window.claude.use('sample').then(function(s){sample=s||null;sampleReady=true;},function(){sampleReady=true;});
