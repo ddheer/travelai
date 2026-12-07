@@ -1,0 +1,34 @@
+'use strict';
+const { send, sendError, readJson, passcodeOk } = require('../lib/http');
+const { search } = require('../lib/search');
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const NAMES = ['Expedia', 'Booking.com', 'Trivago', 'Tripadvisor', 'Airbnb'];
+
+// One request, every connected source, one list of stays with live prices. See API.md.
+module.exports = async function (req, res) {
+  if (req.method !== 'POST') return sendError(res, 405, 'method', 'Use POST.');
+  if (!passcodeOk(req)) return sendError(res, 401, 'passcode', 'The passcode is missing or wrong.');
+  const b = (await readJson(req)) || {};
+  const q = {
+    city: String(b.city || '').trim().slice(0, 80),
+    near: String(b.near || '').trim().slice(0, 80),
+    check_in: String(b.check_in || ''),
+    check_out: String(b.check_out || ''),
+    guests: Math.round(Number(b.guests === undefined ? 2 : b.guests)),
+    within_miles: Number(b.within_miles) > 0 ? Math.min(50, Number(b.within_miles)) : 0,
+    limit: Number(b.limit) > 0 ? Math.min(200, Math.round(Number(b.limit))) : 0,
+    sources: Array.isArray(b.sources) ? b.sources.filter(function (n) { return NAMES.indexOf(n) >= 0; }) : []
+  };
+  if (!q.city) return sendError(res, 400, 'bad_request', 'city is needed.');
+  if (!DATE.test(q.check_in) || !DATE.test(q.check_out)) return sendError(res, 400, 'bad_request', 'check_in and check_out are needed as YYYY-MM-DD.');
+  const n = Math.round((Date.parse(q.check_out + 'T00:00:00Z') - Date.parse(q.check_in + 'T00:00:00Z')) / 86400000);
+  if (!(n >= 1 && n <= 30)) return sendError(res, 400, 'bad_request', 'check_out must be 1 to 30 nights after check_in.');
+  if (!(q.guests >= 1 && q.guests <= 16)) return sendError(res, 400, 'bad_request', 'guests must be 1 to 16.');
+  if (Array.isArray(b.sources) && b.sources.length && !q.sources.length) return sendError(res, 400, 'bad_request', 'sources may hold: ' + NAMES.join(', ') + '.');
+  try {
+    send(res, 200, await search(q));
+  } catch (e) {
+    sendError(res, 502, 'failed', 'The search could not be completed.');
+  }
+};
