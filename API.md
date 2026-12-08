@@ -44,6 +44,7 @@ Each stay:
 | `guest_rating`, `rating_scale`, `reviews` | Rating on a scale of 10 for hotels and 5 for Airbnb rentals. |
 | `latitude`, `longitude`, `miles_to_anchor` | Position and distance from the anchor. `within_miles_of_anchor` is given instead when only the search area is known. |
 | `facilities` | Short facility lines from the sources. |
+| `image` | One photo address for the stay, as the source gives it, or an empty string. The photo is linked, not copied. The right to display each source's photos in another product is not yet checked. |
 | `prices` | Every live price found for the stay: `source`, `total_usd` for the whole stay, `tax_included`, `url` to that offer, and `notes` such as "Free cancellation". |
 | `lowest` | The price the stay is ranked on. A tax-included price is preferred, unless a before-tax price is lower by more than 20 percent. |
 
@@ -98,7 +99,22 @@ Not rechecked: Tripadvisor, which returns one price without naming the seller, a
 | `GET /api/status` | Which sources are connected, and whether Claude is set up. No passcode needed. |
 | `POST /api/locate` with `city`, `near` | Coordinates for the place to stay near. |
 | `POST /api/sample` with `prompt` | One Claude request that answers with a JSON object. Used for the city guide and the analysis. |
-| `POST /api/mcp` with `server`, `tool`, `input` | One search on one source, returned unchanged. Used by the page. |
+| `POST /api/mcp` with `server`, `tool`, `input` | One search on one source, returned unchanged. Used by the earlier page (`classic.html`). |
+| `POST /api/routes` with `to`, `from`, `date`, `transit` | Travel times from each stay to one place: on foot, by car and by public transport. See below. |
+
+### Routes
+
+`POST /api/routes`
+
+```json
+{ "to": { "latitude": 38.7139, "longitude": -9.1394 },
+  "from": [{ "id": "stay-1", "latitude": 38.7223, "longitude": -9.1467 }],
+  "date": "2027-01-15", "transit": true }
+```
+
+Up to 80 stays in one request. The answer gives, for each `id`: `walk_min`, `walk_miles`, `drive_min`, `drive_miles`, and `transit` (`found`, `none`, `short_walk` or `not_checked`) with `transit_min` and `transit_lines`. Public transport is asked only for stays more than 12 minutes' walk and within 30 miles, for a departure at about 10 am local time on `date`. With `"transit": false` only walking and driving are returned, which is faster.
+
+Only coordinates and a date are sent. Walking and driving come from the public OSRM demonstration servers, and public transport from Transitous. These are free community services for test use. A licensed routing source is needed before public use.
 
 ## Not built yet
 

@@ -28,16 +28,16 @@
     var box = document.createElement('div');
     box.id = 'roam-gate';
     box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'roam-gate-title');
-    box.style.cssText = 'position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(32,59,50,.45)';
+    box.style.cssText = 'position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(0,0,0,.4)';
     var card = document.createElement('form');
-    card.style.cssText = 'background:#fff;border-radius:14px;padding:22px;max-width:360px;width:100%;display:flex;flex-direction:column;gap:12px;font:inherit;color:#203b32';
-    var t = document.createElement('h2'); t.id = 'roam-gate-title'; t.textContent = 'Roam Stays test'; t.style.cssText = 'margin:0;font-size:19px';
-    var p = document.createElement('p'); p.id = 'roam-gate-msg'; p.textContent = message || 'Enter the passcode you were given to open the app.'; p.style.cssText = 'margin:0;font-size:14px';
-    var lab = document.createElement('label'); lab.textContent = 'Passcode'; lab.setAttribute('for', 'roam-gate-in'); lab.style.cssText = 'font-size:13px;font-weight:700';
+    card.style.cssText = 'background:#fff;border-radius:8px;padding:26px;max-width:380px;width:100%;display:flex;flex-direction:column;gap:12px;font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;color:#0b0b0b';
+    var t = document.createElement('h2'); t.id = 'roam-gate-title'; t.textContent = 'Roam Stays'; t.style.cssText = 'margin:0;font:400 30px/1.1 "Instrument Serif",Georgia,serif';
+    var p = document.createElement('p'); p.id = 'roam-gate-msg'; p.textContent = message || 'Enter the passcode you were given to open the app.'; p.style.cssText = 'margin:0;font-size:14.5px;color:#6a6a6a';
+    var lab = document.createElement('label'); lab.textContent = 'Passcode'; lab.setAttribute('for', 'roam-gate-in'); lab.style.cssText = 'font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;margin-top:6px';
     var inp = document.createElement('input'); inp.id = 'roam-gate-in'; inp.type = 'password'; inp.autocomplete = 'off'; inp.required = true;
-    inp.style.cssText = 'font:inherit;padding:9px 12px;border:1px solid #cfd8cc;border-radius:10px';
+    inp.style.cssText = 'font:inherit;padding:10px 0;border:0;border-bottom:1px solid #0b0b0b;border-radius:0;outline:0';
     var btn = document.createElement('button'); btn.type = 'submit'; btn.textContent = 'Open the app';
-    btn.style.cssText = 'font:inherit;font-weight:700;color:#fff;background:#254f3f;border:1px solid #254f3f;border-radius:999px;padding:9px 18px;cursor:pointer';
+    btn.style.cssText = 'font:inherit;font-weight:600;color:#fff;background:#0b0b0b;border:0;border-radius:3px;padding:13px 24px;margin-top:8px;cursor:pointer';
     if (noEntry) card.append(t, p); else card.append(t, p, lab, inp, btn);
     box.append(card);
     card.addEventListener('submit', function (ev) {
@@ -58,7 +58,11 @@
   window.roamHost = {
     status: status,
     usage: [], /* tokens used by each Claude request in this visit, for cost checks */
-    locate: function (city, near, signal) { return api('/api/locate', { city: city, near: near }, signal); }
+    locate: function (city, near, signal) { return api('/api/locate', { city: city, near: near }, signal); },
+    /* The three requests the stays page is built on. See API.md. */
+    search: function (body, signal) { return api('/api/search', body, signal); },
+    quote: function (body, signal) { return api('/api/quote', body, signal); },
+    routes: function (body, signal) { return api('/api/routes', body, signal); }
   };
   window.claude = {
     use: function (name) {
