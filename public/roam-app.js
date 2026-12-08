@@ -446,8 +446,11 @@
   }
   function photo(node, s, z) {
     var im = node.tagName === 'IMG' ? node : el('img'), u = pic(s.img, z);
-    im.alt = ''; im.referrerPolicy = 'no-referrer'; im.hidden = !u;
-    im.onerror = function () { im.hidden = true; };
+    // Some sources (Expedia's search, for one) send no photo. The frame then says so, in place of an empty block.
+    var frame = im === node ? node.parentNode : node;
+    function none(off) { im.hidden = off; if (frame) frame.classList.toggle('noph', off); if (im === node && frame && frame.parentNode) frame.parentNode.classList.toggle('nophoto', off); }
+    im.alt = ''; im.referrerPolicy = 'no-referrer'; none(!u);
+    im.onerror = function () { none(true); };
     if (u) im.src = u; else im.removeAttribute('src');
     if (im !== node) node.appendChild(im);
   }

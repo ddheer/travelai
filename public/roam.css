@@ -465,3 +465,10 @@ a.go{text-decoration:none;text-align:center}
   /* The view switch scrolls sideways inside its own row, so the page itself never does. */
   .views>*,.segs{width:100%;min-width:0}
 }
+
+/* A stay whose source sends no photo: the pick drops its photo column, and a tile says so. */
+.theme-d .top.nophoto{grid-template-columns:1fr}
+.theme-d .top.nophoto .pickphoto{display:none}
+.noph{position:relative}
+.noph::after{content:'No photo from the seller';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;color:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.gn.noph::after,.rph.noph::after{content:''}
