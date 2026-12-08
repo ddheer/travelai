@@ -185,7 +185,8 @@
     fetch('https://en.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(name.replace(/ /g, '_')), { headers: { Accept: 'application/json' } })
       .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
         var src = d && d.type === 'standard' && ((d.originalimage && d.originalimage.width <= 2600 && d.originalimage.source) || (d.thumbnail && String(d.thumbnail.source || '').replace(/\/\d+px-/, '/960px-')));
-        if (photoFor !== name || !/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(src || '')) return;
+        // A drawing (a flag, a coat of arms, a map) is not a photo of the place, so it is not shown.
+        if (photoFor !== name || !/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(src || '') || /\.svg/i.test(src)) return;
         var im = $('photoimg'), cap = $('photocap'); cap.innerHTML = '';
         im.onload = function () { if (photoFor === name) fig.classList.add('on'); };
         im.alt = name; im.src = src;
