@@ -9,119 +9,18 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/roam.css">
-<script src="/roam-host.js"></script>
+<link rel="stylesheet" href="/journey.css">
 </head>
 <body>
 <div class="app theme-d" id="app">
   <div class="bar">
-    <a class="brand" href="/">roam<b>.</b></a>
-    <div class="nav">Stays, test version · <a href="/classic">Earlier page</a></div>
+    <a class="brand" id="brand" href="/"></a>
+    <div class="nav" id="nav"></div>
   </div>
-
-  <div class="wrap">
-    <section class="screen ask on" id="s-ask">
-      <div class="hero">
-        <div class="talk">
-          <p class="step">Four questions</p>
-          <h1 class="ask-q">Tell Roam about this trip.</h1>
-          <p class="why">Roam searches the sellers, opens the rooms behind the lowest prices, and shows the total of a room that fits how you stay.</p>
-          <div class="form">
-            <div class="fld">
-              <label class="fl" for="type">Where</label>
-              <input class="type" id="type" autocomplete="off" placeholder="City and country, for example Lisbon, Portugal" aria-controls="sugs" aria-expanded="false">
-              <div class="sugs" id="sugs" role="listbox" aria-label="Places that match" hidden></div>
-              <div class="opts" id="recent" hidden></div>
-            </div>
-            <div class="fld">
-              <p class="fl">When</p>
-              <div class="dates">
-                <label>Check-in<input type="date" id="din"></label>
-                <label>Check-out<input type="date" id="dout"></label>
-              </div>
-              <div class="acts" id="wk"></div>
-            </div>
-            <div class="fld">
-              <p class="fl">Who</p>
-              <div class="opts" id="who"></div>
-            </div>
-            <div class="fld">
-              <label class="fl" for="anchor">Close to</label>
-              <input class="type" id="anchor" autocomplete="off" placeholder="A station, an address or a sight">
-              <div class="opts" id="anchoropts"></div>
-              <p class="fh" id="anchorhint"></p>
-            </div>
-            <div class="fld">
-              <p class="fl">This trip <span>Optional</span></p>
-              <div class="opts" id="trip"></div>
-              <div class="fx" id="fx"></div>
-            </div>
-            <div class="fld">
-              <button class="link" id="moreb" type="button">Add a distance limit or a budget</button>
-              <div id="more" hidden>
-                <p class="fl">Distance <span>Optional</span></p>
-                <div class="opts" id="far"></div>
-                <p class="fh" id="farhint"></p>
-                <label class="fl gap" for="bud">Budget <span>Optional</span></label>
-                <input class="type narrow" id="bud" inputmode="numeric" autocomplete="off" placeholder="An amount in US dollars">
-                <p class="fh" id="budhint"></p>
-              </div>
-            </div>
-          </div>
-          <p class="err" id="askerr" role="alert" hidden></p>
-          <div class="done">
-            <button class="go" id="find" type="button">Find my stay</button>
-            <p class="rules" id="rules"></p>
-          </div>
-        </div>
-        <aside class="side">
-          <figure class="photo" id="photo">
-            <img id="photoimg" alt="">
-            <figcaption id="photocap"></figcaption>
-          </figure>
-          <div class="brief" id="brief"></div>
-        </aside>
-      </div>
-    </section>
-
-    <section class="screen answer" id="s-answer">
-      <div class="wait" id="wait" hidden>
-        <p class="kicker" id="waitk"></p>
-        <h1 class="say" id="waitsay"></h1>
-        <ol id="waitlist"></ol>
-        <p class="note" id="waitnote"></p>
-        <div class="acts" id="waitacts"></div>
-      </div>
-      <div class="col" id="result" hidden>
-        <div class="used" id="used"></div>
-        <div class="audit" id="audit"></div>
-        <div id="ladder3"></div>
-        <div id="receipts"></div>
-        <button class="ghost" id="seeall" type="button"></button>
-        <p class="cards" id="cards"></p>
-        <p class="srcs" id="srcs"></p>
-      </div>
-      <form class="askbar" id="askbar" hidden>
-        <input id="askin" autocomplete="off" placeholder="Ask Roam about these stays" aria-label="Ask Roam about these stays">
-        <button class="send" type="submit" aria-label="Ask">↑</button>
-      </form>
-    </section>
-
-    <section class="screen wall" id="s-wall">
-      <div class="step"><button class="link" id="backpick" type="button">Back to your pick</button></div>
-      <h1 class="say" id="wallsay"></h1>
-      <p class="sum" id="wallsum"></p>
-      <div class="views" id="views"></div>
-      <div class="lens" id="lens"></div>
-      <p class="lensay" id="lensay"></p>
-      <div class="exp" id="exp" hidden></div>
-      <div class="tiles" id="tiles"></div>
-      <div class="grid" id="grid" hidden></div>
-      <div class="ladder" id="ladder" hidden></div>
-    </section>
-  </div>
-
+  <div class="wrap"><div id="view"></div></div>
   <dialog class="sheet" id="sheet"><div class="in" id="sheetin"></div></dialog>
 </div>
-<script src="/roam-app.js"></script>
+<script src="/roam-host.js"></script>
+<script src="/roam-journey.js"></script>
 </body>
 </html>

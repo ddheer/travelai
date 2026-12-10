@@ -132,7 +132,8 @@ See `.env.example`. A source that needs a key is left out, and reported as not c
 | Address | What it is |
 | --- | --- |
 | `/` | The public page that explains Roam Stays. It can be indexed and needs no passcode. |
-| `/app` | The stays app. It is marked `noindex`, and every request it makes needs the passcode. |
+| `/app` | The stays app: the journey (itinerary or from scratch, the trip, how you always stay, each stop, the answer, the stay, the hand-off to the seller). Script `public/roam-journey.js`, styles `public/roam.css` and `public/journey.css`. It is marked `noindex`, and every request it makes needs the passcode. The trip is kept in the browser (`localStorage`, key `roam-journey-v1`); nothing about a trip is stored on the server. |
+| `/four` | The earlier four-question version of the app, kept for comparison. Script `public/roam-app.js`. |
 | `/go` | Roam's own link to a seller. It logs the click and sends the browser on to the seller in the same session. |
 
 ### `GET /go`
