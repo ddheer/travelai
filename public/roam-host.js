@@ -59,6 +59,7 @@
     status: status,
     usage: [], /* tokens used by each Claude request in this visit, for cost checks */
     locate: function (city, near, signal) { return api('/api/locate', { city: city, near: near }, signal); },
+    places: function (q, signal) { return api('/api/places', { q: q }, signal); },
     /* The three requests the stays page is built on. See API.md. */
     search: function (body, signal) { return api('/api/search', body, signal); },
     quote: function (body, signal) { return api('/api/quote', body, signal); },

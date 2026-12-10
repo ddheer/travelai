@@ -22,6 +22,7 @@ This version searches and quotes. It does not hold, book or take payment.
 | `within_miles` | No | Leave out stays farther than this from the anchor. |
 | `sources` | No | Limit the search to some of: `Expedia`, `Booking.com`, `Trivago`, `Tripadvisor`, `Airbnb`. Default: every connected source. |
 | `limit` | No | Return only the lowest-priced stays, up to this number. |
+| `centre` | No | `{latitude, longitude}` of the place, as returned by the places request. When given, the place is not looked up again. |
 
 The answer:
 
@@ -98,6 +99,7 @@ Not rechecked: Tripadvisor, which returns one price without naming the seller, a
 |---|---|
 | `GET /api/status` | Which sources are connected, and whether Claude is set up. No passcode needed. |
 | `POST /api/locate` with `city`, `near` | Coordinates for the place to stay near. |
+| `POST /api/places` with `q` | Up to five places whose name starts with the typed text, for suggestions while typing. Each has `name`, `region`, `country`, `label`, `latitude`, `longitude` and `population`. Only the typed text is sent on. The names come from Open-Meteo's geocoding search (GeoNames data), a free service for test use: a licensed source is needed before public use. |
 | `POST /api/sample` with `prompt` | One Claude request that answers with a JSON object. Used for the city guide and the analysis. |
 | `POST /api/mcp` with `server`, `tool`, `input` | One search on one source, returned unchanged. Used by the earlier page (`classic.html`). |
 | `POST /api/routes` with `to`, `from`, `date`, `transit` | Travel times from each stay to one place: on foot, by car and by public transport. See below. |
@@ -124,3 +126,28 @@ Hotels will be booked through a hotel booking supplier in its test mode. Airbnb,
 ## Host settings
 
 See `.env.example`. A source that needs a key is left out, and reported as not connected, until its key is set on the host.
+
+## Pages and outgoing links
+
+| Address | What it is |
+| --- | --- |
+| `/` | The public page that explains Roam Stays. It can be indexed and needs no passcode. |
+| `/app` | The stays app. It is marked `noindex`, and every request it makes needs the passcode. |
+| `/go` | Roam's own link to a seller. It logs the click and sends the browser on to the seller in the same session. |
+
+### `GET /go`
+
+| Field | Meaning |
+| --- | --- |
+| `u` | The seller page to open. It must be `https` and belong to a seller in the registry, or the link is refused with `400`. |
+| `stay` | The name of the stay, for the click log. |
+| `trip` | The place and the dates, for the click log. |
+| `room` | The room, when the link is for a named room. |
+
+The click log is one line of JSON on the server's own log: `event`, `at`, `seller`, `network`, `programme`, `affiliate`, `sub`, `stay`, `room`, `trip`. It holds no personal detail.
+
+### The link registry
+
+`lib/links.js` holds one row per seller: seller, addresses, network, programme status, ids, link template, commission and terms. An affiliate link is built only when a row's status is `active` and it has a template. Every other row gives a plain link. To add a programme, fill in that row's status, ids and template: `{url}` is the encoded seller page, `{sub}` is the sub-tracking value, and each id has its own `{name}`.
+
+The search, the quote and the page's ranking never read the registry. `GET /api/status` gives the page only the list of seller addresses (`link_hosts`), so that it can send seller links through `/go`. A link is built after the pick is made, when the traveller selects a seller.

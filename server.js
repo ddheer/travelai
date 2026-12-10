@@ -7,18 +7,20 @@ const path = require('path');
 const PORT = Number(process.env.PORT) || 4173;
 const PUBLIC = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
-const API = { status: require('./api/status'), mcp: require('./api/mcp'), locate: require('./api/locate'), sample: require('./api/sample'), search: require('./api/search'), quote: require('./api/quote'), routes: require('./api/routes') };
+const API = { status: require('./api/status'), mcp: require('./api/mcp'), locate: require('./api/locate'), places: require('./api/places'), sample: require('./api/sample'), search: require('./api/search'), quote: require('./api/quote'), routes: require('./api/routes'), go: require('./api/go') };
 
 http.createServer(function (req, res) {
   const url = new URL(req.url, 'http://localhost');
-  const m = /^\/api\/([a-z]+)$/.exec(url.pathname);
+  // The web host sends /go to /api/go (vercel.json) and serves /app from app.html. This server does the same.
+  const m = url.pathname === '/go' ? [0, 'go'] : /^\/api\/([a-z]+)$/.exec(url.pathname);
   if (m) {
     const fn = API[m[1]];
     if (!fn) { res.statusCode = 404; res.end('{"error":{"code":"not_found"}}'); return; }
     Promise.resolve(fn(req, res)).catch(function () { if (!res.writableEnded) { res.statusCode = 500; res.end('{"error":{"code":"failed"}}'); } });
     return;
   }
-  const rel = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
+  let rel = url.pathname === '/' ? 'index.html' : decodeURIComponent(url.pathname.slice(1));
+  if (!path.extname(rel)) rel += '.html';
   const file = path.normalize(path.join(PUBLIC, rel));
   if (file.indexOf(PUBLIC + path.sep) !== 0) { res.statusCode = 403; res.end('Not allowed'); return; }
   fs.readFile(file, function (err, data) {

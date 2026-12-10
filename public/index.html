@@ -1,100 +1,113 @@
 <!doctype html>
-<html lang="en" class="fine">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Roam Stays</title>
+<title>Roam Stays: the price of a stay that fits</title>
+<meta name="description" content="The cheapest room is rarely the room you'd accept. Roam checks the actual room against how you always stay, so the price you see is the price of a stay that fits.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="roam.css">
-<script src="roam-host.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0}
+h1,h2,h3,p,ol,ul,table{margin:0}
+:root{--bg:#fff;--ink:#0b0b0b;--muted:#6a6a6a;--line:#ececec;--accent:#0f6b47;--tint:#f3f3f3;--display:"Instrument Serif",Georgia,serif;--body:"Hanken Grotesk",system-ui,sans-serif}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:3px}
+.bar{display:flex;justify-content:space-between;align-items:center;max-width:1120px;margin:0 auto;padding:22px 32px}
+.brand{font-size:26px;font-weight:700;letter-spacing:-1px;text-decoration:none}
+.brand b{color:var(--accent)}
+.bar a.open{font-size:14.5px;font-weight:600}
+.wrap{max-width:1120px;margin:0 auto;padding:8px 32px 80px}
+.lab{font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.hero{padding:44px 0 64px;max-width:860px}
+.hero .lab{color:var(--accent)}
+h1{font-family:var(--display);font-weight:400;font-size:76px;line-height:1.0;letter-spacing:-1.2px;margin-top:18px;text-wrap:balance}
+.lead{font-size:21px;line-height:1.45;margin-top:24px;max-width:30em}
+.go{display:inline-block;margin-top:34px;background:var(--ink);color:#fff;font-weight:600;font-size:16px;padding:15px 30px;border-radius:3px;text-decoration:none}
+.small{font-size:13.5px;color:var(--muted);margin-top:14px;max-width:44em}
+section{padding:44px 0;border-top:1px solid var(--line)}
+section>.lab{display:block;margin-bottom:22px}
+h2{font-family:var(--display);font-weight:400;font-size:40px;line-height:1.08;letter-spacing:-.4px;max-width:20em;text-wrap:balance}
+.rows{margin-top:26px;max-width:860px}
+.r{display:grid;grid-template-columns:230px minmax(0,1fr);gap:6px 32px;padding:16px 0;border-top:1px solid var(--line)}
+.r:first-child{border-top:1.5px solid var(--ink)}
+.r .k{font-family:var(--display);font-size:34px;line-height:1;letter-spacing:-.4px}
+.r .k small{display:block;font-family:var(--body);font-size:12.5px;line-height:1.4;letter-spacing:0;color:var(--muted);margin-top:8px}
+.r .v b{display:block;font-weight:600}
+.r .v span{display:block;color:var(--muted);font-size:15px;margin-top:2px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px;margin-top:30px;list-style:none;padding:0}
+.steps li{border-top:1.5px solid var(--ink);padding-top:14px}
+.steps i{font-style:normal;font-size:10.5px;font-weight:600;letter-spacing:.1em;color:var(--accent)}
+.steps b{display:block;font-family:var(--display);font-weight:400;font-size:25px;line-height:1.15;margin:8px 0 8px}
+.steps span{display:block;font-size:15px;color:var(--muted)}
+.plain{list-style:none;padding:0;margin-top:22px;max-width:760px}
+.plain li{padding:13px 0;border-top:1px solid var(--line);font-size:16px}
+.plain li b{font-weight:600}
+.foot{font-size:13.5px;color:var(--muted);padding-top:26px;border-top:1px solid var(--line)}
+@media (max-width:820px){
+  .bar,.wrap{padding-left:20px;padding-right:20px}
+  .hero{padding:24px 0 44px}
+  h1{font-size:46px;letter-spacing:-.6px}
+  .lead{font-size:18px}
+  h2{font-size:30px}
+  .r{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr;gap:26px}
+  section{padding:36px 0}
+}
+</style>
 </head>
 <body>
-<div class="app theme-d" id="app">
-  <div class="bar">
-    <div class="brand">roam<b>.</b></div>
-    <div class="nav">Stays, test version · <a href="classic.html">Earlier page</a></div>
-  </div>
-
-  <div class="wrap">
-    <section class="screen ask on" id="s-ask">
-      <div class="hero">
-        <div class="talk">
-          <div class="step" id="step"></div>
-          <h1 class="ask-q" id="askq"></h1>
-          <p class="why" id="why"></p>
-          <input class="type" id="type" autocomplete="off" aria-label="Your answer">
-          <div class="opts" id="opts"></div>
-          <p class="err" id="askerr" role="alert" hidden></p>
-          <div class="fx" id="fx"></div>
-          <div class="acts" id="acts"></div>
-          <div class="done" id="done" hidden>
-            <p class="rules" id="rules"></p>
-            <button class="go" id="find" type="button">Find my stay</button>
-          </div>
-        </div>
-        <aside class="side">
-          <figure class="photo" id="photo">
-            <img id="photoimg" alt="">
-            <figcaption id="photocap"></figcaption>
-          </figure>
-          <div class="brief" id="brief"></div>
-        </aside>
-      </div>
-    </section>
-
-    <section class="screen answer" id="s-answer">
-      <div class="wait" id="wait" hidden>
-        <p class="kicker" id="waitk"></p>
-        <h1 class="say" id="waitsay"></h1>
-        <ol id="waitlist"></ol>
-        <p class="note" id="waitnote"></p>
-        <div class="acts" id="waitacts"></div>
-      </div>
-      <div class="col" id="result" hidden>
-        <div class="used" id="used"></div>
-        <div class="top">
-          <figure class="pickphoto"><img id="pickimg" alt=""></figure>
-          <div>
-            <p class="kicker" id="kicker"></p>
-            <h1 class="say" id="say"></h1>
-            <p class="sum" id="sum"></p>
-            <ul class="fit" id="fit"></ul>
-            <button class="go" id="rooms" type="button"></button>
-          </div>
-        </div>
-        <p class="label" id="wayslabel">Or choose by what matters</p>
-        <div class="ways" id="ways"></div>
-        <p class="label" id="asidelabel"></p>
-        <div class="aside" id="aside"></div>
-        <button class="ghost" id="seeall" type="button"></button>
-        <p class="cards" id="cards"></p>
-        <p class="srcs" id="srcs"></p>
-      </div>
-      <form class="askbar" id="askbar" hidden>
-        <input id="askin" autocomplete="off" placeholder="Ask Roam about these stays" aria-label="Ask Roam about these stays">
-        <button class="send" type="submit" aria-label="Ask">↑</button>
-      </form>
-    </section>
-
-    <section class="screen wall" id="s-wall">
-      <div class="step"><button class="link" id="backpick" type="button">Back to your pick</button></div>
-      <h1 class="say" id="wallsay"></h1>
-      <p class="sum" id="wallsum"></p>
-      <div class="views" id="views"></div>
-      <div class="lens" id="lens"></div>
-      <p class="lensay" id="lensay"></p>
-      <div class="exp" id="exp" hidden></div>
-      <div class="tiles" id="tiles"></div>
-      <div class="grid" id="grid" hidden></div>
-      <div class="ladder" id="ladder" hidden></div>
-    </section>
-  </div>
-
-  <dialog class="sheet" id="sheet"><div class="in" id="sheetin"></div></dialog>
+<div class="bar">
+  <a class="brand" href="/">roam<b>.</b></a>
+  <a class="open" href="/app">Open the app</a>
 </div>
-<script src="roam-app.js"></script>
+<main class="wrap">
+  <div class="hero">
+    <p class="lab">Roam Stays · private test</p>
+    <h1>The cheapest room is rarely the room you'd accept.</h1>
+    <p class="lead">Roam checks the actual room against how you always stay, so the price you see is the price of a stay that fits.</p>
+    <a class="go" href="/app">Open the app</a>
+    <p class="small">The app is in a private test and opens with a passcode. Roam may earn a commission, and it never affects ranking.</p>
+  </div>
+
+  <section>
+    <span class="lab">What a listed price leaves out</span>
+    <h2>A listed price is the cheapest room of any kind. Roam opens the room.</h2>
+    <div class="rows">
+      <div class="r"><p class="k">US$55<small>listed for three nights</small></p><p class="v"><b>Beds in a shared dormitory only.</b><span>Rated 7.9 of 10. No private room at that price.</span></p></div>
+      <div class="r"><p class="k">US$112<small>listed for three nights</small></p><p class="v"><b>A pod in a shared dormitory, with a shared bathroom.</b><span>The listed price was for a bed, not for a private room.</span></p></div>
+      <div class="r"><p class="k">US$121<small>listed for three nights</small></p><p class="v"><b>The lowest room that could be booked cost US$594.</b><span>The listed price could not be booked for these dates.</span></p></div>
+      <div class="r"><p class="k">US$203<small>listed for three nights</small></p><p class="v"><b>The lowest room with a queen bed and a private bathroom cost US$271.</b><span>The total of the room that fits is the price Roam shows.</span></p></div>
+    </div>
+    <p class="small">From Roam’s own test search: Amsterdam, 21 to 24 December 2026, one adult, with a queen bed or larger and a private bathroom as must-haves. Prices are whole-stay totals as the sellers showed them on the day of the test. Stay names are left out.</p>
+  </section>
+
+  <section>
+    <span class="lab">How it works</span>
+    <h2>One brief, checked against every room.</h2>
+    <ol class="steps">
+      <li><i>01</i><b>Say how you always stay</b><span>Bed size, a private bathroom, the lowest rating you accept. Roam remembers it on your device and applies it to every search.</span></li>
+      <li><i>02</i><b>Answer four questions</b><span>Where, when, who, and what the stay should be close to. Anything else about the trip is optional.</span></li>
+      <li><i>03</i><b>Roam opens the rooms</b><span>Roam searches Expedia, Booking.com, Trivago, Tripadvisor and Airbnb, opens the rooms behind the lowest prices, and checks each room against your brief.</span></li>
+      <li><i>04</i><b>One pick, with the reasons</b><span>The whole-stay total of a room that fits, each line of your brief it meets, the lower prices that were set aside and why, and anything Roam could not verify.</span></li>
+    </ol>
+  </section>
+
+  <section>
+    <span class="lab">What Roam does not do</span>
+    <h2>Roam finds and checks. You book with the seller.</h2>
+    <ul class="plain">
+      <li><b>Roam does not book, hold a room or take payment.</b> Each link opens the seller’s own page, where you confirm the price and the terms.</li>
+      <li><b>Roam never asks for a seller password or a card number.</b></li>
+      <li><b>Roam does not estimate tax.</b> Where a seller does not state tax, the words “tax not stated” stand beside the price.</li>
+      <li><b>This version searches for adults in one room, for stays of up to 30 nights.</b> Card and membership prices are not checked yet.</li>
+      <li><b>Roam may earn a commission, and it never affects ranking.</b> Stays are ranked on fit and total price first. A seller link is attached only after the pick is made.</li>
+    </ul>
+  </section>
+
+  <p class="foot">Roam Stays, test version.</p>
+</main>
 </body>
 </html>

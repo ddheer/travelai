@@ -472,3 +472,81 @@ a.go{text-decoration:none;text-align:center}
 .noph{position:relative}
 .noph::after{content:'No photo from the seller';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:8px;text-align:center;color:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
 .gn.noph::after,.rph.noph::after{content:''}
+/* Place suggestions under the "where" box */
+.sugs{max-width:520px}
+.sugrow{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--line);font-size:16.5px;cursor:pointer}
+.sugrow b{font-weight:600}
+.sugrow span{font-size:14.5px;color:var(--muted)}
+.sugrow:hover,.sugrow[aria-selected="true"]{background:var(--tint);box-shadow:-10px 0 0 var(--tint),-12px 0 0 var(--ink),10px 0 0 var(--tint)}
+
+/* ---------- Four questions on one screen ---------- */
+a.brand{text-decoration:none;color:inherit}
+.form{margin-top:26px;max-width:560px}
+.fld{padding:16px 0 18px;border-top:1px solid var(--line)}
+.fl{display:block;font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.fl span{color:var(--muted);margin-left:8px}
+.fl.gap{margin-top:26px}
+.fine .theme-d .fld .type{margin-top:4px;max-width:none}
+.fine .theme-d .fld .type.narrow{max-width:260px}
+.fld .opts{margin-top:12px}
+.fld .dates{margin-top:8px}
+.fld .acts{margin-top:12px;font-size:14px}
+.fld .add{width:150px}
+.fh{font-size:13.5px;color:var(--muted);margin-top:10px;max-width:36em}
+.fld .fx{margin-top:10px}
+.fld .sugs{max-width:none}
+.done .rules{font-size:13.5px;margin-top:18px;max-width:38em}
+
+/* ---------- The audit card: one pick, the total of the room that fits as the largest number, each line of the brief ---------- */
+.audit{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:start}
+.audit.none,.audit.nophoto{grid-template-columns:1fr}
+.audit.nophoto .pickphoto{display:none}
+.theme-d .say.au-name{font-size:40px;line-height:1.08}
+.au-price{margin-top:20px}
+.au-price small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.au-price b{display:block;font-family:var(--display);font-weight:400;font-size:112px;line-height:.92;letter-spacing:-2.5px;font-variant-numeric:lining-nums}
+.au-price.unv b{color:var(--muted)}
+.au-basis{font-size:15px;margin-top:12px;max-width:34em}
+.au-basis b{font-weight:600}
+.audit .sum{font-size:15px;margin-top:4px}
+.au-warn{font-size:14.5px;margin-top:16px;padding:2px 0 2px 14px;border-left:1px solid var(--ink);max-width:34em}
+.audit #fit{margin-top:22px;border-bottom:1px solid var(--line)}
+.audit .acts{margin-top:22px}
+.audit a.go,.audit .go.sm{margin-top:0}
+.label.sm{margin-top:26px!important;padding-top:0!important;border-top:0!important;color:var(--muted)!important}
+.sellers{list-style:none;padding:0;margin-top:8px;font-size:14.5px;color:var(--muted)}
+.sellers li{padding:8px 0;border-top:1px solid var(--line)}
+.sellers a{color:var(--ink);font-weight:600}
+.disc{max-width:38em}
+.also{display:grid;grid-template-columns:150px minmax(0,1fr);column-gap:26px;align-items:center;width:100%;text-align:left;padding:18px 0;border-bottom:1px solid var(--line)}
+.also:hover{background:var(--tint)}
+#ladder3 .ladder{margin-top:0}
+#ladder3 .label + .ladder .rung:first-child,#ladder3 .label + .also{margin-top:10px}
+
+/* ---------- The receipts: lower prices that were set aside or could not be judged, closed until asked for ---------- */
+#receipts{margin-top:52px;border-bottom:1px solid var(--line)}
+.rc{border-top:1px solid var(--line)}
+.rc summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:18px 0;font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.rc summary::-webkit-details-marker{display:none}
+.rc summary::after{content:"+";font-size:20px;font-weight:400;line-height:1;letter-spacing:0}
+.rc[open] summary::after{content:"–"}
+.rc>.note{margin:0 0 14px;max-width:44em}
+.rcr{display:grid;grid-template-columns:52px minmax(0,1fr);gap:0 14px;padding:14px 0;border-top:1px solid var(--line);font-size:14.5px;color:var(--muted)}
+.rcr .th{display:block;width:52px;height:52px;border-radius:3px;object-fit:cover;filter:grayscale(1);opacity:.75;background:var(--tint)}
+.rcn{font-family:var(--display);font-size:22px;line-height:1.15;color:var(--ink);text-align:left}
+.rcn:hover{text-decoration:underline;text-underline-offset:3px}
+.rcw{margin-top:4px}
+.rcp{margin-top:2px;color:var(--ink);font-weight:600}
+.rck{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:8px;font-size:12.5px}
+.rck i{font-style:normal;font-weight:600;color:var(--ink);border:1px solid #dcdcdc;border-radius:3px;padding:2px 8px}
+.rcr .link{display:inline-block;margin-top:8px;color:var(--ink);font-weight:600}
+.fine .tile.aside .pr{text-decoration:none}
+.fine .pr small{display:block;margin:2px 0 0}
+.rm .rp{white-space:normal}
+@media (max-width:820px){
+  .audit{grid-template-columns:1fr;gap:28px}
+  .theme-d .say.au-name{font-size:32px}
+  .au-price b{font-size:76px;letter-spacing:-1.5px}
+  .also{grid-template-columns:62px minmax(0,1fr);column-gap:12px;align-items:start}
+  #receipts{margin-top:40px}
+}

@@ -5,3 +5,8 @@ node_modules/
 .vercel/
 .DS_Store
 .claude/
+
+# Working briefs and research: never committed
+roam-claude-code-deployment-brief.md
+roam-context-for-claude-code.md
+*-brief.md
