@@ -444,6 +444,8 @@ a.go{display:inline-block;text-decoration:none}
 .a-k button,.a-trip button{text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:400;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .a-brief p{font-size:14.5px;margin-top:5px}
 .a-brief p.a-trip{color:var(--muted);margin-top:2px}
+.a-brief .a-def{margin-top:8px;gap:6px}
+.a-brief .a-def .a-c{min-height:36px;padding:7px 13px;font-size:13.5px}
 .a-thread{padding-top:4px}
 .a-me{display:flex;justify-content:flex-end;margin:26px 0 0}
 .a-me span{max-width:82%;background:#f1f1ee;border-radius:18px 18px 4px 18px;padding:11px 16px;font-size:15.5px}
@@ -511,6 +513,7 @@ a.go{display:inline-block;text-decoration:none}
   .a-acts .go{width:100%;text-align:center}
   .a-ro .a-ways{grid-template-columns:1fr}
   .a-brief.mini p{display:none}
+  .a-brief.mini .a-def{display:none}
   .view.asking{padding-bottom:170px}
 }
 /* Calm pass: the summary row, the in-page Ask line, dialogs with Cancel and Close, other places to look, photo-less states */

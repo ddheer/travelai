@@ -434,12 +434,12 @@
       var keys = [], why = [], floor = floorOf(s.scale === 5), by = s.whyBy = {};
       function fail(k, t) { keys.push(k); why.push(t); by[k] = t; }
       function unsaid(u, where) { return list(u) + (u.length > 1 ? ' are' : ' is') + ' not stated ' + where + '.'; }
-      var noRate = 'No guest rating yet' + (floor ? ', so your minimum of ' + floor + ' is not confirmed.' : '.');
+      var noRate = 'No guest rating yet' + (floor ? ', so ' + minSay() + ' of ' + floor + ' is not confirmed.' : '.');
       s.room = null; s.ask = ''; s.mustSt = 'q'; s.lowR = false; s.failRoom = null; s.noCancel = false;
       // Whose rooms were read. Confirmed: by the seller's property number, or by name with the position agreeing. Anything else is never called a fit.
       var has = !!(s.q && (s.q.rooms || []).length), idn = s.qState === 'done' && !s.R ? (s.q && s.q.identity) || { state: has ? 'unconfirmed' : 'failed' } : null; s.idn = idn; s.posU = !!idn && idn.state === 'unconfirmed' && has;
       if (s.r && floor && s.r < floor && ratePrefer()) s.lowR = true;
-      else if (s.r && floor && s.r < floor) fail('rating', 'Rated ' + (s.scale === 5 ? s.r + ' of 5' : s.r.toFixed(1)) + ' by guests, ' + (Math.round((floor - s.r) * 100) / 100) + ' below your minimum of ' + floor + '.');
+      else if (s.r && floor && s.r < floor) fail('rating', 'Rated ' + (s.scale === 5 ? s.r + ' of 5' : s.r.toFixed(1)) + ' by guests, ' + (Math.round((floor - s.r) * 100) / 100) + ' below ' + minSay() + ' of ' + floor + '.');
       // The distance limit is a hard limit: beyond it, the stay is set aside. Not measured, or not reliable, is never a pass.
       var fr = farOf(s, st); s.fr = fr; s.farQ = fr.st === 'q' && !!lim;
       if (fr.st === 'over') fail('far', fr.why);
@@ -543,10 +543,10 @@
     }
     if (k === 'rating') {
       var fl = floorOf(s.scale === 5), of = s.scale === 5 ? '' : ' of 10';
-      if (!s.r) return [false, 'Rating', 'No guest rating yet' + (fl ? ', so your minimum of ' + fl + ' is not confirmed.' : '.')];
+      if (!s.r) return [false, 'Rating', 'No guest rating yet' + (fl ? ', so ' + minSay() + ' of ' + fl + ' is not confirmed.' : '.')];
       if (s.lowR) return [false, 'Rating', rate(s) + of + ', below the ' + fl + ' you prefer.'];
       if (s.keys.indexOf('rating') >= 0) return [false, 'Rating', s.whyBy.rating];
-      return [true, 'Rating', rate(s) + of + '.' + (fl ? ' Your minimum is ' + fl + (st && st.rateMin && s.scale !== 5 ? ', lowered for this trip' : '') + '.' : '')];
+      return [true, 'Rating', rate(s) + of + '.' + (fl ? ' ' + capF(minSay()) + ' is ' + fl + (st && st.rateMin && s.scale !== 5 ? ', lowered for this trip' : '') + '.' : '')];
     }
     if (k === 'far') {
       var fr = s.fr || farOf(s, st), g = s.go, lm = limitOf(st), mode = lm && lm.min != null ? lm.mode : goMode(st);
@@ -1284,13 +1284,13 @@
   // One priced trade-off at a time. The limit changes only on the traveller's tap, and the change is stated on the page afterwards.
   function flexBox(c, st, res, pk) {
     var n = nearMiss(st, pk); if (!n) return;
-    var s = n.s, p = price(s), opened = /room opened/.test(p.note), a = anchorOf(res), o = el('div', 'open flex'), over = n.k === 'far' ? (n.to - n.from) + (n.to - n.from === 1 ? ' minute' : ' minutes') + ' over your limit' : (Math.round((n.from - n.to) * 10) / 10) + ' below your minimum of ' + n.from;
+    var s = n.s, p = price(s), opened = /room opened/.test(p.note), a = anchorOf(res), o = el('div', 'open flex'), over = n.k === 'far' ? (n.to - n.from) + (n.to - n.from === 1 ? ' minute' : ' minutes') + ' over your limit' : (Math.round((n.from - n.to) * 10) / 10) + ' below ' + minSay() + ' of ' + n.from;
     put(o, el('span', 'lab', 'A trade-off you can accept'));
     put(o, put(el('p'), el('b', '', s.n), n.k === 'far' ? ' is ' + (n.mode === 'walk' ? aN(n.to) + ' ' + n.to + '-minute walk to ' : n.mode === 'bus' ? n.to + ' minutes by public transport to ' : aN(n.to) + ' ' + n.to + '-minute drive to ') + a.name + ', ' + over + '.' : ' is rated ' + n.to.toFixed(1) + ', ' + over + '.', ' ', el('b', '', p.amt), ', ' + p.note + '.' + (pk ? (opened && pk.p - s.p >= 1 ? ' That is ' + usd(pk.p - s.p) + ' less than your pick.' : ' Your pick is ' + usd(pk.p) + '.') : '')));
     var acts = el('div', 'acts'); put(o, acts);
     put(acts, btn('go sm', n.k === 'far' ? 'Allow ' + n.to + ' minutes for this trip' : 'Allow ' + n.to.toFixed(1) + ' for this trip', function () { bend(st, n, false); }));
-    if (n.k === 'rating') put(acts, btn('link', 'Always allow ' + n.to.toFixed(1), function () { bend(st, n, true); }));
-    put(acts, btn('link', n.k === 'far' ? 'Keep my limit' : 'Keep my minimum', function () { if (n.k === 'far') st.keepFar = st.far; else st.keepRate = (S.pref.rate || '') + '|' + (st.rateMin || 0); persist(); reshow(); }));
+    if (n.k === 'rating' && !defOn('rating')) put(acts, btn('link', 'Always allow ' + n.to.toFixed(1), function () { bend(st, n, true); }));
+    put(acts, btn('link', n.k === 'far' ? 'Keep my limit' : defOn('rating') ? 'Keep the minimum' : 'Keep my minimum', function () { if (n.k === 'far') st.keepFar = st.far; else st.keepRate = (S.pref.rate || '') + '|' + (st.rateMin || 0); persist(); reshow(); }));
     put(o, el('p', 'hid', (opened ? '' : NAME + ' then checks its room for you. ') + 'Nothing changes until you accept.'));
     put(c, o);
   }
@@ -1303,7 +1303,7 @@
       put(d, put(el('span'), el('b', '', s.n), recBadge(s), el('small', 'q', '✕ ' + s.why)), el('span', 'p none', p.amt), t); put(g, d);
     });
   }
-  var KEYSAY = { rating: ['is', 'are', 'rated below your minimum'], far: ['is', 'are', 'too far'], must: ['has', 'have', 'no room with your must-haves'], cancel: ['has', 'have', 'no free cancellation'] };
+  var KEYSAY = { rating: ['is', 'are', 'rated below the minimum'], far: ['is', 'are', 'too far'], must: ['has', 'have', 'no room with your must-haves'], cancel: ['has', 'have', 'no free cancellation'] };
   var OTHER = [
     ['Couchsurfing', 'Stay with a local host, at no charge.', 'Open Couchsurfing', 'https://www.couchsurfing.com/'],
     ['Home exchange', 'Swap homes with another traveller for the same dates.', 'Open HomeExchange', 'https://www.homeexchange.com/'],
@@ -1894,7 +1894,7 @@
     return b;
   }
   function setMode(k, own) {
-    var was = BR(), old = S.mode, had = { must: S.pref.must.slice(), rate: S.pref.rate };
+    var was = BR(), old = S.mode, had = { must: S.pref.must.filter(function (m) { return !defOn(facK(m)); }), rate: defOn('rating') ? '' : S.pref.rate };   // Roam's defaults are not the traveller's own, and are not carried into the brief
     S.mode = k; S.modeOwn = k === 'own' ? own : S.modeOwn;
     if (k && k !== OPEN && !S.briefs[k]) { S.briefs[k] = newBrief(k); if (!was || old === 'mine') carry(S.briefs[k], had.must, had.rate); }
     syncBrief();
@@ -1908,8 +1908,24 @@
   }
   function prefKeys() { return S.mode || Object.keys(ST().fx || {}).length ? effList('prefer').filter(function (k) { return k !== 'rating' && k !== 'walk'; }) : []; }
   // The rest of the page reads the must-haves and the rating from one place. They are set here from the brief, each time a screen is drawn.
+  // A trip with no kind of trip set is not left without a floor. Roam applies two defaults, a private bathroom and a guest rating of 8 or higher.
+  // They are shown on the summary above the conversation, each removed by one tap, and they give way as soon as a kind of trip is chosen.
+  var DEFAULTS = ['bath', 'rating'];
+  function applyDefaults(st) {
+    if (!st || st.status === 'booked') return; st.fx = st.fx || {}; st.fxDef = st.fxDef || {}; st.defOff = st.defOff || {};
+    if (BR()) { Object.keys(st.fxDef).forEach(function (k) { if (st.fx[k] === 'must') delete st.fx[k]; }); st.fxDef = {}; return; }
+    DEFAULTS.forEach(function (k) { if (!st.defOff[k] && !st.fx[k]) { st.fx[k] = 'must'; st.fxDef[k] = 1; } });
+    Object.keys(st.fxDef).forEach(function (k) { if (st.fx[k] !== 'must') delete st.fxDef[k]; });   // one the traveller has since placed themselves is theirs
+  }
+  function defOn(k) { var st = ST(); return !!(st && !BR() && st.fxDef && st.fxDef[k] && st.fx[k] === 'must'); }
+  function defToggle(st, k) { if (defOn(k)) { delete st.fx[k]; delete st.fxDef[k]; st.defOff[k] = 1; } else { delete st.defOff[k]; st.fx[k] = 'must'; st.fxDef[k] = 1; } }
+  function minSay() { return defOn('rating') ? NAME + '’s default minimum' : 'your minimum'; }
   function syncBrief() {
-    if (!S.mode && !Object.keys(S.briefs).length && !Object.keys(ST().fx || {}).length) return;   // no brief has ever been set: what was saved before stands
+    applyDefaults(ST());
+    if (!S.mode && !Object.keys(S.briefs).length && !Object.keys(ST().fx || {}).length) {   // no brief has ever been set: what was saved before stands
+      if (Object.keys(ST().defOff || {}).length) { S.pref.must = []; S.pref.rate = ''; }     // except the defaults the traveller has just removed
+      return;
+    }
     var m = effList('must'), p = effList('prefer'), b = BR(), ig = b && b.place.rating === 'ignore' && (b.ok.ignore || b.mine.rating);
     S.pref.must = m.filter(function (k) { return k !== 'rating' && k !== 'walk'; }).map(facL);
     S.pref.rate = m.indexOf('rating') >= 0 ? (b && b.rateOwn ? b.rateOwn + ' or higher' : 'A must') : p.indexOf('rating') >= 0 ? 'A preference' : ig ? 'Not important' : '';
@@ -1997,11 +2013,11 @@
   };
 
   // ---------- In a search: factors suggested for this trip alone. Chips only, each with its reason. ----------
-  function tripSug(st) {
+  function tripSug(st, noDef) {
     var out = [], seen = {}, b = BR(), must = effList('must').concat(effList('prefer'));   // what the brief already places is not suggested again
     function add(k, why) { if (seen[k] || !FAC[k] || k === 'step' || must.indexOf(k) >= 0 && !st.fx[k] || (b && b.place[k] === 'ignore' && (b.ok.ignore || b.mine[k]))) return; seen[k] = 1; out.push({ k: k, why: why }); }
     (st.sugF || []).forEach(function (x) { add(x.k, x.why); });
-    Object.keys(st.fx || {}).forEach(function (k) { add(k, 'You set this for this trip.'); });
+    Object.keys(st.fx || {}).forEach(function (k) { var d = st.fxDef && st.fxDef[k]; if (d && noDef) return; add(k, d ? NAME + '’s default until you set how you stay.' : 'You set this for this trip.'); });
     if (S.sit.indexOf(T_EARLY) >= 0) add('desk24', 'You leave early on the last day.');
     if (late()) add('desk24', 'You arrive late.');
     if (S.sit.indexOf(T_WORK) >= 0) { add('desk', 'You work on some of these days.'); add('wifi', 'You work on some of these days.'); }
@@ -2017,7 +2033,7 @@
     return L + ' is now a Must for this trip.' + (all.length ? ' ' + n + ' of ' + all.length + ' stays state it. A stay that does not state it is marked “not verified yet”.' : '');
   }
   function sugBox(c, st, redo, quiet) {
-    var L = tripSug(st); if (!L.length) return;
+    var L = tripSug(st, quiet); if (!L.length) return;
     var s = el('div', 'b-sug'); put(c, s); if (!quiet) put(s, el('span', 'lab', 'Suggested for this trip'));
     L.forEach(function (x) {
       var v = st.fx[x.k], r = el('div', 'b-sg'), on = v === 'must' || v === 'prefer';
@@ -2072,7 +2088,10 @@
   function askBrief(c) {
     var st = ST(), b = el('div', 'a-brief'), k = el('div', 'a-k'), on = !!BR(), bk = st.status === 'booked' && st.booked, m = effList('must').map(facL); b.id = 'abrief';
     put(k, el('span', '', bk ? 'Booked · your trip' : on ? 'Using ' + briefName() : 'How you always stay · not set yet'), btn('', on ? 'Edit' : 'Set it', function () { show(on ? 'brief' : 'mode'); }));
-    put(b, k, el('p', '', on ? (m.length ? m.map(function (x, i) { return i ? lcf(x) : x; }).join(', ') + '.' : 'No must-haves yet.') + ' Remembered on this device.' : NAME + ' shows every kind of stay until you set it.'));
+    var defs = !on && !bk, anyDef = defs && DEFAULTS.some(defOn);
+    put(b, k, el('p', '', on ? (m.length ? m.map(function (x, i) { return i ? lcf(x) : x; }).join(', ') + '.' : 'No must-haves yet.') + ' Remembered on this device.' : anyDef ? 'Until you set it, ' + NAME + ' requires these. Tap one to remove it.' : defs ? NAME + ' shows every kind of stay. Tap one to require it.' : NAME + ' shows every kind of stay until you set it.'));
+    // The defaults, in force for a trip with no kind of trip set. One tap removes one, and one tap brings it back.
+    if (defs) { var dc = el('div', 'a-chips a-def'); DEFAULTS.forEach(function (x) { put(dc, aChip(facL(x), defOn(x), function () { defToggle(st, x); reshow(); }, defOn(x) ? 'default' : 'removed')); }); put(b, dc); }
     if (hasPlace() && bk) put(b, el('p', 'a-trip', [bk.name, cityOf(st), whenShort(st), party()].join(' · ')));
     else if (hasPlace()) {
       // Each part of the trip opens on its own: a tap changes that one answer.
@@ -2143,7 +2162,7 @@
     if (ch.firstChild) put(r, ch);
     if (live && U.farOpen && st.near) put(r, chips(F.concat(lim && F.indexOf(st.far) < 0 && st.far !== 'No limit' ? [st.far] : [], ['No limit', OPEN]), st.far, function (v) { st.far = v; U.farOpen = false; reshow(); }, true));
     if (live) sugBox(r, st, function () { reshow(); }, true);
-    else { var on = Object.keys(st.fx).filter(function (k) { return st.fx[k] === 'must' || st.fx[k] === 'prefer'; }); if (on.length) { var c2 = el('div', 'a-chips'); on.forEach(function (k) { put(c2, aChip(facL(k), true, null, st.fx[k] === 'must' ? 'Must' : 'Prefer')); }); put(r, c2); } }
+    else { var on = Object.keys(st.fx).filter(function (k) { return st.fx[k] === 'must' || st.fx[k] === 'prefer'; }); if (on.length) { var c2 = el('div', 'a-chips'); on.forEach(function (k) { put(c2, aChip(facL(k), true, null, (st.fxDef || {})[k] ? 'default' : st.fx[k] === 'must' ? 'Must' : 'Prefer')); }); put(r, c2); } }
   }
   function drawQ(c, t, live, st) {
     var i = t.key.indexOf(':'), fk = i > 0 ? t.key.slice(i + 1) : '', still = /^still:/.test(t.key), b = BR();
@@ -2190,7 +2209,7 @@
   function factorQ(st) {
     var res = R(st), pk = autoPick(st), q = null; if (!res || !res.live || !pk || pk.st !== 'fit') return null;
     var fits = res.S.filter(function (s) { return inc(s.way) && s.st === 'fit'; });
-    tripSug(st).some(function (x) {
+    tripSug(st, true).some(function (x) {
       if (st.fx[x.k] || st.fxAsked[x.k] || facKind(x.k) === 'no' || facVal(pk, x.k) === true) return false;
       var n = fits.filter(function (s) { return facVal(s, x.k) === true; }).length;
       q = { k: 'q', key: 'fac:' + x.k, why: dot(x.why) + ' ' + (n ? n + ' of the ' + fits.length + ' stays that fit state it, and your current pick does not, so the answer changes the pick.' : 'Your current pick does not state it, and no other stay checked so far does, so requiring it leaves no verified pick.') };
@@ -2344,7 +2363,7 @@
       if (!S.guests && !S.whoOpen && (S.mode === 'solo' || S.mode === 'partner')) S.guests = S.mode === 'solo' ? 1 : 2;   // these two kinds of trip state the party
       syncBrief();
       var head = [cityOf(st), dated(st) ? span(st.in, st.out) : st.month ? 'some time in ' + monthName(st.month) : '', st.near && !st.nearOpen ? 'close to ' + st.near : ''].filter(Boolean).join(', ');
-      var n = (st.near && st.far && st.far !== OPEN ? 1 : 0) + st.plans.length + Object.keys(st.fx).filter(function (k) { return st.fx[k] !== 'no'; }).length;
+      var n = (st.near && st.far && st.far !== OPEN ? 1 : 0) + st.plans.length + Object.keys(st.fx).filter(function (k) { return st.fx[k] !== 'no' && !(st.fxDef || {})[k]; }).length;
       talk({ k: 'read', say: (head || 'Your trip') + (n ? ': I added ' + (n === 1 ? 'one thing' : (NUMW[n] || n) + ' things') + ' for this trip.' : ': this is what I have so far.') });
       if (!hasPlace()) talk({ k: 'q', key: 'place' });
       return;
@@ -2366,7 +2385,7 @@
   S.chat.forEach(function (e) { if (e.busy) { e.busy = false; e.a = e.a || 'No answer was received. Ask again.'; } });
   S.stops.forEach(function (x) { if (!x.reps) x.reps = {}; if (!x.added) x.added = []; if (!x.fx) x.fx = {}; if (!x.fxAsked) x.fxAsked = {}; if (!x.sugF) x.sugF = []; });
   // What was saved before the page had kinds of trip becomes the traveller's own brief. Nothing they chose is dropped.
-  if (!S.mode && !Object.keys(S.briefs).length && (S.pref.must.length || (S.pref.rate && S.pref.rate !== OPEN))) { S.mode = 'mine'; S.briefs.mine = carry(newBrief('mine'), S.pref.must, S.pref.rate); }
+  if (!S.mode && !Object.keys(S.briefs).length && !S.stops.some(function (x) { return Object.keys(x.fxDef || {}).length || Object.keys(x.defOff || {}).length; }) && (S.pref.must.length || (S.pref.rate && S.pref.rate !== OPEN))) { S.mode = 'mine'; S.briefs.mine = carry(newBrief('mine'), S.pref.must, S.pref.rate); }
   S.talk = S.talk.filter(function (t) { return t.k !== 'run' && t.k !== 'appr'; });
   while (S.talk.length && S.talk[S.talk.length - 1].k === 'me') S.talk.pop();   // nor is a message that was never answered
   (function (t) { if (t && t.k === 'q' && t.a && /^(who|when|fac:)/.test(t.key)) S.talk.push({ k: 'say', say: 'The search did not finish.', why: 'Your answers are kept.', redo: true }); })(S.talk[S.talk.length - 1]);   // a search or an approval that was open when the page closed is not resumed
