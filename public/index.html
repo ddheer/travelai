@@ -65,16 +65,16 @@ h2{font-family:var(--display);font-weight:400;font-size:40px;line-height:1.08;le
 </div>
 <main class="wrap">
   <div class="hero">
-    <p class="lab">Roam Stays · private test</p>
+    <p class="lab">Roam Stays</p>
     <h1>The cheapest room is rarely the room you'd accept.</h1>
     <p class="lead">Roam checks the actual room against how you always stay, so the price you see is the price of a stay that fits.</p>
     <a class="go" href="/app">Open the app</a>
-    <p class="small">The app is in a private test and opens with a passcode. Roam may earn a commission, and it never affects ranking.</p>
+    <p class="small"><span id="pass" hidden>The app opens with a passcode. </span>Roam may earn a commission, and it never affects ranking.</p>
   </div>
 
   <section>
     <span class="lab">What a listed price leaves out</span>
-    <h2>A listed price is the cheapest room of any kind. Roam opens the room.</h2>
+    <h2>A listed price is the cheapest room of any kind. Roam checks the actual room.</h2>
     <div class="rows">
       <div class="r"><p class="k">US$55<small>listed for three nights</small></p><p class="v"><b>Beds in a shared dormitory only.</b><span>Rated 7.9 of 10. No private room at that price.</span></p></div>
       <div class="r"><p class="k">US$112<small>listed for three nights</small></p><p class="v"><b>A pod in a shared dormitory, with a shared bathroom.</b><span>The listed price was for a bed, not for a private room.</span></p></div>
@@ -86,12 +86,12 @@ h2{font-family:var(--display);font-weight:400;font-size:40px;line-height:1.08;le
 
   <section>
     <span class="lab">How it works</span>
-    <h2>One brief, checked against every room.</h2>
+    <h2>Tell Roam once. It checks every room.</h2>
     <ol class="steps">
       <li><i>01</i><b>Say how you always stay</b><span>Bed size, a private bathroom, the lowest rating you accept. Roam remembers it on your device and applies it to every search.</span></li>
-      <li><i>02</i><b>Answer four questions</b><span>Where, when, who, and what the stay should be close to. Anything else about the trip is optional.</span></li>
-      <li><i>03</i><b>Roam opens the rooms</b><span>Roam searches Expedia, Booking.com, Trivago, Tripadvisor and Airbnb, opens the rooms behind the lowest prices, and checks each room against your brief.</span></li>
-      <li><i>04</i><b>One pick, with the reasons</b><span>The whole-stay total of a room that fits, each line of your brief it meets, the lower prices that were set aside and why, and anything Roam could not verify.</span></li>
+      <li><i>02</i><b>Tell Roam about your trip</b><span>Where, when, who is travelling, and what the stay should be close to. Type it in your own words, or tap to answer.</span></li>
+      <li><i>03</i><b>Roam checks the actual rooms</b><span>Roam compares Expedia, Booking.com, Trivago, Tripadvisor and Airbnb, and checks the actual rooms for your dates against what you asked for.</span></li>
+      <li><i>04</i><b>One pick, with the reasons</b><span>The whole-stay total of a room that fits, each thing you asked for that it meets, the lower prices that did not fit and why, and anything Roam could not verify.</span></li>
     </ol>
   </section>
 
@@ -107,7 +107,8 @@ h2{font-family:var(--display);font-weight:400;font-size:40px;line-height:1.08;le
     </ul>
   </section>
 
-  <p class="foot">Roam Stays, test version.</p>
+  <p class="foot">Roam Stays</p>
 </main>
+<script>fetch('/api/status').then(function (r) { return r.json(); }).then(function (s) { if (s && s.passcode) document.getElementById('pass').hidden = false; }).catch(function () {});</script>
 </body>
 </html>

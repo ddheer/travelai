@@ -48,7 +48,7 @@
     (document.body || document.documentElement).append(box);
     if (!noEntry) inp.focus();
   }
-  var SETUP = 'This copy of the app is not set up yet. The owner adds a passcode named ROAM_PASSCODE in the host settings and redeploys.';
+  var SETUP = 'Roam Stays is not open yet. Please check back soon.';
   function whenReady(fn) { if (document.body) fn(); else document.addEventListener('DOMContentLoaded', fn); }
   var status = api('/api/status').then(function (s) {
     if (s.setup) { whenReady(function () { gate(SETUP, true); }); return s; }
