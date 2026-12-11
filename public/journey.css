@@ -367,3 +367,13 @@ a.go{display:inline-block;text-decoration:none}
   .ptsf{grid-template-columns:1fr}
   .apt .n{font-size:44px}
 }
+
+/* A priced trade-off, what was bent for this trip, and the recommendation badge */
+.flex .lab{display:block;margin-bottom:6px}
+.flex .acts{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.bent{font-size:14px;margin:12px 0 16px;max-width:44em}
+.rec{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:10px;font-family:var(--body);font-size:12.5px;line-height:1.35;letter-spacing:0;text-transform:none;font-style:normal}
+.rec .rb{padding:3px 11px;border:1px solid var(--ink);border-radius:999px;font-weight:600;white-space:nowrap}
+.rec small{font-size:12.5px;font-weight:400;color:var(--muted)}
+.sl .rec,.way .rec{margin:4px 0 2px;justify-self:start;align-self:start}
+.flex .acts .link{padding:11px 0}

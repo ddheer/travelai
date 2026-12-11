@@ -177,7 +177,35 @@
       mi: typeof x.miles_to_anchor === 'number' ? x.miles_to_anchor : null, miC: typeof x.miles_to_centre === 'number' ? x.miles_to_centre : null, posQ: x.position_disputed === true, lat: x.latitude, lng: x.longitude, district: String(x.district || ''),
       am: am, img: String(x.image || ''), prices: Array.isArray(x.prices) ? x.prices : [], live: res.live,
       low: { source: String(lw.source || ''), total: Number(lw.total_usd) || 0, tax: !!lw.tax_included, url: String(lw.url || ''), notes: (Array.isArray(lw.notes) ? lw.notes : []).map(String) },
-      qState: 'none', q: null, room: null, mustSt: 'q', st: 'ask', keys: [], why: '', ask: '', go: null, p: Number(lw.total_usd) || 0 };
+      rec: recOf(x.recommendation), qState: 'none', q: null, room: null, mustSt: 'q', st: 'ask', keys: [], why: '', ask: '', go: null, p: Number(lw.total_usd) || 0 };
+  }
+  // A recommendation, when a search result carries one. The badge travels with the stay wherever it is shown. Nothing here ranks a stay, and with no recommendation nothing is shown.
+  function recOf(r) { return r && r.by ? { by: String(r.by).slice(0, 40), sit: String(r.situation || '').slice(0, 60), net: r.network === true } : null; }
+  function recBadge(s) { if (!s || !s.rec) return null; var b = el('span', 'rec'); put(b, el('span', 'rb', (s.rec.net ? 'Network · recommended by ' : 'Recommended by ') + s.rec.by), s.rec.sit ? el('small', '', s.rec.sit) : null); return b; }
+  // A near miss: a cheaper stay that one limit alone sets aside, by a small margin. It is offered as a trade-off. A limit changes only when the traveller accepts.
+  function nearMiss(st, pk) {
+    var res = R(st), lim = limitOf(st); if (!res || !res.live || anchorOf(res).state === 'part') return null;
+    var c = res.S.filter(function (s) {
+      if (s.st !== 'aside' || s.keys.length !== 1 || !inc(s.way) || !(s.low.total > 0) || (pk && s.low.total >= pk.p)) return false;
+      if (s.keys[0] === 'far') { var m = lim && lim.min != null && st.keepFar !== st.far ? goMin(s, lim.mode) : null; return m != null && m - lim.min <= 10; }   // 'Keep my limit' holds until the limit itself is changed
+      return s.keys[0] === 'rating' && s.scale !== 5 && st.keepRate !== (S.pref.rate || '') + '|' + (st.rateMin || 0) && floorOf(false) - s.r <= 0.5;
+    }).sort(function (a, b) { return a.low.total - b.low.total; })[0];
+    if (!c) return null;
+    return c.keys[0] === 'far' ? { s: c, k: 'far', from: lim.min, to: goMin(c, lim.mode), mode: lim.mode } : { s: c, k: 'rating', from: floorOf(false), to: c.r };
+  }
+  function bend(st, n, always) {
+    if (n.k === 'far') { st.farWas = st.farWas || st.far; st.far = 'Up to ' + n.to + ' minutes ' + bySay(n.mode); }
+    else if (always) { S.pref.rate = n.to.toFixed(1) + ' or higher'; st.rateMin = 0; }
+    else st.rateMin = n.to;
+    show('searching');
+  }
+  function unbend(st) { if (st.farWas) { st.far = st.farWas; st.farWas = ''; } st.rateMin = 0; show('searching'); }
+  // What was bent for this trip, in words. A stale note is cleared when the limit was changed by hand since.
+  function bentSay(st) {
+    var out = [], now = limitOf(st), was = st.farWas ? limitOf({ far: st.farWas }) : null;
+    if (was && now && now.min != null && was.min != null && now.min > was.min) out.push('Your limit is raised from ' + was.min + ' to ' + now.min + ' minutes for this trip.'); else st.farWas = '';
+    if (st.rateMin) out.push('Your rating minimum is lowered to ' + st.rateMin.toFixed(1) + ' for this trip.');
+    return out.join(' ');
   }
   function sourceLine(res) {
     return 'Sites searched: ' + (res.sources.length ? res.sources.map(function (x) {
@@ -320,6 +348,7 @@
   function flex() { return S.pref.must.indexOf('Free cancellation') >= 0 || S.sit.indexOf(T_FLEX) >= 0; }
   function mustList() { return S.pref.must.filter(function (m) { return m !== 'Free cancellation'; }); }
   function floorOf(five) {
+    var o = S.stops[S.cur] && S.stops[S.cur].rateMin; if (o && !five) return o;   // lowered for this trip, by the traveller
     var r = S.pref.rate || ''; if (!r || r === OPEN || r === 'Not important') return 0;
     if (r === 'A must' || r === 'A preference') return five ? 4.8 : 8;
     var m = /(\d+(\.\d+)?)/.exec(r); if (!m) return 0; var n = Number(m[1]);
@@ -477,7 +506,7 @@
       if (!s.r) return [false, 'Rating', 'No guest rating yet' + (fl ? ', so your minimum of ' + fl + ' is not confirmed.' : '.')];
       if (s.lowR) return [false, 'Rating', rate(s) + of + ', below the ' + fl + ' you prefer.'];
       if (s.keys.indexOf('rating') >= 0) return [false, 'Rating', s.whyBy.rating];
-      return [true, 'Rating', rate(s) + of + '.' + (fl ? ' Your minimum is ' + fl + '.' : '')];
+      return [true, 'Rating', rate(s) + of + '.' + (fl ? ' Your minimum is ' + fl + (st && st.rateMin && s.scale !== 5 ? ', lowered for this trip' : '') + '.' : '')];
     }
     if (k === 'far') {
       var fr = s.fr || farOf(s, st), g = s.go, lm = limitOf(st), mode = lm && lm.min != null ? lm.mode : goMode(st);
@@ -485,7 +514,7 @@
       var an = anchorOf(R(st)), conf = an.state === 'chosen' && an.label && an.label !== an.name ? ' Measured to ' + an.label + ', the point you confirmed.' : '';
       if (fr.st === 'over') return [false, capF(whereOf(s, st)), fr.why + conf];
       if (fr.st === 'q') return [false, capF(whereOf(s, st)), fr.why];
-      return [true, capF(whereOf(s, st)), foot + (lm ? 'Your limit is ' + lc(st.far).replace(/^up to /, '') + '.' : '') + conf];
+      return [true, capF(whereOf(s, st)), foot + (lm ? 'Your limit is ' + lc(st.far).replace(/^up to /, '') + (st.farWas && limitOf({ far: st.farWas }) ? ', raised from ' + limitOf({ far: st.farWas }).min + ' for this trip' : '') + '.' : '') + conf];
     }
     if (k === 'late') return /24[- ]hour/.test(t) ? [true, 'Late arrival', 'A 24-hour front desk is listed.'] : /self[- ]check/.test(t) ? [true, 'Late arrival', 'Self check-in is listed.'] : [false, 'Late arrival', 'Not shown by the sellers. Confirm the check-in hours with the stay before you book.'];
     if (k === 'early') return /24[- ]hour/.test(t) ? [true, 'Early departure', 'A 24-hour front desk is listed, so an early check-out is possible.'] : [false, 'Early departure', 'A 24-hour desk is not shown by the sellers. Confirm the early check-out with the stay before you book.'];
@@ -1165,7 +1194,7 @@
   // One stay as a photo card. The price always carries its kind and its tax words.
   function card(s, st) {
     var p = price(s), k = status(s), b = btn('way', null, function () { show('stay', s.id); }), f = el('span', 'ph'); put(f, stayImg(s, 'mid', f));
-    put(b, f, el('span', 'k' + (/^[✓?✕] /.test(k) ? ' mk' : ''), k), el('span', 'a', s.n), el('span', 'p', p.amt + ' · ' + p.note), el('span', 'd', rate(s) + ' · ' + whereOf(s, st)));
+    put(b, f, el('span', 'k' + (/^[✓?✕] /.test(k) ? ' mk' : ''), k), el('span', 'a', s.n), recBadge(s), el('span', 'p', p.amt + ' · ' + p.note), el('span', 'd', rate(s) + ' · ' + whereOf(s, st)));
     if (p.long) put(b, el('span', 'd', capF(p.long)));
     if (s.st === 'ask' && s.ask && s.live) put(b, el('span', 'd', dot(s.ask)));
     if (s.st === 'aside' && s.why) put(b, el('span', 'd', s.why));
@@ -1180,13 +1209,26 @@
     put(mc, el('small', '', s.R ? 'Listing' : 'Room'), el('b', '', s.room ? s.room.room.room : s.R ? (s.am[0] || 'As Airbnb lists it') : s.failRoom ? 'No room fits' : 'Not checked yet'), el('i', '', s.room ? 'Booking.com' : s.R ? 'Airbnb' : (s.low.source || '').replace(/^Trivago, /, '')));
     put(r, im, a, pc, mc, el('span', 'see', 'See stay')); return r;
   }
+  // One priced trade-off at a time. The limit changes only on the traveller's tap, and the change is stated on the page afterwards.
+  function flexBox(c, st, res, pk) {
+    var n = nearMiss(st, pk); if (!n) return;
+    var s = n.s, p = price(s), opened = /room opened/.test(p.note), a = anchorOf(res), o = el('div', 'open flex'), over = n.k === 'far' ? (n.to - n.from) + (n.to - n.from === 1 ? ' minute' : ' minutes') + ' over your limit' : (Math.round((n.from - n.to) * 10) / 10) + ' below your minimum of ' + n.from;
+    put(o, el('span', 'lab', 'A trade-off you can accept'));
+    put(o, put(el('p'), el('b', '', s.n), n.k === 'far' ? ' is ' + (n.mode === 'walk' ? 'a ' + n.to + '-minute walk to ' : n.mode === 'bus' ? n.to + ' minutes by public transport to ' : 'a ' + n.to + '-minute drive to ') + a.name + ', ' + over + '.' : ' is rated ' + n.to.toFixed(1) + ', ' + over + '.', ' ', el('b', '', p.amt), ', ' + p.note + '.' + (pk ? (opened && pk.p - s.p >= 1 ? ' That is ' + usd(pk.p - s.p) + ' less than your pick.' : ' Your pick is ' + usd(pk.p) + '.') : '')));
+    var acts = el('div', 'acts'); put(o, acts);
+    put(acts, btn('go sm', n.k === 'far' ? 'Allow ' + n.to + ' minutes for this trip' : 'Allow ' + n.to.toFixed(1) + ' for this trip', function () { bend(st, n, false); }));
+    if (n.k === 'rating') put(acts, btn('link', 'Always allow ' + n.to.toFixed(1), function () { bend(st, n, true); }));
+    put(acts, btn('link', n.k === 'far' ? 'Keep my limit' : 'Keep my minimum', function () { if (n.k === 'far') st.keepFar = st.far; else st.keepRate = (S.pref.rate || '') + '|' + (st.rateMin || 0); persist(); reshow(); }));
+    put(o, el('p', 'hid', (opened ? '' : NAME + ' then checks its room against your brief. ') + 'Nothing changes until you accept.'));
+    put(c, o);
+  }
   // A stay that was set aside: its reason, and its price as far as it was read
   function asideRows(box, L) {
     var g = el('div', 'sell'); put(box, g);
     L.forEach(function (s) {
       var p = price(s), d = el('div', 'sl'), t = el('span', 't', capF(p.note) + ' ');
       put(t, btn('link', 'See stay', function () { show('stay', s.id); }));
-      put(d, put(el('span'), el('b', '', s.n), el('small', 'q', '✕ ' + s.why)), el('span', 'p none', p.amt), t); put(g, d);
+      put(d, put(el('span'), el('b', '', s.n), recBadge(s), el('small', 'q', '✕ ' + s.why)), el('span', 'p none', p.amt), t); put(g, d);
     });
   }
   var KEYSAY = { rating: ['is', 'are', 'rated below your minimum'], far: ['is', 'are', 'too far'], must: ['has', 'have', 'no room with your must-haves'], cancel: ['has', 'have', 'no free cancellation'] };
@@ -1216,18 +1258,20 @@
         st.budget && st.budget !== OPEN && st.budget !== 'No budget' ? [st.budget.replace('Your usual: under', 'Under')] : [], o.length ? ['No ' + list(o.map(function (w) { return w.many; }))] : [])
       .forEach(function (x) { put(ul, el('span', '', x)); });
     put(u, btn('link', 'Edit', function () { st.q = 0; show('stopq'); })); put(c, u);
+    (function (t) { if (t) put(c, put(el('p', 'bent'), t + ' ', btn('link', 'Undo', function () { unbend(st); }))); })(res.live ? bentSay(st) : '');
     if (!staleBox(c, st, res)) { needBox(c, st, res.live ? 'Recommended with what you gave. ' : 'Shown with what you gave. '); anchorBox(c, st, res); }
 
     var shownW = WAYS.filter(function (w) { return inc(w.k) || st.showOut; }), inView = function (s) { return inc(s.way) || st.showOut; };
     var pk = autoPick(st), aside = res.S.filter(function (s) { return s.st === 'aside' && inView(s); }).sort(function (a, b) { return a.low.total - b.low.total; });
     if (pk) {
       var p = price(pk), top = el('div', 'top'), fig = el('figure', 'pickphoto'), box = el('div'); put(fig, stayImg(pk, 'big', fig)); put(top, fig, box); put(c, top); if (fig.classList.contains('noph')) top.classList.add('nophoto');
-      put(box, el('p', 'kicker', pk.st === 'fit' ? 'Lowest price that fits your brief' : 'Closest to your brief · not verified yet'), put(el('h1', 'say'), 'Stay at ', el('em', '', pk.n), '.'));
+      put(box, el('p', 'kicker', pk.st === 'fit' ? 'Lowest price that fits your brief' : 'Closest to your brief · not verified yet'), put(el('h1', 'say'), 'Stay at ', el('em', '', pk.n), '.'), recBadge(pk));
       put(box, put(el('p', 'sum'), el('b', '', p.amt), ' ' + nightsSay(res) + ' · ' + p.note + (p.long ? ' · ' + p.long : '') + ' · ' + lc(rate(pk)) + ' · ' + whereOf(pk, st)));
       if (memberLine(pk)) put(box, el('p', 'mem', memberLine(pk)));
       var ck = el('ul', 'chk'); put(box, ck);
       briefKeys(st).forEach(function (k) { var r = chk(pk, k, st), li = el('li', r[0] ? '' : 'q'); put(li, el('span', 'm', r[0] ? '✓' : '?'), put(el('span', '', r[1]), r[2] ? el('small', '', r[2]) : null)); put(ck, li); });
       put(box, btn('go', 'See this stay', function () { show('stay', pk.id); }));
+      flexBox(c, st, res, pk);
       // The lower prices that were not chosen, and why: the proof that the pick is the lowest price that fits.
       var lower = aside.filter(function (s) { return s.low.total < pk.p; }), unsure = res.S.filter(function (s) { return s !== pk && inView(s) && s.st === 'ask' && s.low.total < pk.p; });
       if (lower.length) { put(c, el('p', 'label', lower.length + (lower.length === 1 ? ' cheaper stay does not fit your brief · set aside' : ' cheaper stays do not fit your brief · set aside'))); asideRows(c, lower.slice(0, 5)); if (lower.length > 5) put(c, el('p', 'hid', (lower.length - 5) + ' more are in the list of stays set aside, below.')); }
@@ -1246,7 +1290,8 @@
       put(c, el('p', 'kicker', 'No pick'), el('h1', 'say', 'No stay fits this brief yet.'));
       put(c, el('p', 'sum', res.S.length + ' stays came back' + (Object.keys(why).length ? ' and none fits: ' + list(Object.keys(why).map(function (k) { return why[k] + ' ' + KEYSAY[k][why[k] === 1 ? 0 : 1] + ' ' + KEYSAY[k][2]; })) + '. Each reason is in the list below.' : '.') +
         (function (n) { return n ? ' ' + n + (n === 1 ? ' stay has' : ' stays have') + ' no measured time to ' + anchorName(res) + ', so ' + (n === 1 ? 'it' : 'they') + ' cannot be the pick.' : ''; })(res.S.filter(function (s) { return s.farQ && s.st !== 'aside' && inView(s); }).length)));
-      put(c, put(el('div', 'acts'), btn('go sm', 'Change the answers for ' + name, function () { st.q = 0; show('stopq'); }), btn('link', 'Change how you stay', function () { show('always'); })));
+      flexBox(c, st, res, null);
+      put(c, put(el('div', 'acts'), btn(nearMiss(st, null) ? 'ghost' : 'go sm', 'Change the answers for ' + name, function () { st.q = 0; show('stopq'); }), btn('link', 'Change how you stay', function () { show('always'); })));
     } else {
       var okS = res.S.filter(function (s) { return s.st !== 'aside' && inView(s); }).map(function (s) { return s.low.total; }).sort(function (a, b) { return a - b; });
       put(c, el('p', 'kicker', 'Exploring · one sample night'), put(el('h1', 'say'), 'Stays in ', el('em', '', name), '.'));
@@ -1335,7 +1380,7 @@
     var name = cityOf(st), live = res.live, bk = st.status === 'booked' && st.booked && st.booked.id === s.id, p = price(s);
     stepLine(c, name + ' · ' + (live ? span(res.p.in, res.p.out) : 'one sample night, ' + dayText(res.p.in)));
     var top = el('div', 'top'), fig = el('figure', 'pickphoto'), box = el('div'); put(fig, stayImg(s, 'big', fig)); put(top, fig, box); put(c, top); if (fig.classList.contains('noph')) top.classList.add('nophoto');
-    put(box, el('p', 'kicker', bk ? 'Booked · as you reported it' : !live ? 'Price for one sample night · dates not set' : status(s)), put(el('h1', 'say'), el('em', '', s.n), '.'));
+    put(box, el('p', 'kicker', bk ? 'Booked · as you reported it' : !live ? 'Price for one sample night · dates not set' : status(s)), put(el('h1', 'say'), el('em', '', s.n), '.'), recBadge(s));
     if (s.kind || s.district) put(box, el('p', 'grp', [s.kind, s.district].filter(Boolean).join(' · ')));
     put(box, put(el('p', 'sum'), el('b', '', p.amt), ' ' + nightsSay(res) + ' · ' + p.note + (p.long ? ' · ' + p.long : '') + ' · ' + lc(rate(s)) + (s.rc ? ', ' + s.rc.toLocaleString('en-US') + ' reviews' : '')));
     if (memberLine(s)) put(box, el('p', 'mem', memberLine(s)));
@@ -1435,7 +1480,7 @@
     if (!s || !H.url || !res) { put(c, el('h1', 'say', 'This step is no longer open.'), put(el('div', 'acts'), btn('go sm', 'Go to my trip', function () { show('hub'); }))); return; }
     readAgain(s, H, st, res);
     var a = anchorOf(res), g = s.go || {}, bk = H.at === 'Booking.com' && s.room && H.kind === 'room', r = bk ? s.room.rate : null, rm = bk ? s.room.room : null, not = 'Not stated by ' + H.at;
-    put(c, el('p', 'kicker', 'Your approval · before ' + H.at + ' opens'), put(el('h1', 'say'), 'Approve ', el('em', '', s.n), '?'));
+    put(c, el('p', 'kicker', 'Your approval · before ' + H.at + ' opens'), put(el('h1', 'say'), 'Approve ', el('em', '', s.n), '?'), recBadge(s));
     put(c, el('p', 'sum', (res.live ? span(res.p.in, res.p.out) + ' · ' + nightsText(nightsOf(res.p.in, res.p.out)) : 'Dates not set') + ' · ' + party() + ' · booked at ' + H.at));
     var where = a.state === 'missing' ? ['Not measured', NAME + ' could not find ' + a.short + ' on the map.']
       : s.posQ ? ['Not confirmed', 'The sellers place this stay in different spots.']
