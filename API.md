@@ -47,6 +47,7 @@ Each stay:
 | `latitude`, `longitude`, `miles_to_anchor` | Position and distance from the anchor. `miles_to_anchor` is null when `place.anchor_state` is `missing`. `within_miles_of_anchor` is given instead when only the search area is known. |
 | `miles_to_centre` | Distance from the centre of the destination. |
 | `booking_property_id` | Booking.com's own number for the property, or null. It is given only when Booking.com's position for that number is within 0.6 miles of the position this stay is measured from. |
+| `booking_search_usd` | The price Booking.com's search gave for that property, these dates and guests, or null. It is the price Booking.com shows before the taxes it adds at payment. Pass it to the quote with `booking_property_id`. |
 | `position_disputed`, `position_spread_miles` | The widest gap between the positions the sellers give for this stay. Above 0.3 miles the position is disputed, and a distance worked out from it should not be relied on. |
 | `facilities` | Short facility lines from the sources. |
 | `image` | One photo address for the stay, as the source gives it, or an empty string. The photo is linked, not copied. The right to display each source's photos in another product is not yet checked. |
@@ -70,6 +71,7 @@ Rechecks one stay across its sellers before the traveller decides. The search re
 | `guests` | No | Adults. Default 2. |
 | `sellers` | No | Limit the checks, for example `["Booking.com","Trivago"]`. Default: all three. |
 | `booking_property_id` | No | Booking.com's own number for the property, as the search returned it. The rooms are then opened by this number. |
+| `booking_search_usd` | No | Booking.com's search price for that property, as the search returned it. It is compared with the room totals to say whether they include tax. |
 | `latitude`, `longitude` | No | Where the stay stands, as the search returned it. |
 | `anchor_latitude`, `anchor_longitude` | No | The place the search was made around. |
 
@@ -79,7 +81,7 @@ The three checks run at the same time. One that fails is reported in `sources` a
 
 | Check | What it returns | Tax |
 |---|---|---|
-| Booking.com | Every available room with its rates: room name, bathroom, cancellation deadline, meal plan. | Not stated |
+| Booking.com | Every available room with its rates: room name, bathroom, cancellation term and deadline, meal plan. | Included where Booking.com's own two figures show it (see `tax`); otherwise not stated |
 | Trivago | One price for each seller it lists for the stay, such as Hotels.com, Expedia or the stay's own site, with that seller's terms. The room is not named. | Not stated |
 | Expedia | One total for the stay. The room is not named. | Included |
 
@@ -93,13 +95,16 @@ The answer:
 | `lowest_with_tax` | The lowest offer whose total includes tax, or null. |
 | `rooms`, `rooms_source` | Booking.com's rooms with availability, lowest price first. Each rate carries `priced_for_guests`, the number of guests Booking.com priced it for, or null. Where a room has rates priced for everyone travelling, only those rates are returned. |
 | `identity` | How the Booking.com property was tied to this stay. `state` is `confirmed` (`by` is `seller_id` or `name_and_position`), `unconfirmed` (found by name, with no position to compare: label it "position not confirmed", never a fit and never the pick), `elsewhere` (a property of the same name somewhere else: no rooms are returned), `none_available` (Booking.com has no room under this name for the dates) or `not_found`. `miles_apart`, `basis` and `found_in` say what was compared. |
+| `tax` | Present only when tax is shown by Booking.com's own figures and not by its statement: `basis` is `calculated`, `before_tax_usd` is the price its search shows, and `with_tax_usd` is its lowest room total for these guests. It is set when the room total stands above the search price by more than 0.5 percent and by no more than 60 percent. Nothing is estimated: without both figures, the room totals keep `tax_included` null. |
 | `notes` | Limits of this quote in plain words, including a warning when sellers disagree widely on the price. |
 
-Each offer: `seller`, `found_on` (the check that returned it), `level` (`room` when the room is named, `stay` when it is the seller's cheapest room of any kind), `room`, `bed_from_name`, `private_bathroom`, `total_usd` for the whole stay, `tax_included` (true, or null when the seller does not say), `free_cancellation` (true, false, or null when not stated), `free_cancellation_until`, `meal_plan`, `terms` (the seller's own wording) and `url` to that offer.
+Each offer: `seller`, `found_on` (the check that returned it), `level` (`room` when the room is named, `stay` when it is the seller's cheapest room of any kind), `room`, `bed_from_name`, `private_bathroom`, `total_usd` for the whole stay, `tax_included` (true, or null when the seller does not say), `cancellation` (the term in the seller's words, or null), `free_cancellation` (true, false, or null when not stated), `free_cancellation_until`, `meal_plan`, `terms` (the seller's own wording) and `url` to that offer.
+
+`cancellation` is `Free cancellation`, `Non-refundable`, or `Non-refundable or partially refundable`. Booking.com returns one term, `special_conditions`, for rates its own page words as “Non-refundable” on some properties and “Partially refundable” on others, and nothing in its answer says which. Both are named, and the traveller is pointed to Booking.com's page.
 
 Each room: `room` (the seller's room name), `bed_from_name` (king, queen, double, twin and so on, when the room name says it), `private_bathroom` (true, false, or null when the facilities do not say), `size_sqm`, `max_occupancy`, `facilities`, and `rates`.
 
-Each rate: `total_usd` for the whole stay, `tax_included` (null: the seller does not say in this answer), `free_cancellation`, `free_cancellation_until`, `meal_plan`, `rooms_left`, and `url` to that room and rate at the seller.
+Each rate: `total_usd` for the whole stay, `tax_included` (true when `tax` is present, otherwise null: the seller does not say in this answer), `cancellation`, `free_cancellation`, `free_cancellation_until`, `meal_plan`, `rooms_left`, and `url` to that room and rate at the seller.
 
 Not rechecked: Tripadvisor, which returns one price without naming the seller, and Airbnb, whose rentals are already one listing with one price in the search. The stay's own website is listed only when Trivago carries it.
 

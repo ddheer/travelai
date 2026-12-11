@@ -176,7 +176,7 @@
     var lw = x.lowest || {}, kd = String(x.type || ''), nm = String(x.name || ''), am = (Array.isArray(x.facilities) ? x.facilities : []).map(String), Rn = !!x.rental;
     var hostel = HOSTEL.test(kd + ' ' + nm) || (Rn && /^shared room\b/i.test(am[0] || '')), V = !Rn && !hostel && HOME.test(kd) && !NOT_HOME.test(kd);
     return { id: String(x.id || ''), n: nm, R: Rn, V: V, way: hostel ? 'hostel' : Rn || V ? 'own' : 'hotel', kind: kd, r: (function (v) { return x.rating_scale === 5 ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10; })(Number(x.guest_rating) || 0), scale: x.rating_scale === 5 ? 5 : 10, rc: Number(x.reviews) || 0,
-      mi: typeof x.miles_to_anchor === 'number' ? x.miles_to_anchor : null, miC: typeof x.miles_to_centre === 'number' ? x.miles_to_centre : null, posQ: x.position_disputed === true, lat: x.latitude, lng: x.longitude, bid: Number(x.booking_property_id) > 0 ? Number(x.booking_property_id) : 0, district: String(x.district || ''),
+      mi: typeof x.miles_to_anchor === 'number' ? x.miles_to_anchor : null, miC: typeof x.miles_to_centre === 'number' ? x.miles_to_centre : null, posQ: x.position_disputed === true, lat: x.latitude, lng: x.longitude, bid: Number(x.booking_property_id) > 0 ? Number(x.booking_property_id) : 0, bbt: Number(x.booking_search_usd) > 0 ? Number(x.booking_search_usd) : 0, district: String(x.district || ''),
       am: am, img: String(x.image || ''), prices: Array.isArray(x.prices) ? x.prices : [], live: res.live,
       low: { source: String(lw.source || ''), total: Number(lw.total_usd) || 0, tax: !!lw.tax_included, url: String(lw.url || ''), notes: (Array.isArray(lw.notes) ? lw.notes : []).map(String) },
       rec: recOf(x.recommendation), qState: 'none', q: null, room: null, mustSt: 'q', st: 'ask', keys: [], why: '', ask: '', go: null, p: Number(lw.total_usd) || 0 };
@@ -253,13 +253,14 @@
     // The rooms are opened by the seller's own property number. Without one, the stay's position goes with the name, so a property of the same name elsewhere is refused.
     var first = s.qState !== 'done', body = { name: s.n, city: p.where, check_in: p.in, check_out: p.out, guests: p.guests }, pl = (Object.keys(RESULTS).map(function (k) { return RESULTS[k]; }).filter(function (r) { return r.S.indexOf(s) >= 0; })[0] || {}).place || {};
     if (s.bid) body.booking_property_id = s.bid;
+    if (s.bid && s.bbt) body.booking_search_usd = s.bbt;   // Booking.com's search price for this property, compared with its room totals to say whether they include tax
     if (typeof s.lat === 'number' && typeof s.lng === 'number') { body.latitude = s.lat; body.longitude = s.lng; }
     if (pl.located && typeof pl.latitude === 'number' && typeof pl.longitude === 'number') { body.anchor_latitude = pl.latitude; body.anchor_longitude = pl.longitude; }
     if (first) s.qState = 'loading';
     if (!full) body.sellers = ['Booking.com'];
     return HOST.quote(body).then(function (d) {
       d = d || {};
-      if (!first && s.q && (s.q.rooms || []).length && !(d.rooms || []).length) { d.rooms = s.q.rooms; d.identity = s.q.identity; }   // a second answer without rooms does not replace rooms already read
+      if (!first && s.q && (s.q.rooms || []).length && !(d.rooms || []).length) { d.rooms = s.q.rooms; d.identity = s.q.identity; d.tax = s.q.tax; }   // a second answer without rooms does not replace rooms already read
       s.q = d; s.qState = 'done'; if (full) s.full = true;
     }, function (e) { if (full) s.full = true; if (first) { s.qState = 'failed'; s.qErr = (e && e.message) || ''; } });
   }
@@ -489,7 +490,13 @@
   }
   // The tax words that stand beside a price wherever it is shown. Where a seller does not state tax, the page says so and never estimates it.
   function sleepsOf(s) { var m = /\b(\d+)\s+guests?\b/i.exec(s.am.join(' | ')); return m ? Number(m[1]) : 0; }
-  function taxWord(s) { return (s.R || s.failRoom ? false : s.room ? s.room.rate.tax_included === true : s.low.tax) ? 'taxes and fees included' : 'tax not stated'; }
+  function taxWord(s) { return (s.R || s.failRoom ? false : s.room ? s.room.rate.tax_included === true : s.low.tax) ? 'taxes included' : 'tax not stated'; }
+  // Where "taxes included" rests on two of the seller's own figures and not on the seller saying so: the price its search shows before taxes, and its lowest room total.
+  function taxCalc(s) { var t = s.q && s.q.tax; return s.room && !s.R && s.room.rate.tax_included === true && t && t.basis === 'calculated' && t.before_tax_usd > 0 && t.with_tax_usd > 0 ? t : null; }
+  function taxCalcSay(t) { return t.seller + ' shows ' + usd(t.before_tax_usd) + ' before taxes and ' + usd(t.with_tax_usd) + ' in total for its lowest rate.'; }
+  // Cancellation, in the seller's own words. Booking.com gives one term that its page words two ways, so both are named and the page is pointed to.
+  function cancelSaid(r) { return r.free_cancellation === true ? 'Free cancellation' + (r.free_cancellation_until ? ' until ' + dayText(r.free_cancellation_until) : '') : r.cancellation ? String(r.cancellation) : r.free_cancellation === false ? 'No free cancellation' : ''; }
+  function cancelWhy(r) { return / or /.test(r.cancellation || '') ? 'Booking.com does not tell ' + NAME + ' which. Its page states it before you pay.' : ''; }
   // The price of a stay and what kind of price it is: amt is the main figure, note is what stands beside it, long names the room and the seller.
   function price(s) {
     var tax = taxWord(s) + (progsFor(s).length ? ' · member prices not checked' : ''), src = (s.low.source || 'the seller').replace(/^Trivago, /, ''), cov = s.cov ? s.cov + ' · ' : '';
@@ -555,16 +562,21 @@
     if (k === 'work') return /\bdesk\b|work ?space|workspace/.test(t) ? [true, 'A place to work', 'A desk or work space is listed.'] : [false, 'A place to work', 'No desk or work space is shown. Confirm it before you book.'];
     if (k === 'cancel') {
       if (s.room) { var r = s.room.rate; return r.free_cancellation === true ? [true, 'Free cancellation' + (r.free_cancellation_until ? ' until ' + dayText(r.free_cancellation_until) : ''), 'Stated by the seller for this rate.']
-        : r.free_cancellation === false ? [false, 'Free cancellation', 'This rate cannot be cancelled free of charge.' + freeAlt(s)] : [false, 'Free cancellation', 'Not stated for this rate.']; }
+        : r.free_cancellation === false ? [false, 'Free cancellation', 'This rate is ' + lc(cancelSaid(r)) + '.' + (cancelWhy(r) ? ' ' + cancelWhy(r) : '') + freeAlt(s)] : [false, 'Free cancellation', 'Not stated for this rate.']; }
       return /free cancellation/.test(t) ? [true, 'Free cancellation', 'A seller lists it. The last date is shown once the room is checked.'] : [false, 'Free cancellation', s.R ? 'Stated on Airbnb, and not read here.' : 'Not stated on the listing.'];
     }
     if (k === 'budget') return [!s.over, 'Budget', s.over ? 'Over your budget of ' + lc(st.budget).replace(/^up to /, '') + '.' : 'Within your budget of ' + lc(st.budget).replace(/^up to /, '') + '.'];
-    return [taxWord(s) !== 'tax not stated', capF(taxWord(s)), taxWord(s) === 'tax not stated' ? 'The seller does not say whether tax is in this price. ' + NAME + ' does not estimate tax.' + taxAlt(s) : ''];
+    var tc = taxCalc(s);
+    return [taxWord(s) !== 'tax not stated', tc ? 'Taxes included, calculated from the seller’s rates' : capF(taxWord(s)), tc ? taxCalcSay(tc) : taxWord(s) === 'tax not stated' ? 'The seller does not say whether tax is in this price. ' + NAME + ' does not estimate tax.' + taxAlt(s) : ''];
   }
   // Cancellation as a fact, for where the traveller did not ask for free cancellation
-  function cancelFact(s, st) { var r = chk(s, 'cancel', st); return [r[0] ? r[1] : /cannot be cancelled/.test(r[2]) ? 'Not refundable' : 'Not stated', r[2]]; }
+  function cancelFact(s, st) {
+    var r = chk(s, 'cancel', st);
+    if (s.room) { var x = s.room.rate; return [cancelSaid(x) || 'Not stated', x.free_cancellation === true ? r[2] : x.free_cancellation === false ? (cancelWhy(x) + freeAlt(s)).trim() : r[2]]; }
+    return [r[0] ? r[1] : 'Not stated', r[2]];
+  }
   function freeAlt(s) { var f = (s.room.room.rates || []).filter(function (r) { return r.free_cancellation === true && r.total_usd > 0; }).sort(function (a, b) { return a.total_usd - b.total_usd; })[0]; return f ? ' The same room with free cancellation is ' + usd(f.total_usd) + '.' : ''; }
-  function taxAlt(s) { var o = ((s.q && s.q.offers) || []).filter(function (x) { return x.tax_included === true && x.total_usd > 0; }).sort(function (a, b) { return a.total_usd - b.total_usd; })[0]; return o ? ' ' + o.seller + ' lists this stay at ' + usd(o.total_usd) + ' with taxes and fees' + (o.level === 'room' ? '.' : ', and does not name the room.') : ''; }
+  function taxAlt(s) { var o = ((s.q && s.q.offers) || []).filter(function (x) { return x.tax_included === true && x.total_usd > 0; }).sort(function (a, b) { return a.total_usd - b.total_usd; })[0]; return o ? ' ' + o.seller + ' lists this stay at ' + usd(o.total_usd) + ' with taxes included' + (o.level === 'room' ? '.' : ', and does not name the room.') : ''; }
   // The lines of the brief that apply to this stop, in the order they are shown.
   function briefKeys(st, i) {
     var k = ['must'].concat(flex() ? ['cancel'] : [], ['far', 'rating']);   // free cancellation is a line of the brief only when the traveller asked for it
@@ -628,8 +640,8 @@
       var r = { at: seller, p: total, tax: tax === true, note: note, url: url, room: room || '', kind: kind };
       if (seen[key]) rows.splice(rows.indexOf(seen[key]), 1); seen[key] = r; rows.push(r);
     }
-    if (s.room) { var r = s.room.rate; add('Booking.com', r.total_usd, r.tax_included, [s.room.room.room, r.free_cancellation === true ? 'free cancellation' + (r.free_cancellation_until ? ' until ' + dayText(r.free_cancellation_until) : '') : r.free_cancellation === false ? 'not refundable' : '', String(r.meal_plan || '').toLowerCase()].filter(Boolean).join(' · '), r.url, s.room.room.room, 'room'); }
-    ((s.q && s.q.offers) || []).forEach(function (o) { if (s.room && o.seller === 'Booking.com') return; add(o.seller, o.total_usd, o.tax_included, (o.level === 'room' && o.room ? o.room : 'room not named') + (o.free_cancellation === true ? ' · free cancellation' : ''), o.url, o.level === 'room' ? o.room : '', o.level === 'room' ? 'room' : 'stay'); });
+    if (s.room) { var r = s.room.rate; add('Booking.com', r.total_usd, r.tax_included, [s.room.room.room, lc(cancelSaid(r)), String(r.meal_plan || '').toLowerCase()].filter(Boolean).join(' · '), r.url, s.room.room.room, 'room'); }
+    ((s.q && s.q.offers) || []).forEach(function (o) { if (s.room && o.seller === 'Booking.com') return; add(o.seller, o.total_usd, o.tax_included, (o.level === 'room' && o.room ? o.room : 'room not named') + (o.cancellation ? ' · ' + lc(o.cancellation) : o.free_cancellation === true ? ' · free cancellation' : ''), o.url, o.level === 'room' ? o.room : '', o.level === 'room' ? 'room' : 'stay'); });
     s.prices.forEach(function (p) { var nm = String(p.source || '').replace(/^Trivago, /, ''); if (rows.some(function (x) { return x.at === nm; })) return; add(p.source, p.total_usd, p.tax_included, (s.R ? 'as the listing shows it' : 'the cheapest room of any kind') + ((p.notes || []).length ? ' · ' + p.notes.slice(0, 2).join(', ').toLowerCase() : ''), p.url, '', s.R ? 'list' : 'from'); });
     if (!rows.length && s.low.total) add(s.low.source, s.low.total, s.low.tax, s.R ? 'as the listing shows it' : 'the cheapest room of any kind', s.low.url, '', s.R ? 'list' : 'from');
     (ST().reps[s.id] || []).forEach(function (e) { rows.push({ at: e.src, p: e.p || 0, pts: e.pts || 0, tax: false, note: 'reported by you · not checked by ' + NAME + (e.pts ? ' · points are not converted to dollars' : ''), url: '', room: '', kind: 'mine', mine: true }); });
@@ -1470,7 +1482,7 @@
     else {
       put(sact, put(el('div', 'acts'), live && use ? btn('go sm', 'Review and book', function () { toApprove(s, use, use.kind === 'from' || use.kind === 'stay'); }) : null,
         btn('link', st.status === 'short' && st.short && st.short.id === s.id ? 'On your shortlist' : 'Keep on my shortlist', function () { st.status = 'short'; st.short = { id: s.id, name: s.n, price: priced(s) }; show('hub'); })));
-      if (live && use) put(sact, el('p', 'hid', 'At ' + use.at + (use.room ? ', ' + use.room : '') + ': ' + (use.kind === 'from' || use.kind === 'stay' ? 'from ' : '') + usd(use.p) + ', ' + (use.tax ? 'taxes and fees included' : 'tax not stated') + '. You approve the details before ' + use.at + ' opens. Nothing books until you approve.' +
+      if (live && use) put(sact, el('p', 'hid', 'At ' + use.at + (use.room ? ', ' + use.room : '') + ': ' + (use.kind === 'from' || use.kind === 'stay' ? 'from ' : '') + usd(use.p) + ', ' + (use.tax ? 'taxes included' : 'tax not stated') + '. You approve the details before ' + use.at + ' opens. Nothing books until you approve.' +
         (s.pk === 'none' ? ' This stay does not fit what you asked for.' : !named.length ? ' The room is not yet checked, so confirm it on the seller’s page.' : '')), el('p', 'disc', DISCLOSE));
       else if (live) put(sact, el('p', 'hid', 'No seller gave a link for this stay.'));
       else needBox(sact, st, 'Booking needs your dates. ', true);
@@ -1501,7 +1513,7 @@
       var hr = el('div', 'sell'); put(c, hr);
       rooms.slice(0, allR ? 40 : 6).forEach(function (x) {
         var d = el('div', 'sl'), mine = s.room && s.room.room === x.room, say = x.ms.st === 'ok' ? '✓ ' + (mustList().length ? 'Has your must-haves' : 'Checked') + (mine ? ' · the room priced above' : '') : x.ms.st === 'no' ? '✕ No ' + list(x.ms.miss).toLowerCase() : '? ' + list(x.ms.unk) + ' not stated';
-        var r = x.rate, bits = [r.tax_included === true ? 'taxes and fees included' : 'tax not stated', r.free_cancellation === true ? 'free cancellation' + (r.free_cancellation_until ? ' until ' + dayText(r.free_cancellation_until) : '') : r.free_cancellation === false ? 'not refundable' : 'cancellation not stated', r.meal_plan ? String(r.meal_plan).toLowerCase() : '', x.room.bed_from_name ? x.room.bed_from_name + ' bed' : 'bed not stated', x.room.max_occupancy > 0 ? 'sleeps ' + x.room.max_occupancy : 'sleeps: not stated', x.room.size_sqm ? x.room.size_sqm + ' m²' : ''].filter(Boolean);
+        var r = x.rate, bits = [r.tax_included === true ? 'taxes included' : 'tax not stated', lc(cancelSaid(r)) || 'cancellation not stated', r.meal_plan ? String(r.meal_plan).toLowerCase() : '', x.room.bed_from_name ? x.room.bed_from_name + ' bed' : 'bed not stated', x.room.max_occupancy > 0 ? 'sleeps ' + x.room.max_occupancy : 'sleeps: not stated', x.room.size_sqm ? x.room.size_sqm + ' m²' : ''].filter(Boolean);
         put(d, put(el('span'), el('b', '', x.room.room), el('small', x.ms.st === 'ok' ? '' : 'q', say)), el('span', 'p' + (x.ms.st === 'no' ? ' none' : ''), usd(r.total_usd)), el('span', 't', capF(bits.join(' · ')))); put(hr, d);
       });
       if (rooms.length > 6) put(c, put(el('p', 'hid'), allR ? '' : 'Showing the 6 lowest. ', btn('', allR ? 'Show fewer rooms' : 'Show every room', function () { U.rooms = allR ? '' : s.id; reshow(); })));
@@ -1512,7 +1524,7 @@
     put(c, el('p', 'label', 'Prices by seller'));
     var sl = el('div', 'sell'); put(c, sl);
     sel.forEach(function (x) {
-      var from = x.kind === 'from' || x.kind === 'stay', d = el('div', 'sl' + (x === lowRoom ? ' best' : '')), t = el('span', 't', capF(x.note) + (x.mine ? '' : ' · ' + (x.tax ? 'taxes and fees included' : 'tax not stated')) + ' ');
+      var from = x.kind === 'from' || x.kind === 'stay', d = el('div', 'sl' + (x === lowRoom ? ' best' : '')), t = el('span', 't', capF(x.note) + (x.mine ? '' : ' · ' + (x.tax ? 'taxes included' : 'tax not stated')) + ' ');
       if (x.url && live && !bk) put(t, x === use ? el('b', '', '✓ Chosen') : btn('link', 'Choose ' + x.at, function () { U.sel = { id: s.id, at: x.at, kind: x.kind }; reshow(); window.scrollTo(0, 0); }));
       else if (x.mine) put(t, btn('link', 'Remove', function () { var L = st.reps[s.id] || []; L.splice(L.map(function (e) { return e.src + (e.p || 0) + '|' + (e.pts || 0); }).indexOf(x.at + x.p + '|' + x.pts), 1); reshow(); }));
       put(d, put(el('span'), el('b', '', x.at), el('small', x.kind === 'room' ? '' : 'q', x.kind === 'room' ? 'A named room' : x.kind === 'list' ? 'The listing' : x.mine ? 'Reported by you' : 'From price')), el('span', 'p' + (from ? ' from' : ''), x.p ? (from ? 'From ' : '') + usd(x.p) : x.pts.toLocaleString('en-US') + ' points'), t); put(sl, d);
@@ -1556,7 +1568,7 @@
     var H = U.handoff, st = ST(), res = R(st), s = H ? find(st, H.id) : null;
     if (!s || !H.url || !res) { put(c, el('h1', 'say', 'This step is no longer open.'), put(el('div', 'acts'), btn('go sm', 'Go to my trip', function () { show('hub'); }))); return; }
     readAgain(s, H, st, res);
-    var a = anchorOf(res), g = s.go || {}, bk = H.at === 'Booking.com' && s.room && H.kind === 'room', r = bk ? s.room.rate : null, rm = bk ? s.room.room : null, not = 'Not stated by ' + H.at;
+    var a = anchorOf(res), g = s.go || {}, bk = H.at === 'Booking.com' && s.room && H.kind === 'room', r = bk ? s.room.rate : null, rm = bk ? s.room.room : null, not = 'Not stated by ' + H.at, tcA = bk ? taxCalc(s) : null;
     put(c, el('p', 'kicker', 'Your approval · before ' + H.at + ' opens'), put(el(inAsk ? 'h3' : 'h1', 'say'), 'Approve ', el('em', '', s.n), '?'), recBadge(s));
     put(c, el('p', 'sum', (res.live ? span(res.p.in, res.p.out) + ' · ' + nightsText(nightsOf(res.p.in, res.p.out)) : 'Dates not set') + ' · ' + party() + ' · booked at ' + H.at));
     var where = a.state === 'missing' ? ['Not measured', NAME + ' could not find ' + a.short + ' on the map.']
@@ -1567,13 +1579,14 @@
     put(kv, bl('Getting there', where[0], where[1]));
     put(kv, bl('Room', H.room || 'Not named by ' + H.at, rm ? [rm.bed_from_name ? capF(rm.bed_from_name) + ' bed, from the name of the room' : 'Bed not stated', rm.max_occupancy > 0 ? 'sleeps ' + rm.max_occupancy : 'how many it sleeps is not stated', rm.size_sqm ? rm.size_sqm + ' m²' : ''].filter(Boolean).join(' · ') + '.' : 'Confirm the room and the bed on ' + H.at + '’s page before you pay.'));
     var tot = el('div', 'apt'); put(c, tot);
-    put(tot, el('span', 'lab', s.occ === 'ok' || !s.cov ? 'Whole stay' + (s.cov ? ' · ' + s.cov : '') : capF(s.cov)), el('b', 'n', (H.from ? 'From ' : '') + usd(H.p)), el('span', 's', H.tax ? 'Taxes and fees included.' : 'Tax not stated. ' + NAME + ' does not estimate tax.'));
+    put(tot, el('span', 'lab', s.occ === 'ok' || !s.cov ? 'Whole stay' + (s.cov ? ' · ' + s.cov : '') : capF(s.cov)), el('b', 'n', (H.from ? 'From ' : '') + usd(H.p)), el('span', 's', H.tax ? 'Taxes included.' + (tcA ? ' ' + H.at + '’s page shows ' + (Math.round(H.p) === Math.round(tcA.with_tax_usd) ? 'this rate as ' + usd(tcA.before_tax_usd) + ' before taxes.' : 'its prices before taxes.') : '') : 'Tax not stated. ' + NAME + ' does not estimate tax.'));
     if (H.chk === 'busy') put(tot, el('span', 'c', 'Checking the price at ' + H.at + ' once more.'));
     else if (H.chk === 'same') put(tot, el('span', 'c', '✓ Checked again at ' + H.chkAt + '. Unchanged.'));
     else if (H.chk === 'changed') put(tot, put(el('span', 'c ch'), el('b', '', 'The price changed. '), 'It was ' + usd(H.was) + ' in your search. It is ' + usd(H.p) + ' now, read at ' + H.chkAt + '.'));
     else if (H.chk === 'unread') put(tot, el('span', 'c', H.at + '’s price could not be checked again. This is the price from your search' + (clock(res.at) ? ', at ' + clock(res.at) : '') + '.'));
     var kv2 = el('div', 'kv appr'); put(c, kv2);
-    put(kv2, bl('Cancellation', r ? (r.free_cancellation === true ? 'Free' + (r.free_cancellation_until ? ' until ' + dayText(r.free_cancellation_until) : '') : r.free_cancellation === false ? 'Not refundable' : not) : /free cancellation/.test(H.note) ? 'Free cancellation' : not, r && r.free_cancellation === true && !r.free_cancellation_until ? 'The deadline is not stated.' : !r && /free cancellation/.test(H.note) ? 'The deadline is not stated by ' + H.at + '.' : ''));
+    var said = r ? cancelSaid(r) : /non-refundable/.test(H.note) ? 'Non-refundable' : /free cancellation/.test(H.note) ? 'Free cancellation' : '';
+    put(kv2, bl('Cancellation', said || not, r && r.free_cancellation === true && !r.free_cancellation_until ? 'The deadline is not stated.' : r && cancelWhy(r) ? cancelWhy(r) : !r && /free cancellation/.test(H.note) ? 'The deadline is not stated by ' + H.at + '.' : ''));
     put(kv2, bl('Payment', payWhen(s, H.at) || not, 'You pay ' + H.at + ' or the property. ' + NAME + ' takes no payment.'));
     var pay = bl('Card to pay with', S.pref.pay || 'Not chosen', S.pref.pay ? '' : 'Optional.'); put(pay.lastChild, ' ', btn('link', S.pref.pay ? 'Change' : 'Choose', function () { show('member'); })); put(kv2, pay);
     var e = earnSay(H.p); put(kv2, bl('Points', e[0], e[1]));
@@ -1617,7 +1630,7 @@
       return;
     }
     put(c, el('p', 'kicker', 'Booking at ' + H.at + ' · in another tab'), el('h1', 'say', 'Come back here when you are done.'));
-    put(c, put(el('p', 'sum'), el('b', '', s.n), ' · ' + (H.room || 'room not yet checked') + ' · ' + when + ' · ' + party() + '. ' + NAME + ' found ', el('b', '', (H.from ? 'from ' : '') + usd(H.p)), ' at ' + H.at + ', ' + (H.tax ? 'taxes and fees included' : 'tax not stated') + '.'));
+    put(c, put(el('p', 'sum'), el('b', '', s.n), ' · ' + (H.room || 'room not yet checked') + ' · ' + when + ' · ' + party() + '. ' + NAME + ' found ', el('b', '', (H.from ? 'from ' : '') + usd(H.p)), ' at ' + H.at + ', ' + (H.tax ? 'taxes included' : 'tax not stated') + '.'));
     // Three numbered parts, so the order is plain: the seller's page, the traveller's answer, what follows.
     put(c, el('span', 'lab whenl', '1 · Book on the seller’s page, in the other tab'));
     if (H.ok) put(c, el('p', 'apchk', 'You approved ' + (H.from ? 'from ' : '') + usd(H.ok.p) + ' at ' + H.ok.at + '. If ' + H.at + ' shows a different total, choose “The price was different” below.'));
@@ -2035,7 +2048,12 @@
     ['With partner', function () { return ['Where are you two going, and when?', kind('partner', 2)]; }],
     ['With kids', function () { return ['Where are you going together, and when?', kind('kids')]; }]
   ];
-  function starter(x) { var st = ST(); talk({ k: 'me', t: x[0] }); var s = x[1](st); syncBrief(); talk({ k: 'q', key: 'place', say: s[0], why: s[1] }); askGo(); }
+  function starter(x) { var st = ST(); talk({ k: 'me', t: x[0] }); var s = x[1](st); syncBrief(); if (mustsPending(st).length) talk(mustsQ({ say: s[0] })); else talk({ k: 'q', key: 'place', say: s[0], why: s[1] }); askGo(); }
+  // What a kind of trip suggests as a must counts only once the traveller confirms it. Before any stay is shown, the suggestions are put
+  // to the traveller in one question: one tap confirms them, a tap on a chip leaves that one out, and "Not decided yet" searches without them.
+  function mustsPending(st) { var b = BR(); if (!b || b.ok.must || st.mustsOpen) return []; return Object.keys(b.place).filter(function (k) { return b.place[k] === 'must' && !b.mine[k] && !(st.fx || {})[k]; }); }
+  function mustsQ(next) { S.talk = S.talk.filter(function (x) { return !(x.k === 'q' && x.key === 'musts' && !x.a); }); U.mOff = null; return { k: 'q', key: 'musts', say: 'On ' + modeSay() + ', should ' + NAME + ' require these?', why: 'A stay without them is not offered, and the reason is shown. Tap one to leave it out.', next: next || null }; }
+  function mustsDone(t, st, label) { t.a = label; if (t.next && !hasPlace()) { talk({ k: 'q', key: 'place', say: t.next.say }); askGo(); } else askNext(st); }
   function talk(t) { S.talk.push(t); if (S.talk.length > 60) S.talk.shift(); return t; }
   function lastTurn() { return S.talk[S.talk.length - 1] || null; }
   function dropTurns(k) { S.talk = S.talk.filter(function (x) { return x.k !== k; }); }
@@ -2089,12 +2107,14 @@
     if (t.key === 'when' && (dated(st) || st.month)) { t.a = capF(whenShort(st)); askNext(st, true); }
     else if (t.key === 'who' && whoKnown()) { t.a = party(); askNext(st, true); }
     else if (t.key === 'place' && hasPlace()) t.a = cityOf(st);
+    else if (t.key === 'musts' && !mustsPending(st).length) { var m = effList('must').map(facL); t.a = m.length ? m.join(', ') : 'No must-haves'; if (t.next && !hasPlace()) talk({ k: 'q', key: 'place', say: t.next.say }); else askNext(st, true); }
   }
   // One question at a time, and only one whose answer changes what is searched or which stay is picked.
   function askNext(st, quiet) {
     if (!hasPlace()) talk({ k: 'q', key: 'place' });
     else if (!dated(st) && !st.month && !st.whenOpen) talk({ k: 'q', key: 'when' });
     else if (!whoKnown() && !S.whoOpen) talk({ k: 'q', key: 'who' });
+    else if (mustsPending(st).length) talk(mustsQ());
     else return askRun(st, quiet);
     if (!quiet) askGo();
   }
@@ -2130,7 +2150,18 @@
     var r = aRo(c, fk ? (still ? 'Do you still need ' + lcf(facL(fk)) + '?' : 'Should ' + NAME + ' require ' + lcf(facL(fk)) + '?') : t.say || QS[t.key][0], fk ? t.why : t.why || QS[t.key][1]), ch = el('div', 'a-chips'); put(r, ch);
     function opt(label, fn) { put(ch, aChip(label, t.a ? t.a === label : null, live && !t.a ? function () { fn(label); } : null)); }
     function done(label, next) { t.a = label; if (next) next(); else askGo(); }
-    if (t.key === 'place') opt(OPEN, function (l) { done(l, function () { talk({ k: 'say', say: NAME + ' searches once it has a place.', why: 'Type a city when you are ready, or use the form.' }); askGo(); }); });
+    if (t.key === 'musts') {
+      var ks = mustsPending(st), off = U.mOff || {}, on = ks.filter(function (k) { return !off[k]; });
+      if (!live || t.a) { if (t.a) opt(t.a, null); else ks.forEach(function (k) { put(ch, aChip(facL(k), null, null, 'suggested')); }); }
+      else {
+        ks.forEach(function (k) { put(ch, aChip(facL(k), !off[k], function () { U.mOff = U.mOff || {}; U.mOff[k] = !U.mOff[k]; reshow(); }, off[k] ? 'left out' : 'Must')); });
+        aActs(r, on.length ? btn('go sm', on.length < ks.length ? (on.length === 1 ? 'Require this one' : 'Require these ' + on.length) : ks.length === 1 ? 'Yes, require it' : 'Yes, require these', function () {
+          if (b) { ks.forEach(function (k) { if (off[k]) { b.place[k] = 'prefer'; b.mine[k] = true; } }); b.ok.must = true; } U.mOff = null; syncBrief();
+          mustsDone(t, st, on.map(facL).join(', '));
+        }) : null, btn('link', 'Change them', function () { show('brief'); }), btn('link', OPEN, function () { st.mustsOpen = true; U.mOff = null; mustsDone(t, st, OPEN); }));
+      }
+    }
+    else if (t.key === 'place') opt(OPEN, function (l) { done(l, function () { talk({ k: 'say', say: NAME + ' searches once it has a place.', why: 'Type a city when you are ready, or use the form.' }); askGo(); }); });
     else if (t.key === 'when') { opt('Choose the dates', function () { stopSheet(S.cur); }); opt(OPEN, function (l) { st.whenOpen = true; done(l, function () { askNext(st); }); }); if (t.a && t.a !== OPEN) opt(t.a, null); }
     else if (t.key === 'who') { ['1 adult', '2 adults', '3 adults', '4 adults'].forEach(function (x, n) { opt(x, function (l) { S.guests = n + 1; S.whoOpen = false; done(l, function () { askNext(st); }); }); }); opt(OPEN, function (l) { S.whoOpen = true; done(l, function () { askNext(st); }); }); if (t.a && !/^[1-4] adults?$/.test(t.a) && t.a !== OPEN) opt(t.a, null); }
     else if (still) [['Yes', 1], ['No', 0], [OPEN, 2]].forEach(function (x) { opt(x[0], function (l) { if (b) { b.ask = (b.ask || []).filter(function (k) { return k !== fk; }); if (x[1] === 0) { delete b.place[fk]; delete b.mine[fk]; delete b.keep[fk]; } else if (x[1] === 1) b.mine[fk] = true; } syncBrief(); done(l); }); });

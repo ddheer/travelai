@@ -20,6 +20,8 @@ module.exports = async function (req, res) {
     sellers: Array.isArray(b.sellers) ? b.sellers.map(function (x) { return String(x).slice(0, 30); }).slice(0, 6) : null,
     // Booking.com's own number for the property, as the search returned it. The rooms are opened by this number, never by name.
     booking_id: Number.isInteger(b.booking_property_id) && b.booking_property_id > 0 ? b.booking_property_id : 0,
+    // The price Booking.com's search gave for that property, these dates and guests. It is compared with the room totals to say whether they include tax.
+    booking_listed: typeof b.booking_search_usd === 'number' && b.booking_search_usd > 0 && b.booking_search_usd < 1e6 ? b.booking_search_usd : 0,
     // Where the stay stands, and the place the search was made around. A property found by name is accepted only when it stands there.
     at: point(b.latitude, b.longitude),
     anchor: point(b.anchor_latitude, b.anchor_longitude)
