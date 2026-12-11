@@ -176,7 +176,7 @@
     var lw = x.lowest || {}, kd = String(x.type || ''), nm = String(x.name || ''), am = (Array.isArray(x.facilities) ? x.facilities : []).map(String), Rn = !!x.rental;
     var hostel = HOSTEL.test(kd + ' ' + nm) || (Rn && /^shared room\b/i.test(am[0] || '')), V = !Rn && !hostel && HOME.test(kd) && !NOT_HOME.test(kd);
     return { id: String(x.id || ''), n: nm, R: Rn, V: V, way: hostel ? 'hostel' : Rn || V ? 'own' : 'hotel', kind: kd, r: (function (v) { return x.rating_scale === 5 ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10; })(Number(x.guest_rating) || 0), scale: x.rating_scale === 5 ? 5 : 10, rc: Number(x.reviews) || 0,
-      mi: typeof x.miles_to_anchor === 'number' ? x.miles_to_anchor : null, miC: typeof x.miles_to_centre === 'number' ? x.miles_to_centre : null, posQ: x.position_disputed === true, lat: x.latitude, lng: x.longitude, district: String(x.district || ''),
+      mi: typeof x.miles_to_anchor === 'number' ? x.miles_to_anchor : null, miC: typeof x.miles_to_centre === 'number' ? x.miles_to_centre : null, posQ: x.position_disputed === true, lat: x.latitude, lng: x.longitude, bid: Number(x.booking_property_id) > 0 ? Number(x.booking_property_id) : 0, district: String(x.district || ''),
       am: am, img: String(x.image || ''), prices: Array.isArray(x.prices) ? x.prices : [], live: res.live,
       low: { source: String(lw.source || ''), total: Number(lw.total_usd) || 0, tax: !!lw.tax_included, url: String(lw.url || ''), notes: (Array.isArray(lw.notes) ? lw.notes : []).map(String) },
       rec: recOf(x.recommendation), qState: 'none', q: null, room: null, mustSt: 'q', st: 'ask', keys: [], why: '', ask: '', go: null, p: Number(lw.total_usd) || 0 };
@@ -250,12 +250,16 @@
   }
   // Opens the rooms of one stay. The sweep reads the rooms at Booking.com only, which is quick. A full check also asks the other sellers.
   function quoteStay(s, full, p) {
-    var first = s.qState !== 'done', body = { name: s.n, city: p.where, check_in: p.in, check_out: p.out, guests: p.guests };
+    // The rooms are opened by the seller's own property number. Without one, the stay's position goes with the name, so a property of the same name elsewhere is refused.
+    var first = s.qState !== 'done', body = { name: s.n, city: p.where, check_in: p.in, check_out: p.out, guests: p.guests }, pl = (Object.keys(RESULTS).map(function (k) { return RESULTS[k]; }).filter(function (r) { return r.S.indexOf(s) >= 0; })[0] || {}).place || {};
+    if (s.bid) body.booking_property_id = s.bid;
+    if (typeof s.lat === 'number' && typeof s.lng === 'number') { body.latitude = s.lat; body.longitude = s.lng; }
+    if (pl.located && typeof pl.latitude === 'number' && typeof pl.longitude === 'number') { body.anchor_latitude = pl.latitude; body.anchor_longitude = pl.longitude; }
     if (first) s.qState = 'loading';
     if (!full) body.sellers = ['Booking.com'];
     return HOST.quote(body).then(function (d) {
       d = d || {};
-      if (!first && s.q && (s.q.rooms || []).length && !(d.rooms || []).length) d.rooms = s.q.rooms;   // a second answer without rooms does not replace rooms already read
+      if (!first && s.q && (s.q.rooms || []).length && !(d.rooms || []).length) { d.rooms = s.q.rooms; d.identity = s.q.identity; }   // a second answer without rooms does not replace rooms already read
       s.q = d; s.qState = 'done'; if (full) s.full = true;
     }, function (e) { if (full) s.full = true; if (first) { s.qState = 'failed'; s.qErr = (e && e.message) || ''; } });
   }
@@ -315,6 +319,8 @@
 
   // ---------- The judgement: every stay against the brief ----------
   var ORDER = { fit: 0, ask: 1, more: 2, aside: 3 };
+  // The article a number takes when read aloud: an 8-minute, an 11-minute, an 18-minute, an 80-minute walk.
+  function aN(n) { var t = String(Math.abs(Math.round(n))); return /^8/.test(t) || ((t === '11' || t === '18') || (/^1[18]/.test(t) && (t.length - 2) % 3 === 0)) ? 'an' : 'a'; }
   function miles(m) { return m < 0.1 ? 'under 0.1 miles' : m + (m === 1 ? ' mile' : ' miles'); }
   function rate(s) { return !s.r ? 'Not rated yet' : s.scale === 5 ? 'Rated ' + s.r + ' of 5' : 'Rated ' + s.r.toFixed(1); }
   // What distances are measured to, and how sure the point is.
@@ -340,7 +346,7 @@
     if (lim && lim.min != null) {
       var m = goMin(s, lim.mode), way = lim.mode === 'walk' ? 'walk' : lim.mode === 'bus' ? 'trip by public transport' : 'drive';
       if (m == null) return { st: 'q', why: res.routes === 'loading' || (res.routes === 'part' && lim.mode === 'bus') ? 'Still measuring the ' + way + ' to ' + a.name + '.' : 'The ' + way + ' to ' + a.name + ' could not be measured, so your ' + lim.min + '-minute limit is not confirmed.' };
-      if (m > lim.min) return { st: 'over', why: lim.mode === 'walk' && m > 90 ? 'More than a 90-minute walk to ' + to + '. Your limit is ' + lim.min + ' minutes.' : (near ? (lim.mode === 'bus' ? 'About ' : 'About a ') : '') + trip(m, lim.mode) + to + ', ' + (m - lim.min) + (m - lim.min === 1 ? ' minute' : ' minutes') + ' over your ' + lim.min + '-minute limit.' };
+      if (m > lim.min) return { st: 'over', why: lim.mode === 'walk' && m > 90 ? 'More than a 90-minute walk to ' + to + '. Your limit is ' + lim.min + ' minutes.' : (near ? (lim.mode === 'bus' ? 'About ' : 'About ' + aN(m) + ' ') : '') + trip(m, lim.mode) + to + ', ' + (m - lim.min) + (m - lim.min === 1 ? ' minute' : ' minutes') + ' over your ' + lim.min + '-minute limit.' };
     } else if (lim && lim.miles != null) {
       if (s.mi == null) return { st: 'q', why: 'No seller gives its position, so your limit of ' + miles(lim.miles) + ' is not confirmed.' };
       if (s.mi > lim.miles) return { st: 'over', why: capF(near + miles(s.mi)) + ' from ' + to + ', ' + miles(Math.round((s.mi - lim.miles) * 10) / 10) + ' over your limit of ' + miles(lim.miles) + '.' };
@@ -429,6 +435,8 @@
       function unsaid(u, where) { return list(u) + (u.length > 1 ? ' are' : ' is') + ' not stated ' + where + '.'; }
       var noRate = 'No guest rating yet' + (floor ? ', so your minimum of ' + floor + ' is not confirmed.' : '.');
       s.room = null; s.ask = ''; s.mustSt = 'q'; s.lowR = false; s.failRoom = null; s.noCancel = false;
+      // Whose rooms were read. Confirmed: by the seller's property number, or by name with the position agreeing. Anything else is never called a fit.
+      var idn = s.qState === 'done' && !s.R ? (s.q && s.q.identity) || { state: 'unconfirmed' } : null; s.idn = idn; s.posU = !!idn && idn.state === 'unconfirmed';
       if (s.r && floor && s.r < floor && ratePrefer()) s.lowR = true;
       else if (s.r && floor && s.r < floor) fail('rating', 'Rated ' + (s.scale === 5 ? s.r + ' of 5' : s.r.toFixed(1)) + ' by guests, ' + (Math.round((floor - s.r) * 100) / 100) + ' below your minimum of ' + floor + '.');
       // The distance limit is a hard limit: beyond it, the stay is set aside. Not measured, or not reliable, is never a pass.
@@ -449,14 +457,16 @@
         else if (c.q) { s.room = c.q; s.ask = unsaid(c.q.unk, 'for its lowest room'); }
         else if (c.noCancel) { fail('cancel', 'No rate with free cancellation, which you asked for.'); s.mustSt = 'no'; s.noCancel = true; }
         else if (c.fail) { fail('must', 'No room has all your must-haves.' + (c.fail.miss.length ? ' The lowest room has no ' + list(c.fail.miss).toLowerCase() + '.' : '')); s.mustSt = 'no'; s.failRoom = c.fail; }
-        else s.ask = 'Booking.com shows no room for your dates.';
+        else s.ask = idn.state === 'elsewhere' ? 'Booking.com lists a property with this name' + (idn.found_in ? ' in ' + idn.found_in : '') + ', ' + Math.round(idn.miles_apart) + ' miles away. It is a different property, so its rooms and prices are not used.' : idn.state === 'not_found' ? 'Booking.com does not list this stay, so its room is not checked.' : 'Booking.com shows no room for your dates.';
+        if (s.posU && !keys.length) s.ask = 'Position not confirmed: Booking.com gives no position for this property, so ' + NAME + ' cannot confirm it is this stay.';
         if (!s.r && !s.ask) s.ask = noRate;
       } else s.ask = noRooms(s) ? 'Room details are on ' + (s.low.source || 'the seller').replace(/^Trivago, /, '') + ', and not checked here.' : s.qState === 'failed' ? 'Its rooms could not be checked.' : 'Its rooms are not checked yet.';
       // Who the price covers. A room price counts for everyone only when the room is stated to sleep them; otherwise it is a price per room, and the stay is not called a fit.
       var g = res.p.guests, cap = s.room && s.room.room.max_occupancy > 0 ? Number(s.room.room.max_occupancy) : s.R ? sleepsOf(s) : 0, nts = nightsText(nightsOf(res.p.in, res.p.out)), ad = g + (g === 1 ? ' adult' : ' adults');
-      s.cap = cap; s.occ = g <= 1 || cap >= g ? 'ok' : cap ? 'small' : 'q';
+      var pf = s.room && s.room.rate && s.room.rate.priced_for_guests > 0 ? Number(s.room.rate.priced_for_guests) : 0, few = pf > 0 && pf < g; if (few) cap = pf;
+      s.cap = cap; s.occ = !few && (g <= 1 || cap >= g) ? 'ok' : cap ? 'small' : 'q';
       s.cov = !res.live ? ad : s.occ === 'ok' ? nts + ', ' + ad : nts + ' · per room, not verified for ' + ad;
-      if (res.live && s.occ !== 'ok' && !keys.length && !s.ask && (s.room || s.R)) s.ask = cap ? 'The room sleeps ' + cap + ', so the price is per room and is not verified for ' + ad + '.' : 'The seller does not state how many people the room sleeps, so the price is not verified for ' + ad + '.';
+      if (res.live && s.occ !== 'ok' && !keys.length && !s.ask && (s.room || s.R)) s.ask = few ? 'This rate is priced for ' + pf + (pf === 1 ? ' person' : ' people') + ', so the price is not verified for ' + ad + '.' : cap ? 'The room sleeps ' + cap + ', so the price is per room and is not verified for ' + ad + '.' : 'The seller does not state how many people the room sleeps, so the price is not verified for ' + ad + '.';
       if (s.farQ && !s.ask) s.ask = fr.why;
       s.keys = keys; s.why = why.join(' ') + (keys.length === 1 && (keys[0] === 'far' || keys[0] === 'rating') ? ' Nothing else rules it out.' : '');
       s.p = s.room ? s.room.total : s.low.total;
@@ -475,7 +485,7 @@
     var res = R(st); if (!res || !res.live) return null;
     var A = res.S.filter(function (s) { return inc(s.way); });
     function lw(f) { return A.filter(f).sort(byPrice)[0]; }
-    return lw(function (s) { return !s.R && s.st === 'fit'; }) || lw(function (s) { return s.R && s.st === 'fit'; }) || lw(function (s) { return s.st === 'ask' && !s.farQ; }) || null;
+    return lw(function (s) { return !s.R && s.st === 'fit'; }) || lw(function (s) { return s.R && s.st === 'fit'; }) || lw(function (s) { return s.st === 'ask' && !s.farQ && !s.posU; }) || null;
   }
   // The tax words that stand beside a price wherever it is shown. Where a seller does not state tax, the page says so and never estimates it.
   function sleepsOf(s) { var m = /\b(\d+)\s+guests?\b/i.exec(s.am.join(' | ')); return m ? Number(m[1]) : 0; }
@@ -487,6 +497,7 @@
       : s.failRoom ? { amt: 'No room fits', note: 'lowest room is ' + s.failRoom.room.room + ', ' + usd(s.failRoom.total) + ' · ' + cov + tax, long: '' }
       : { amt: 'No free-cancellation rate', note: 'rooms from ' + usd(s.low.total) + ' · ' + cov + tax, long: '' };
     if (!s.live) return { amt: (s.R ? '' : 'From ') + usd(s.low.total), note: 'one sample night, ' + (s.cov || 'adults not set') + (s.R ? ' · on Airbnb' : ' · room not yet checked') + ' · ' + tax, long: 'listed at ' + (s.R ? 'Airbnb' : src) + ' for one sample night' };
+    if (s.posU && s.room) return { amt: usd(s.p), note: cov + 'position not confirmed · ' + tax, long: s.room.room.room + ' at Booking.com, matched by name only' };
     if (s.pk === 'room') return { amt: usd(s.p), note: cov + 'room checked · ' + tax, long: s.room.room.room + ' at Booking.com' };
     if (s.pk === 'unsure') return { amt: usd(s.p), note: cov + 'room checked, not verified · ' + tax, long: s.room.room.room + ' at Booking.com · ' + list(s.room.unk).toLowerCase() + ' not stated' };
     if (s.pk === 'list') return { amt: usd(s.p), note: cov + 'on Airbnb' + (s.st === 'ask' ? ', not verified' : '') + ' · ' + tax, long: 'as Airbnb lists it, with its fees' };
@@ -504,6 +515,7 @@
     if (s.st === 'aside') return '✕ Does not fit what you asked for';
     if (s.st === 'fit') return '✓ Fits what you asked for';
     if (s.st === 'more') return 'Costs more · room not yet checked';
+    if (s.posU) return '? Position not confirmed';
     return '? ' + (s.live ? 'Not verified yet' : 'Room not yet checked');
   }
   // One line of the brief for one stay: a mark and a sentence.
@@ -1192,15 +1204,17 @@
   function milesApart(a, b, c, d) { var t = Math.PI / 180, x = Math.pow(Math.sin((c - a) * t / 2), 2) + Math.cos(a * t) * Math.cos(c * t) * Math.pow(Math.sin((d - b) * t / 2), 2); return 2 * 3958.8 * Math.asin(Math.sqrt(x)); }
   // The place to stay near, when the map did not find it as written. One decision: the point that distances are measured to.
   // The centre is never used in place of a typed place, and an approximate point is never ticked.
+  // Sets the point that distances are measured to. True when it is the point already measured: the times stand, and only the judgement changes.
+  function usePoint(st, res, lat, lng, label) {
+    var a = anchorOf(res), pl = res.place || {};
+    st.point = { lat: lat, lng: lng, label: label, of: String(st.near || '').trim() }; U.pointErr = '';
+    if (a.state === 'part' && Math.abs(lat - pl.latitude) < 1e-6 && Math.abs(lng - pl.longitude) < 1e-6) { pl.anchor_state = 'chosen'; pl.anchor_label = label; res.sig = sig(params(st)); judge(st); return true; }
+    return false;
+  }
   function anchorBox(c, st, res) {
     var a = anchorOf(res); if (a.state !== 'missing' && a.state !== 'part') return false;
     var o = el('div', 'open needs'), pl = res.place || {}, lim = limitOf(st), city = cityOf(st); o.id = 'anchorbox'; put(c, o);
-    function use(lat, lng, label) {
-      st.point = { lat: lat, lng: lng, label: label, of: String(st.near || '').trim() }; U.pointErr = '';
-      // The point that was already measured: the times stand, and only the judgement changes.
-      if (a.state === 'part' && Math.abs(lat - pl.latitude) < 1e-6 && Math.abs(lng - pl.longitude) < 1e-6) { pl.anchor_state = 'chosen'; pl.anchor_label = label; res.sig = sig(params(st)); judge(st); return show('answer'); }
-      show('searching');
-    }
+    function use(lat, lng, label) { if (usePoint(st, res, lat, lng, label)) show('answer'); else show('searching'); }
     function coords(v) {
       var p = parsePoint(v), mid = pl.centre;
       if (!p) { U.pointErr = 'Those are not map coordinates. Give two numbers, such as 22.5536, 88.3538.'; return again(); }
@@ -1260,7 +1274,7 @@
     var n = nearMiss(st, pk); if (!n) return;
     var s = n.s, p = price(s), opened = /room opened/.test(p.note), a = anchorOf(res), o = el('div', 'open flex'), over = n.k === 'far' ? (n.to - n.from) + (n.to - n.from === 1 ? ' minute' : ' minutes') + ' over your limit' : (Math.round((n.from - n.to) * 10) / 10) + ' below your minimum of ' + n.from;
     put(o, el('span', 'lab', 'A trade-off you can accept'));
-    put(o, put(el('p'), el('b', '', s.n), n.k === 'far' ? ' is ' + (n.mode === 'walk' ? 'a ' + n.to + '-minute walk to ' : n.mode === 'bus' ? n.to + ' minutes by public transport to ' : 'a ' + n.to + '-minute drive to ') + a.name + ', ' + over + '.' : ' is rated ' + n.to.toFixed(1) + ', ' + over + '.', ' ', el('b', '', p.amt), ', ' + p.note + '.' + (pk ? (opened && pk.p - s.p >= 1 ? ' That is ' + usd(pk.p - s.p) + ' less than your pick.' : ' Your pick is ' + usd(pk.p) + '.') : '')));
+    put(o, put(el('p'), el('b', '', s.n), n.k === 'far' ? ' is ' + (n.mode === 'walk' ? aN(n.to) + ' ' + n.to + '-minute walk to ' : n.mode === 'bus' ? n.to + ' minutes by public transport to ' : aN(n.to) + ' ' + n.to + '-minute drive to ') + a.name + ', ' + over + '.' : ' is rated ' + n.to.toFixed(1) + ', ' + over + '.', ' ', el('b', '', p.amt), ', ' + p.note + '.' + (pk ? (opened && pk.p - s.p >= 1 ? ' That is ' + usd(pk.p - s.p) + ' less than your pick.' : ' Your pick is ' + usd(pk.p) + '.') : '')));
     var acts = el('div', 'acts'); put(o, acts);
     put(acts, btn('go sm', n.k === 'far' ? 'Allow ' + n.to + ' minutes for this trip' : 'Allow ' + n.to.toFixed(1) + ' for this trip', function () { bend(st, n, false); }));
     if (n.k === 'rating') put(acts, btn('link', 'Always allow ' + n.to.toFixed(1), function () { bend(st, n, true); }));
@@ -2155,11 +2169,28 @@
   }
   // What a total covers: the adults priced, one room, the nights. Children and further rooms are not priced yet, and the card says so.
   function coverSay(res) { var g = res.p.guests, n = nightsOf(res.p.in, res.p.out); return (res.live ? 'Whole stay' : 'One sample night') + ' · ' + g + (g === 1 ? ' adult' : ' adults') + ' · 1 room' + (res.live ? ' · ' + nightsText(n) : ''); }
+  // No pick, and the reason is the place to stay near: the map did not find it, or found only a part of it. The reply says so and asks for the one thing needed.
+  function anchorTurn(c, st, res, live, all) {
+    var a = anchorOf(res), lim = limitOf(st), r; if (a.state !== 'missing' && a.state !== 'part') return false;
+    if (a.state === 'missing') {
+      r = aRo(c, NAME + ' could not find “' + a.typed + '” on the map.', 'No stay is measured to it, so no stay can be checked against ' + (lim ? 'your limit' : 'it') + '. The centre of ' + cityOf(st) + ' is not used in its place. Give the place another way, for example its street.');
+      if (live) aActs(r, btn('go sm', 'Give the place another way', function () { st.q = 1; U.one = st.id + ':1'; U.oneBack = 'ask'; show('stopq'); }), all);
+      return true;
+    }
+    r = aRo(c, 'One thing to confirm: where “' + a.typed + '” is.', 'The map does not know it as written, so ' + NAME + ' measured to ' + a.name + ', ' + kindSay(a.kind) + ' named in it. Times are approximate until you confirm the point' + (lim ? ', so no stay is called a fit yet.' : '.'));
+    if (live) {
+      var by = {}, labels = a.options.map(function (x) { var t = 'Use ' + x.label; by[t] = x; return t; });
+      if (labels.length) put(r, chips(labels, [], function (t) { var x = by[t]; if (usePoint(st, res, x.latitude, x.longitude, x.label)) reshow(); else askRun(st); }, true));
+      aActs(r, btn('a-l', 'Give the place another way', function () { st.q = 1; U.one = st.id + ':1'; U.oneBack = 'ask'; show('stopq'); }), all);
+    }
+    return true;
+  }
   function pickTurn(c, st, live) {
     var res = R(st), r, name = cityOf(st);
     if (!res || !res.ready) { r = aRo(c, 'These prices are no longer on this page.', 'Prices are read fresh on each visit. Your answers are kept.'); if (live) aActs(r, btn('go sm', 'Search again', function () { askRun(st); })); return; }
     judge(st);
     var pk = autoPick(st), all = btn('a-l', 'See every stay in ' + name, function () { show('answer'); }), aside = res.S.filter(function (s) { return s.st === 'aside' && inc(s.way); }).sort(function (a, b) { return a.low.total - b.low.total; });
+    if (!pk && res.live && anchorTurn(c, st, res, live, all)) return;
     if (!pk) {
       r = aRo(c, res.live ? 'No stay fits everything you asked for yet.' : 'These are listed prices for one sample night.', res.live ? 'Each stay shows its reason. One change may be enough.' : 'Rooms are checked once your dates are set.');
       if (live) { flexBox(r, st, res, null); if (res.live) readChips(r, st, true); aActs(r, !res.live ? btn('go sm', 'Choose the dates', function () { stopSheet(S.cur); }) : !fresh1(st) ? btn('go sm', 'Check the stays again', function () { askRun(st); }) : null, all); }
@@ -2313,7 +2344,7 @@
   S.pref.cards = S.pref.cards.map(function (n) { return n === 'Chase Ultimate Rewards' ? 'Chase Travel' : n === 'Capital One miles' ? 'Capital One Travel' : n; }).filter(function (n, i, a) { return a.indexOf(n) === i; });
   S.cur = S.stops[S.cur] ? S.cur : 0;
   window.roamJourney = { go: function (name, arg) { show(name, arg); }, state: function () { return S; }, results: function () { return R(); } };   /* for review: jump to a screen, read the state */
-  show(S.talk.length ? 'ask' : S.read && hasPlace() ? 'hub' : S.read ? 'trip' : first());
+  show('ask');   // every visit opens on the conversation, and a trip saved by an older version opens there too
   if (HOST) HOST.status.then(function (s) { STATUS = s || STATUS; U.statusKnown = true; if (cur === 'start' || cur === 'hub' || cur === 'ask') reshow(); });
   else U.statusKnown = true;
 })();

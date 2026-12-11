@@ -3,6 +3,7 @@ const { send, sendError, readJson, passcodeOk } = require('../lib/http');
 const { quote } = require('../lib/quote');
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+function point(lat, lng) { lat = lat == null ? NaN : Number(lat); lng = lng == null ? NaN : Number(lng); return isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat: lat, lng: lng } : null; }
 const STATUS = { not_connected: 503, rate_limited: 429, timeout: 504 };
 
 // Rechecks one stay across its sellers: each seller's price, and the room, bathroom, cancellation deadline and booking link where stated. See API.md.
@@ -16,7 +17,12 @@ module.exports = async function (req, res) {
     check_in: String(b.check_in || ''),
     check_out: String(b.check_out || ''),
     guests: Math.round(Number(b.guests === undefined ? 2 : b.guests)),
-    sellers: Array.isArray(b.sellers) ? b.sellers.map(function (x) { return String(x).slice(0, 30); }).slice(0, 6) : null
+    sellers: Array.isArray(b.sellers) ? b.sellers.map(function (x) { return String(x).slice(0, 30); }).slice(0, 6) : null,
+    // Booking.com's own number for the property, as the search returned it. The rooms are opened by this number, never by name.
+    booking_id: Number.isInteger(b.booking_property_id) && b.booking_property_id > 0 ? b.booking_property_id : 0,
+    // Where the stay stands, and the place the search was made around. A property found by name is accepted only when it stands there.
+    at: point(b.latitude, b.longitude),
+    anchor: point(b.anchor_latitude, b.anchor_longitude)
   };
   if (!q.name) return sendError(res, 400, 'bad_request', 'name is needed: the stay to recheck.');
   if (!DATE.test(q.check_in) || !DATE.test(q.check_out)) return sendError(res, 400, 'bad_request', 'check_in and check_out are needed as YYYY-MM-DD.');
