@@ -305,7 +305,7 @@
     if (lim && lim.min != null) {
       var m = goMin(s, lim.mode);
       if (m == null) return { st: 'q', why: res.routes === 'loading' || (res.routes === 'part' && lim.mode === 'bus') ? 'the travel time is still being measured' : 'the travel time to ' + a.name + ' could not be measured' };
-      if (m > lim.min) return { st: 'over', why: near + (lim.mode === 'walk' && m > 90 ? 'more than 90' : m) + ' minutes ' + bySay(lim.mode) + ' from ' + a.name + ', beyond your ' + lim.min };
+      if (m > lim.min) return { st: 'over', why: (lim.mode === 'walk' && m > 90 ? 'more than 90' : near + m) + ' minutes ' + bySay(lim.mode) + ' from ' + a.name + ', beyond your ' + lim.min };
     } else if (lim && lim.miles != null) {
       if (s.mi == null) return { st: 'q', why: 'the distance to ' + a.name + ' is not given' };
       if (s.mi > lim.miles) return { st: 'over', why: near + miles(s.mi) + ' from ' + a.name + ', beyond your ' + miles(lim.miles) };
