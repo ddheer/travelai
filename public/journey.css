@@ -341,3 +341,29 @@
 
 .sl .p.from{font-size:14.5px}
 a.go{display:inline-block;text-decoration:none}
+
+/* Cards and loyalty, and the approval card */
+.mem{font-size:13.5px;color:var(--muted);margin-top:6px}
+.warn{font-size:14px;margin-top:14px;max-width:36em;border-left:2px solid var(--ink);padding-left:12px}
+.ptsl{margin-top:12px;max-width:600px;border-top:1px solid var(--line)}
+.ptsr{border-bottom:1px solid var(--line);padding:11px 0}
+.ptsh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) auto;gap:12px;align-items:baseline;font-size:14.5px}
+.ptsh b{font-weight:600}
+.ptsh .none{color:var(--muted)}
+.ptsf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px;padding-bottom:6px}
+.ptsf .field{margin-top:14px}
+.ptsf .field input{font-size:16px;min-width:0;width:100%}
+.quick{margin-top:10px}
+.appr{margin-top:18px}
+.apt{display:grid;gap:4px;margin:22px 0;padding:18px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);max-width:640px}
+.apt .n{font-family:var(--display);font-weight:400;font-size:54px;line-height:1.05}
+.apt .s{font-size:14.5px}
+.apt .c{font-size:13.5px;color:var(--muted);margin-top:6px}
+.apt .c.ch{color:var(--ink)}
+.apchk{font-size:14.5px;margin-top:14px;max-width:40em}
+@media (max-width:640px){
+  .ptsh{grid-template-columns:minmax(0,1fr) auto}
+  .ptsh span{grid-column:1/-1;grid-row:2}
+  .ptsf{grid-template-columns:1fr}
+  .apt .n{font-size:44px}
+}
