@@ -436,7 +436,7 @@
       var noRate = 'No guest rating yet' + (floor ? ', so your minimum of ' + floor + ' is not confirmed.' : '.');
       s.room = null; s.ask = ''; s.mustSt = 'q'; s.lowR = false; s.failRoom = null; s.noCancel = false;
       // Whose rooms were read. Confirmed: by the seller's property number, or by name with the position agreeing. Anything else is never called a fit.
-      var idn = s.qState === 'done' && !s.R ? (s.q && s.q.identity) || { state: 'unconfirmed' } : null; s.idn = idn; s.posU = !!idn && idn.state === 'unconfirmed';
+      var has = !!(s.q && (s.q.rooms || []).length), idn = s.qState === 'done' && !s.R ? (s.q && s.q.identity) || { state: has ? 'unconfirmed' : 'failed' } : null; s.idn = idn; s.posU = !!idn && idn.state === 'unconfirmed' && has;
       if (s.r && floor && s.r < floor && ratePrefer()) s.lowR = true;
       else if (s.r && floor && s.r < floor) fail('rating', 'Rated ' + (s.scale === 5 ? s.r + ' of 5' : s.r.toFixed(1)) + ' by guests, ' + (Math.round((floor - s.r) * 100) / 100) + ' below your minimum of ' + floor + '.');
       // The distance limit is a hard limit: beyond it, the stay is set aside. Not measured, or not reliable, is never a pass.
@@ -457,7 +457,7 @@
         else if (c.q) { s.room = c.q; s.ask = unsaid(c.q.unk, 'for its lowest room'); }
         else if (c.noCancel) { fail('cancel', 'No rate with free cancellation, which you asked for.'); s.mustSt = 'no'; s.noCancel = true; }
         else if (c.fail) { fail('must', 'No room has all your must-haves.' + (c.fail.miss.length ? ' The lowest room has no ' + list(c.fail.miss).toLowerCase() + '.' : '')); s.mustSt = 'no'; s.failRoom = c.fail; }
-        else s.ask = idn.state === 'elsewhere' ? 'Booking.com lists a property with this name' + (idn.found_in ? ' in ' + idn.found_in : '') + ', ' + Math.round(idn.miles_apart) + ' miles away. It is a different property, so its rooms and prices are not used.' : idn.state === 'not_found' ? 'Booking.com does not list this stay, so its room is not checked.' : 'Booking.com shows no room for your dates.';
+        else s.ask = idn.state === 'elsewhere' ? 'Booking.com lists a property with this name' + (idn.found_in ? ' in ' + idn.found_in : '') + ', ' + Math.round(idn.miles_apart) + ' miles away. It is a different property, so its rooms and prices are not used.' : idn.state === 'not_found' ? 'Booking.com does not list this stay, so its room is not checked.' : idn.state === 'none_available' ? 'Booking.com shows no available room under this name for your dates, so its room is not checked.' : idn.state === 'failed' ? 'Its rooms could not be checked.' : 'Booking.com shows no room for your dates.';
         if (s.posU && !keys.length) s.ask = 'Position not confirmed: Booking.com gives no position for this property, so ' + NAME + ' cannot confirm it is this stay.';
         if (!s.r && !s.ask) s.ask = noRate;
       } else s.ask = noRooms(s) ? 'Room details are on ' + (s.low.source || 'the seller').replace(/^Trivago, /, '') + ', and not checked here.' : s.qState === 'failed' ? 'Its rooms could not be checked.' : 'Its rooms are not checked yet.';
