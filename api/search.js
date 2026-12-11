@@ -12,7 +12,7 @@ module.exports = async function (req, res) {
   const b = (await readJson(req)) || {};
   const q = {
     city: String(b.city || '').trim().slice(0, 80),
-    near: String(b.near || '').trim().slice(0, 80),
+    near: String(b.near || '').replace(/\s+/g, ' ').trim().slice(0, 160),
     check_in: String(b.check_in || ''),
     check_out: String(b.check_out || ''),
     guests: Math.round(Number(b.guests === undefined ? 2 : b.guests)),
@@ -23,6 +23,9 @@ module.exports = async function (req, res) {
   // A place the visitor chose from the suggestions arrives with its coordinates, so it is not looked up again.
   const c = b.centre || {}, clat = Number(c.latitude), clng = Number(c.longitude);
   if (b.centre && isFinite(clat) && isFinite(clng) && Math.abs(clat) <= 90 && Math.abs(clng) <= 180) q.centre = { lat: clat, lng: clng };
+  // The point to measure to, when the visitor confirmed a match or gave coordinates for the place they typed.
+  const a = b.anchor_point || {}, alat = Number(a.latitude), alng = Number(a.longitude);
+  if (b.anchor_point && isFinite(alat) && isFinite(alng) && Math.abs(alat) <= 90 && Math.abs(alng) <= 180) q.point = { lat: alat, lng: alng, label: String(a.label || '').trim().slice(0, 80) };
   if (!q.city) return sendError(res, 400, 'bad_request', 'city is needed.');
   if (!DATE.test(q.check_in) || !DATE.test(q.check_out)) return sendError(res, 400, 'bad_request', 'check_in and check_out are needed as YYYY-MM-DD.');
   const n = Math.round((Date.parse(q.check_out + 'T00:00:00Z') - Date.parse(q.check_in + 'T00:00:00Z')) / 86400000);

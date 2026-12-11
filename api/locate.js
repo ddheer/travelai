@@ -7,7 +7,7 @@ module.exports = async function (req, res) {
   if (!passcodeOk(req)) return sendError(res, 401, 'passcode', 'The passcode is missing or wrong.');
   const body = await readJson(req);
   const city = String((body && body.city) || '').trim().slice(0, 80);
-  const near = String((body && body.near) || '').trim().slice(0, 80);
+  const near = String((body && body.near) || '').replace(/\s+/g, ' ').trim().slice(0, 160);
   if (!city) return sendError(res, 400, 'bad_request', 'A city is needed.');
   const place = await locate(city, near);
   if (!place) return send(res, 200, { error: 'The place could not be found on the map.' });

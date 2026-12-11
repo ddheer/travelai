@@ -18,7 +18,8 @@ This version searches and quotes. It does not hold, book or take payment.
 | `city` | Yes | City and country, for example "Lisbon, Portugal". |
 | `check_in`, `check_out` | Yes | Dates as `YYYY-MM-DD`, 1 to 30 nights apart. |
 | `guests` | No | Adults, 1 to 16. Default 2. |
-| `near` | No | A landmark, area or address to stay near. Distances are measured from it. Without it, distances are measured from the city centre. |
+| `near` | No | A landmark, area or address to stay near. Distances are measured to it. Without it, distances are measured to the city centre. A typed place that the map does not find is never replaced by the centre: see `place.anchor_state`. |
+| `anchor_point` | No | `latitude`, `longitude` and an optional `label`: the point to measure to, when the visitor confirmed a match or gave coordinates for the place they typed. |
 | `within_miles` | No | Leave out stays farther than this from the anchor. |
 | `sources` | No | Limit the search to some of: `Expedia`, `Booking.com`, `Trivago`, `Tripadvisor`, `Airbnb`. Default: every connected source. |
 | `limit` | No | Return only the lowest-priced stays, up to this number. |
@@ -30,7 +31,7 @@ The answer:
 |---|---|
 | `mode` | `test` in this version. |
 | `query` | The search as understood, with `nights`. |
-| `place` | The destination, the anchor and its coordinates. `located` is false when the place was not found on the map; Trivago and Airbnb are then skipped. |
+| `place` | The destination, the anchor and its coordinates. `located` is false when the destination was not found on the map; Trivago and Airbnb are then skipped. `anchor_state` says what distances are measured to: `centre` (no place was typed), `exact` (the typed place was found as written), `chosen` (an `anchor_point` was given), `part` (only a part of the typed text was found, named in `anchor_label` with its `anchor_kind`, so the point is approximate) or `missing` (nothing typed was found: `latitude` and `longitude` are then the centre, for the search area only, and no distance to the place is given). `anchor_candidates` lists the parts the map did find. `centre` is the centre of the destination. |
 | `searched_at` | When the prices were fetched. Prices are live at that moment and are not stored. |
 | `sources` | One entry per source: `name`, `ok`, `count` of stays it returned, and `error` when it failed or is not connected. |
 | `stays_found` | Number of stays before `limit`. |
@@ -43,7 +44,9 @@ Each stay:
 | `id` | Position in this answer, for example `s1`. It is not stable between searches. |
 | `name`, `type`, `rental`, `district` | What the sources say about the stay. `rental` is true for a private rental. |
 | `guest_rating`, `rating_scale`, `reviews` | Rating on a scale of 10 for hotels and 5 for Airbnb rentals. |
-| `latitude`, `longitude`, `miles_to_anchor` | Position and distance from the anchor. `within_miles_of_anchor` is given instead when only the search area is known. |
+| `latitude`, `longitude`, `miles_to_anchor` | Position and distance from the anchor. `miles_to_anchor` is null when `place.anchor_state` is `missing`. `within_miles_of_anchor` is given instead when only the search area is known. |
+| `miles_to_centre` | Distance from the centre of the destination. |
+| `position_disputed`, `position_spread_miles` | The widest gap between the positions the sellers give for this stay. Above 0.3 miles the position is disputed, and a distance worked out from it should not be relied on. |
 | `facilities` | Short facility lines from the sources. |
 | `image` | One photo address for the stay, as the source gives it, or an empty string. The photo is linked, not copied. The right to display each source's photos in another product is not yet checked. |
 | `prices` | Every live price found for the stay: `source`, `total_usd` for the whole stay, `tax_included`, `url` to that offer, and `notes` such as "Free cancellation". |
@@ -114,7 +117,7 @@ Not rechecked: Tripadvisor, which returns one price without naming the seller, a
   "date": "2027-01-15", "transit": true }
 ```
 
-Up to 80 stays in one request. The answer gives, for each `id`: `walk_min`, `walk_miles`, `drive_min`, `drive_miles`, and `transit` (`found`, `none`, `short_walk` or `not_checked`) with `transit_min` and `transit_lines`. Public transport is asked only for stays more than 12 minutes' walk and within 30 miles, for a departure at about 10 am local time on `date`. With `"transit": false` only walking and driving are returned, which is faster.
+Up to 250 stays in one request, so every stay of a search is measured. The answer gives, for each `id`: `walk_min`, `walk_miles`, `drive_min`, `drive_miles`, and `transit` (`found`, `none`, `short_walk` or `not_checked`) with `transit_min` and `transit_lines`. Public transport is asked only for stays more than 12 minutes' walk and within 30 miles, for a departure at about 10 am local time on `date`. With `"transit": false` only walking and driving are returned, which is faster.
 
 Only coordinates and a date are sent. Walking and driving come from the public OSRM demonstration servers, and public transport from Transitous. These are free community services for test use. A licensed routing source is needed before public use.
 

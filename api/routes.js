@@ -15,7 +15,7 @@ module.exports = async function (req, res) {
   const b = (await readJson(req)) || {};
   const to = point(b.to);
   if (!to) return sendError(res, 400, 'bad_request', 'to is needed, with latitude and longitude.');
-  const from = (Array.isArray(b.from) ? b.from : []).slice(0, 80).map(function (v) {
+  const from = (Array.isArray(b.from) ? b.from : []).slice(0, 250).map(function (v) {
     const p = point(v); if (!p) return null;
     p.id = String(v.id || '').slice(0, 20); return p;
   }).filter(Boolean);
