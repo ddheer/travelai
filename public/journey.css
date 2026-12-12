@@ -1011,3 +1011,24 @@ button.rec.tap:hover .rb,button.rec.tap:focus-visible .rb{background:var(--ink);
   .p-row .r-l{grid-column:2 / 4;justify-self:start}
   .t-trip{align-items:flex-start}
 }
+
+/* ---- After "Booked": the record ---- */
+.k-wrap{max-width:760px;margin:0 auto;padding-top:8px}
+.k-wrap .s-name{margin-top:6px}
+.k-card{display:grid;grid-template-columns:280px minmax(0,1fr);gap:26px;margin-top:24px;border:1px solid #d9d9d9;border-radius:12px;padding:18px}
+.k-ph{width:100%;height:100%;min-height:260px;aspect-ratio:auto;border-radius:8px}
+.k-in .s-cn{font-size:24px}
+.k-in .s-facts{margin-top:12px}
+.k-in .s-facts li:last-child{border-bottom:0}
+.k-f{display:block;min-width:0}
+.k-f small{display:block;font-size:12px;color:var(--muted)}
+.k-f b{display:block;font-weight:600;font-size:15px}
+.k-next{font-size:15.5px;margin-top:22px}
+.k-acts{margin-top:18px}
+.k-more{font-size:13.5px;color:var(--muted);margin-top:16px}
+.k-more button{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:700px){
+  .k-card{grid-template-columns:1fr;gap:16px;padding:14px}
+  .k-ph{min-height:0;aspect-ratio:3/2;height:auto}
+  .k-acts .go,.k-acts .r-b{flex:1 1 100%;text-align:center}
+}

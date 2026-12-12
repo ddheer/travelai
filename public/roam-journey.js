@@ -3516,7 +3516,9 @@
     if (H && H.check) return handoffOld();
     var c = el('div', 'b-wrap'); put(V, c);
     if (!s || !res) { put(c, el('h1', 'r-lh', 'This step is no longer open.'), put(el('div', 'r-acts'), btn('go', 'Back to the results', function () { show('results'); }))); return; }
-    function saveBooked(pr) { var cn = s.room && H.at === 'Booking.com' ? cancelFact(s, st) : null; st.status = 'booked'; st.booked = { id: s.id, name: s.n, price: pr, ref: '', at: H.at, on: today(), cancel: H.cancel ? [H.cancel, ''] : cn ? [cn[0], ''] : null, facts: bookFacts(s, st, res, H) }; U.handoff = null; last = null; show('booked'); }
+    // The record keeps what the page after booking shows: the photo, the dates, the guests and the room, as they were at hand-off.
+    function saveBooked(pr) { var cn = s.room && H.at === 'Booking.com' ? cancelFact(s, st) : null; st.status = 'booked'; st.booked = { id: s.id, name: s.n, price: pr, ref: '', at: H.at, on: today(), cancel: H.cancel ? [H.cancel, ''] : cn ? [cn[0], ''] : null, facts: bookFacts(s, st, res, H),
+        img: String(s.img || '').indexOf('https://') === 0 ? s.img : '', town: rTown(s, st), a: res.p.in, b: res.p.out, guests: res.p.guests, room: H.room || '', tax: H.tax === true, read: H.p }; U.handoff = null; last = null; show('booked'); }
     function notBooked(v) { if (v) { var Lr = st.reps[s.id] || (st.reps[s.id] = []); Lr.push({ src: H.at + ', at checkout', p: v }); } if (!slHas(st, s.id)) slToggle(st, s, res); U.handoff = null; last = null; U.note = s.n + ' is kept on your shortlist.'; show('results'); }
     put(c, el('p', 'r-k', H.at + ' is open in another tab'), el('h1', 'r-lh', 'Book and pay on ' + H.at + '.'), el('p', 'r-ls', [s.n, H.room || 'room not yet checked', stopWhen(res.p), adultsSay(res.p.guests)].join(' · ')));
     put(c, put(el('p', 'b-tot'), el('b', '', (H.from ? 'From ' : '') + d$(H.p) + ' total'), ' · ' + (H.tax ? 'taxes included' : 'tax not stated') + (H.ok ? ' · read at ' + H.ok.at : '')), el('p', 'r-calm', 'Nothing is charged here. Your results are kept, so you can come back to them.'));
@@ -3537,6 +3539,62 @@
       i.addEventListener('input', say); say();
     }
   };
+
+  // ---------- After "Booked": the record, and three things to do with it ----------
+  // The record is what the traveller reported. The seller's confirmation is the booking.
+  function icsText(v) { return String(v || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/([,;])/g, '\\$1'); }
+  function icsDay(v, plus) { var d = day(v); d.setDate(d.getDate() + (plus || 0)); return d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2); }
+  // One all-day entry from check-in to check-out, made on this device and handed to the traveller's own calendar.
+  function bookedIcs(bk, a, b) {
+    var now = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//' + NAME + ' Stays//EN', 'BEGIN:VEVENT', 'UID:' + icsDay(a) + '-' + String(bk.id || 'stay').replace(/[^A-Za-z0-9]/g, '') + '@roam-stays', 'DTSTAMP:' + now,
+      'DTSTART;VALUE=DATE:' + icsDay(a), 'DTEND;VALUE=DATE:' + icsDay(b, 1), 'SUMMARY:' + icsText('Stay: ' + bk.name), bk.town ? 'LOCATION:' + icsText(bk.town) : '',
+      'DESCRIPTION:' + icsText('Check-in ' + dayYear(a) + '. Check-out ' + dayYear(b) + '.' + (bk.at ? ' Booked on ' + bk.at + '.' : '') + ' The confirmation from the seller is the record.'), 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+  }
+  SCREENS.booked = function () {
+    var st = ST(), bk = st.booked, c = el('div', 'k-wrap'); put(V, c);
+    if (!bk) { put(c, el('h1', 'r-lh', 'No booking is recorded for ' + cityOf(st) + '.'), put(el('div', 'r-acts'), btn('go', 'Open Trips', function () { show('hub'); }))); return; }
+    var a = bk.a || st.in || '', b = bk.b || st.out || '', g = bk.guests || S.guests || 0, n = a && b ? nightsOf(a, b) : 0, town = bk.town || cityOf(st), past = !!b && b < today();
+    put(c, el('p', 'r-k', 'Booked · as you reported it'), el('h1', 's-name', bk.name));
+    // The summary: photo, stay, dates, guests, total, seller, cancellation. A fact that was not recorded is left out.
+    var card = el('div', 'k-card'), ph = el('span', 'r-ph k-ph'), facts = el('ul', 's-facts'); put(c, card);
+    put(ph, stayImg({ img: bk.img || '' }, 'big', ph), el('span', 'r-nph', 'No photo from the seller')); if (!bk.img) ph.classList.add('noph');
+    function row(k, label, text, small) { put(facts, put(el('li'), ico(k), put(el('span', 'k-f'), el('small', '', label), el('b', '', text), small ? el('small', '', small) : null))); }
+    if (a && b) row('cal', 'Dates', stopWhen({ in: a, out: b }), nightsText(n)); else row('cal', 'Dates', 'On your confirmation');
+    if (g) row('people', 'Guests', adultsSay(g) + (S.kids ? ', ' + S.kids + (S.kids === 1 ? ' child' : ' children') : ''));
+    if (bk.room) row('door', 'Room', bk.room);
+    if (bk.price) row('tag', 'Total', d$(bk.price), bk.read && Math.round(bk.read) !== Math.round(bk.price) ? 'As you reported it. ' + NAME + ' read ' + d$(bk.read) + '.' : (bk.tax ? 'Taxes included' : 'Tax not stated') + ' · US dollars');
+    else row('tag', 'Total', 'On your confirmation');
+    if (bk.at) row('bell', 'Seller', bk.at, bk.ref ? 'Confirmation ' + bk.ref : '');
+    row('check', 'Cancellation', bk.cancel && bk.cancel[0] ? bk.cancel[0] : 'On your confirmation' + (bk.at ? ' from ' + bk.at : ''), bk.cancel && bk.cancel[0] ? 'As read on ' + dayYear(bk.on) : '');
+    put(card, ph, put(el('div', 'k-in'), el('b', 's-cn', bk.name), el('span', 's-cm', town), facts));
+    // What happens next, in one line.
+    put(c, el('p', 'k-next', (bk.at || 'The seller') + ' sends your confirmation, and that is the record of this booking.'));
+    // Three things to do with it.
+    var acts = el('div', 'r-acts k-acts'), said = el('p', 'r-calm'); said.setAttribute('role', 'status'); put(c, acts);
+    if (a && b) put(acts, btn('go', 'Add to calendar', function () {
+      try { var u = URL.createObjectURL(new Blob([bookedIcs(bk, a, b)], { type: 'text/calendar;charset=utf-8' })), l = el('a'); l.href = u; l.download = 'stay-' + a + '.ics'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); said.textContent = 'A calendar file is saved. Open it to add the stay to your calendar.'; }
+      catch (e) { said.textContent = 'A calendar file could not be made in this browser.'; }
+    }));
+    var text = 'I booked ' + bk.name + (town ? ', ' + town : '') + (a && b ? ', ' + stopWhen({ in: a, out: b }) : '') + '.';
+    put(acts, btn('r-b', 'Share with circle', function () {
+      var copied = function (ok) { said.textContent = ok ? 'Copied: “' + text + '” Paste it into a message to your circle.' : 'Sharing is not available in this browser.'; };
+      if (navigator.share) navigator.share({ text: text }).then(function () { said.textContent = 'Shared.'; }, function () { /* closed without sharing */ });
+      else if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { copied(true); }, function () { copied(false); });
+      else copied(false);
+    }));
+    // Once the stay is over, it can be recommended, with the stay and the month already filled in.
+    if (past) put(acts, btn('r-b', 'Recommend this stay', function () { var d = day(a) || new Date(); U.share = { step: 2, n: bk.name, town: town, host: '', y: d.getFullYear(), m: d.getMonth() + 1, w: '', why: '', said: '' }; show('share'); }));
+    put(acts, btn('r-l', 'See it in Trips · Current trips', function () { show('hub'); }));
+    put(c, said);
+    var ni = nextStop(st);
+    if (ni >= 0) put(c, put(el('p', 'k-more'), 'Next on this trip: ' + cityOf(S.stops[ni]) + ', not booked yet. ', btn('', 'Find a stay', function () { S.cur = ni; show('home'); })));
+    // A record made by mistake is removed only after a second tap.
+    var rm = el('p', 'k-more'); put(c, rm);
+    if (U.rmB === st.id) put(rm, 'Remove this booking record from ' + NAME + '? It does not cancel the booking with ' + (bk.at || 'the seller') + '. ', btn('', 'Remove the record', function () { U.rmB = ''; st.booked = null; st.status = (st.sl || []).length ? 'short' : 'exploring'; last = null; show('hub'); }), ' · ', btn('', 'Keep it', function () { U.rmB = ''; show('booked'); }));
+    else put(rm, 'Recorded by mistake? ', btn('', 'Remove this record', function () { U.rmB = st.id; show('booked'); }));
+  };
+
   // ---------- Trips: current trips, the shortlist, and past trips ----------
   // A trip is past only once its last check-out date has passed. A trip that was put away before then stays under Current trips.
   function tSec(c, title, sub) { var s = el('section', 't-sec'); put(s, el('h2', 'r-h', title), sub ? el('p', 'r-hs', sub) : null); put(c, s); return s; }
