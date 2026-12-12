@@ -4,6 +4,6 @@ Every photograph Roam's own pages display is listed here with its licence. Selle
 
 | Used on | Photograph | Author | Licence | Source record | Licence read on | How it is used |
 |---|---|---|---|---|---|---|
-| Landing page (`public/index.html`) | "Ali Inay 2015-02-25 (Unsplash)", a room with a window in daylight | Ali Inay | CC0 1.0, public domain dedication | https://commons.wikimedia.org/wiki/File:Ali_Inay_2015-02-25_(Unsplash).jpg | 2026-12-11, from the Wikimedia Commons licence record of the file | Linked from Wikimedia Commons at 960 and 1920 pixels wide. Not stored in this repository. |
+| Landing page (`public/index.html`) | "A blue suitcase sitting on the floor next to a bed", published 15 September 2021 | Taylor Beach | Unsplash License. The photograph's page reads "Free to use under the Unsplash License". It is not an Unsplash+ photograph. | https://unsplash.com/photos/a-blue-suitcase-sitting-on-the-floor-next-to-a-bed-QStz1IM5eSg | 2026-12-11, from the photograph's own page on Unsplash | Linked from Unsplash's image server at 1200 and 2400 pixels wide. Not stored in this repository. |
 
-CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+Unsplash License: https://unsplash.com/license. It allows free use, including commercial use, without permission or credit. It does not allow selling the photograph unchanged or building a competing photograph service from it.
