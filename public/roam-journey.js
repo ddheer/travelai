@@ -2071,14 +2071,26 @@
   // A place image is used only when the typed place is that place: the name matches and, where the record names a country, so does the country.
   function placeImage(st) {
     var p = String((st && st.place) || '').toLowerCase(), first = p.split(',')[0].trim(), more = p.indexOf(',') >= 0;
-    return IMAGES.places.filter(function (x) { return (first === x.place || first.indexOf(x.place + ' ') === 0) && (!x.country || !more || p.indexOf(x.country) >= 0); })[0] || null;
+    return IMAGES.places.filter(function (x) { return first === x.place && (!x.country || !more || p.indexOf(x.country) >= 0); })[0] || null;
   }
-  function askImage(c, st) {
-    var x = placeImage(st), f = el('figure', 'a-img' + (x ? ' pl' : '')), i = el('img');
+  // The image heads the conversation. On a new conversation Roam's opening line sits on it, so the line is never pushed under the message box.
+  function askImage(c, st, open) {
+    var x = placeImage(st), f = el('figure', 'a-img' + (x ? ' pl' : '')), pic = el('div', 'a-pic'), i = el('img');
     i.src = (x || IMAGES.zero).src; i.alt = x ? x.shows : ''; i.decoding = 'async';
-    put(f, i); if (x) put(f, el('figcaption', '', x.shows + '. Photograph: ' + x.by + ', ' + x.licence + ', Wikimedia Commons.'));
+    put(pic, i); if (open) put(pic, put(el('div', 'a-on'), el('div', 'a-who', NAME), el('p', 'a-say', open[0]), el('p', 'a-note', open[1])));
+    put(f, pic); if (x) put(f, el('figcaption', '', x.shows + '. Photograph: ' + x.by + ', ' + x.licence + ', Wikimedia Commons.'));
     put(c, f);
   }
+  // Before the conversation starts, the image takes the room between the preferences and the message box, whatever the screen.
+  function fitAsk() {
+    var i = V.querySelector('.a-img img'), c = document.querySelector('#acomp .a-chips') || document.querySelector('#acomp .a-box'), cap = V.querySelector('.a-img figcaption');
+    if (!i) return; i.style.height = '';
+    if (!c || S.talk.length || window.scrollY > 0) return;
+    var h = Math.round(c.getBoundingClientRect().top - i.getBoundingClientRect().top - (cap ? cap.offsetHeight + 6 : 0) - 14);
+    i.style.height = Math.max(200, Math.min(440, h)) + 'px';
+  }
+  window.addEventListener('resize', fitAsk);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAsk);
   // Ways to start a trip without typing. Each sets what it names, shown for the traveller to correct, then asks where and when.
   // The kinds of trip are here too, so nothing stands between a first visit and the conversation.
   function kind(k, n) { setMode(k); S.modeSet = true; if (n && !S.guests) { S.guests = n; S.whoOpen = false; } return NAME + ' suggests what matters on ' + modeSay() + ', and you can correct it at any time.'; }
@@ -2133,18 +2145,19 @@
 
   SCREENS.ask = function () {
     var st = ST(), w = el('div', 'a-wrap'), c = el('div', 'a-thread'); put(V, w); V.classList.add('asking');
-    askBrief(w); put(w, c); askImage(c, st);
+    askBrief(w); put(w, c);
     if (!STATUS.claude) {
       // The conversation needs Claude. Where it is not connected, the form asks the same things.
+      askImage(c, st);
       if (!U.statusKnown) { aRo(c, 'One moment.'); return; }
       aActs(aRo(c, 'Ask ' + NAME + ' is not available just now.', 'The form asks the same things, one at a time.'), btn('go sm', 'Use the form', toForm)); return;
     }
     askResume(st);
     var T = S.talk, still = T[0] && T[0].k === 'q' && /^still:/.test(T[0].key);
-    if (!still) aRo(c, OPENING[0], OPENING[1]);
+    askImage(c, st, still ? null : OPENING);
     T.forEach(function (t, i) { drawTurn(c, t, i === T.length - 1 && !U.askBusy, st); if (still && i === 0 && t.a) aRo(c, OPENING[0], OPENING[1]); });
     if (U.askBusy) aRo(c, 'Reading that.');
-    composer(st);
+    composer(st); fitAsk();
   };
   // A question that was answered somewhere else on the page, in the date sheet or the form, is taken as answered here.
   function askResume(st) {

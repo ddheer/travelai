@@ -448,10 +448,15 @@ a.go{display:inline-block;text-decoration:none}
 .a-brief .a-def .a-c{min-height:36px;padding:7px 13px;font-size:13.5px}
 .a-thread{padding-top:4px}
 .a-img{margin:18px 0 0}
-.a-img img{display:block;width:100%;aspect-ratio:2/1;object-fit:cover;object-position:50% 68%;border-radius:4px;background:#e9e2d8}
+.a-pic{position:relative}
+.a-img img{display:block;width:100%;height:clamp(200px,34vh,320px);object-fit:cover;object-position:50% 62%;border-radius:4px;background:#e9e2d8}
 .a-img.pl img{object-position:50% 50%}
+.a-on{position:absolute;left:0;right:0;bottom:0;padding:56px 24px 18px;border-radius:0 0 4px 4px;background:linear-gradient(to bottom,rgba(16,12,8,0),rgba(16,12,8,.66) 34%,rgba(16,12,8,.86));color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.a-on .a-who{color:#fff;opacity:.9}
+.a-on .a-say{color:#fff;margin-top:4px}
+.a-on .a-note{font-size:13px;line-height:1.35;opacity:.92;margin-top:8px;max-width:44em}
 .a-img figcaption{font-size:12.5px;color:var(--muted);margin-top:6px}
-@media(max-width:600px){.a-img{margin-top:14px}.a-img img{aspect-ratio:3/2;object-position:50% 50%}}
+@media(max-width:600px){.a-img{margin-top:14px}.a-img img{object-position:30% 60%}.a-on{padding:34px 16px 12px}.a-on .a-say{font-size:20px;line-height:1.15}.a-on .a-note{font-size:12.5px;margin-top:6px}}
 .a-me{display:flex;justify-content:flex-end;margin:26px 0 0}
 .a-me span{max-width:82%;background:#f1f1ee;border-radius:18px 18px 4px 18px;padding:11px 16px;font-size:15.5px}
 .a-ro{margin:26px 0 0}
