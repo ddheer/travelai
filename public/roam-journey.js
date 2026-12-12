@@ -2055,6 +2055,30 @@
   var NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'], NOASK = { step: 1, rating: 1, walk: 1 };   // accessibility is never inferred; the rating and the walk have their own controls
   var QS = { place: ['Where are you going?', NAME + ' needs a place to search.'], when: ['When are you there?', 'Live prices and room checks need your dates. Without them ' + NAME + ' shows one sample night.'], who: ['Who is travelling?', 'The price depends on the number of adults.'] };
   var OPENING = ['Tell me about your trip. I will check the rooms against how you always stay, and say so when I cannot judge.', 'Your preferences are saved only on this device. Nothing is sent to sellers until you approve.'];
+  // Roam's own images, each with its licence record, so any image can be checked at any time. Nothing is fetched from the open web by search.
+  // The first is a generated mood image. It is decoration: it has no caption and is never presented as a real room or place.
+  var IMAGES = {
+    zero: { src: '/img/roam-zero-state.webp', generated: true, record: 'Generated image supplied by the project owner on 2026-12-11. Not a photograph of a real room or place.' },
+    places: [
+      { place: 'kauai', shows: 'The Napali Coast, Kauai', by: 'Romain Guy', licence: 'CC0 1.0', read: '2026-12-11',
+        source: 'https://commons.wikimedia.org/wiki/File:Napali_Coast_-_Flickr_-_romainguy.jpg',
+        src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Napali_Coast_-_Flickr_-_romainguy.jpg/1920px-Napali_Coast_-_Flickr_-_romainguy.jpg' },
+      { place: 'amsterdam', country: 'netherlands', shows: 'Canal houses, Amsterdam', by: 'Kaci Baum', licence: 'CC0 1.0', read: '2026-12-11',
+        source: 'https://commons.wikimedia.org/wiki/File:Amsterdam_Canal_Houses_(Unsplash).jpg',
+        src: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/Amsterdam_Canal_Houses_%28Unsplash%29.jpg/1920px-Amsterdam_Canal_Houses_%28Unsplash%29.jpg' }
+    ]
+  };
+  // A place image is used only when the typed place is that place: the name matches and, where the record names a country, so does the country.
+  function placeImage(st) {
+    var p = String((st && st.place) || '').toLowerCase(), first = p.split(',')[0].trim(), more = p.indexOf(',') >= 0;
+    return IMAGES.places.filter(function (x) { return (first === x.place || first.indexOf(x.place + ' ') === 0) && (!x.country || !more || p.indexOf(x.country) >= 0); })[0] || null;
+  }
+  function askImage(c, st) {
+    var x = placeImage(st), f = el('figure', 'a-img' + (x ? ' pl' : '')), i = el('img');
+    i.src = (x || IMAGES.zero).src; i.alt = x ? x.shows : ''; i.decoding = 'async';
+    put(f, i); if (x) put(f, el('figcaption', '', x.shows + '. Photograph: ' + x.by + ', ' + x.licence + ', Wikimedia Commons.'));
+    put(c, f);
+  }
   // Ways to start a trip without typing. Each sets what it names, shown for the traveller to correct, then asks where and when.
   // The kinds of trip are here too, so nothing stands between a first visit and the conversation.
   function kind(k, n) { setMode(k); S.modeSet = true; if (n && !S.guests) { S.guests = n; S.whoOpen = false; } return NAME + ' suggests what matters on ' + modeSay() + ', and you can correct it at any time.'; }
@@ -2109,7 +2133,7 @@
 
   SCREENS.ask = function () {
     var st = ST(), w = el('div', 'a-wrap'), c = el('div', 'a-thread'); put(V, w); V.classList.add('asking');
-    askBrief(w); put(w, c);
+    askBrief(w); put(w, c); askImage(c, st);
     if (!STATUS.claude) {
       // The conversation needs Claude. Where it is not connected, the form asks the same things.
       if (!U.statusKnown) { aRo(c, 'One moment.'); return; }

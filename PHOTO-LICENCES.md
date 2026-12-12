@@ -1,9 +1,11 @@
-# Photograph licences
+# Image licences
 
-Every photograph Roam's own pages display is listed here with its licence. Seller photographs shown in search results are not covered by this file.
+Every image Roam's own pages display is listed here with its licence. The same records sit in the code beside each image (`IMAGES` in `public/roam-journey.js`). Seller photographs shown in search results are not covered by this file.
 
-| Used on | Photograph | Author | Licence | Source record | Licence read on | How it is used |
+| Used on | Image | Author | Licence | Source record | Read on | How it is used |
 |---|---|---|---|---|---|---|
-| Landing page (`public/index.html`) | "A blue suitcase sitting on the floor next to a bed", published 15 September 2021 | Taylor Beach | Unsplash License. The photograph's page reads "Free to use under the Unsplash License". It is not an Unsplash+ photograph. | https://unsplash.com/photos/a-blue-suitcase-sitting-on-the-floor-next-to-a-bed-QStz1IM5eSg | 2026-12-11, from the photograph's own page on Unsplash | Linked from Unsplash's image server at 1200 and 2400 pixels wide. Not stored in this repository. |
+| Landing page, and the app's first page until a place is typed | `public/img/roam-zero-state.webp`, 1920 by 1280. A generated mood image of a hotel room. It is not a photograph of a real room or place, it carries no caption, and it is never presented as one. | Generated image, supplied by the project owner | Supplied by the owner of this project. The tool that generated it and its terms are not recorded here yet. | Supplied directly on 2026-12-11 | 2026-12-11 | Stored in this repository, unchanged from the file supplied. |
+| App's first page, when the place is Kauai | "Napali Coast", the Napali Coast of Kauai from the air | Romain Guy | CC0 1.0, public domain dedication | https://commons.wikimedia.org/wiki/File:Napali_Coast_-_Flickr_-_romainguy.jpg | 2026-12-11, from the Wikimedia Commons licence record of the file | Linked from Wikimedia Commons. Not stored in this repository. |
+| App's first page, when the place is Amsterdam, Netherlands | "Amsterdam Canal Houses" | Kaci Baum | CC0 1.0, public domain dedication | https://commons.wikimedia.org/wiki/File:Amsterdam_Canal_Houses_(Unsplash).jpg | 2026-12-11, from the Wikimedia Commons licence record of the file | Linked from Wikimedia Commons. Not stored in this repository. |
 
-Unsplash License: https://unsplash.com/license. It allows free use, including commercial use, without permission or credit. It does not allow selling the photograph unchanged or building a competing photograph service from it.
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
