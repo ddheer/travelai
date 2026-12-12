@@ -11,37 +11,53 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;color:#0b0b0b;background:#d8cdbf;-webkit-font-smoothing:antialiased}
-/* The photograph and its licence are recorded in PHOTO-LICENCES.md. */
-/* A generated mood image, shown at the size it was supplied (1920 by 1280). It is decoration, not a real room or place. Recorded in PHOTO-LICENCES.md. */
+/* One generated mood illustration of the same room fills the screen: the room in the season of today's date where the library holds one, otherwise the room as it is.
+   It is decoration, not a real room or place. Each is stored in four widths and the browser takes the smallest that fills the screen. Recorded in PHOTO-LICENCES.md. */
 .photo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 60%}
-@media (max-width:700px){.photo{object-position:6% 50%}}
+@media (max-width:700px){.photo{object-position:6% 50%}.photo.season{object-position:68% 50%}}
 .shade{position:fixed;inset:0;background:rgba(20,18,14,.12)}
 main{position:relative;min-height:100%;display:grid;place-items:center;padding:20px}
-form{width:100%;max-width:380px;background:#fff;border-radius:6px;padding:30px 30px 28px;display:flex;flex-direction:column;box-shadow:0 18px 60px rgba(0,0,0,.22)}
+form{width:100%;max-width:360px;background:#fff;border-radius:8px;padding:26px 26px 24px;box-shadow:0 18px 60px rgba(0,0,0,.22)}
 form[hidden]{display:none}
-.brand{font-size:30px;font-weight:700;letter-spacing:-1px;line-height:1}
-.brand b{color:#0f6b47}
-h1{margin:22px 0 0;font:400 30px/1.12 "Instrument Serif",Georgia,serif;letter-spacing:-.2px}
-label{font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;margin-top:22px}
-input{font:inherit;padding:10px 0;border:0;border-bottom:1px solid #0b0b0b;border-radius:0;outline:0;background:transparent}
+.brand{display:block;font-size:30px;font-weight:700;letter-spacing:-1px;line-height:1}
+.row{display:flex;align-items:flex-end;gap:10px;margin-top:22px}
+.row[hidden]{display:none}
+input{flex:1;min-width:0;font:inherit;padding:10px 0;border:0;border-bottom:1px solid #0b0b0b;border-radius:0;outline:0;background:transparent}
+input::placeholder{color:#6a6a6a;opacity:1}
 input:focus{border-bottom-width:2px;padding-bottom:9px}
-button{font:inherit;font-weight:600;color:#fff;background:#0b0b0b;border:0;border-radius:3px;padding:14px 24px;margin-top:22px;cursor:pointer}
+button{flex:none;font:inherit;font-weight:600;font-size:18px;line-height:1;color:#fff;background:#0b0b0b;border:0;border-radius:50%;width:42px;height:42px;cursor:pointer}
+button:focus-visible{outline:2px solid #0b0b0b;outline-offset:2px}
 button[disabled]{opacity:.55;cursor:default}
 #msg{margin:12px 0 0;font-size:14.5px;color:#6a6a6a}
 #msg:empty{display:none}
+.cap{position:fixed;right:14px;bottom:10px;margin:0;font-size:11.5px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.cap:empty{display:none}
 </style>
 </head>
 <body>
-<img class="photo" alt="" src="/img/roam-zero-state.webp" width="1920" height="1280" fetchpriority="high">
+<img class="photo" id="photo" alt="" width="1920" height="1280" sizes="100vw" fetchpriority="high" decoding="async">
 <div class="shade"></div>
+<p class="cap" id="cap"></p>
+<script>
+/* The image is chosen before anything is fetched, so only one file loads. */
+(function () {
+  var m = new Date().getMonth() + 1, L = [['season/paris-winter', [12, 1, 2], 'Paris · Winter · Illustration'], ['season/kauai-summer', [6, 7, 8], 'Kauai · Summer · Illustration']], x = null, i, im = document.getElementById('photo');
+  for (i = 0; i < L.length; i++) if (L[i][1].indexOf(m) >= 0) x = L[i];
+  var base = '/img/' + (x ? x[0] : 'roam-zero-state'), big = x ? base + '-1920.webp' : base + '.webp';
+  im.onerror = function () { im.onerror = null; im.removeAttribute('srcset'); im.className = 'photo'; im.src = '/img/roam-zero-state-1280.webp'; document.getElementById('cap').textContent = ''; };
+  im.srcset = base + '-640.webp 640w, ' + base + '-960.webp 960w, ' + base + '-1280.webp 1280w, ' + big + ' 1920w';
+  im.src = base + '-1280.webp';
+  if (x) { im.className = 'photo season'; document.getElementById('cap').textContent = x[2]; }   /* on a narrow screen a season image is centred on its window */
+})();
+</script>
 <main>
   <form id="gate" hidden novalidate>
-    <span class="brand">roam<b>.</b></span>
-    <h1 id="title">Enter passcode to start</h1>
-    <label for="pass" id="lab">Passcode</label>
-    <input id="pass" type="password" autocomplete="off" required>
+    <span class="brand">roam.</span>
+    <div class="row" id="row">
+      <input id="pass" type="password" autocomplete="off" required placeholder="Enter passcode to start" aria-label="Enter passcode to start">
+      <button id="go" type="submit" aria-label="Start">→</button>
+    </div>
     <p id="msg" role="status"></p>
-    <button id="go" type="submit">Start</button>
   </form>
 </main>
 <script>
@@ -57,8 +73,8 @@ button[disabled]{opacity:.55;cursor:default}
   function show() { form.hidden = false; inp.focus(); }
   check(stored()).then(function (s) {
     if (s.setup) {
-      document.getElementById('title').textContent = 'Roam Stays is not open yet. Please check back soon.';
-      document.getElementById('lab').hidden = inp.hidden = btn.hidden = true;
+      document.getElementById('row').hidden = true;
+      msg.textContent = 'Roam Stays is not open yet. Please check back soon.';
       form.hidden = false;
       return;
     }
