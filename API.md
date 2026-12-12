@@ -35,6 +35,7 @@ The answer:
 | `searched_at` | When the prices were fetched. Prices are live at that moment and are not stored. |
 | `sources` | One entry per source: `name`, `ok`, `count` of stays it returned, and `error` when it failed or is not connected. |
 | `stays_found` | Number of stays before `limit`. |
+| `recommendations` | Whether the host holds recommended stays: `seed` is `loaded`, `not set` or `unreadable`, `entries` is how many it lists, and `labelled` is how many stays in this answer carry a recommendation. |
 | `stays` | The stays, lowest price first. |
 
 Each stay:
