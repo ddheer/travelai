@@ -35,6 +35,28 @@ The four shell prototypes under `public/shells/` are design prototypes. They do 
 - Walking routes: read once on 2026-12-12 from the OSRM foot service at routing.openstreetmap.de for six sample points and Dam Square, and stored in `public/shells/shell.js`. No route is requested when a traveller opens a shell.
 - Stays, prices, ratings, sellers, the booked stay and the two friends are sample data and are labelled as such on every shell.
 
+## Identity variants (Shell B results and Shell D workspace, three identities)
+
+Pages `public/shells/v1-results`, `v1-workspace`, `v2-results`, `v2-workspace`, `v3-results`, `v3-workspace` and `credits`. Design prototypes: they do not replace any page.
+
+Every photograph below is from Wikimedia Commons under CC0, CC BY-SA 2.0 or CC BY-SA 4.0. Each was viewed before it was added and shows a guest room with a bed. The same record is carried in code (`PHOTOS` in `public/shells/ident.js`), shown on `/shells/credits`, and set as the title of each image.
+
+| File | Hotel | What the photograph shows | Author, year | Licence | Source | Changes | Added |
+|---|---|---|---|---|---|---|---|
+| `public/shells/img/tire-station-room-1280.jpg`, `-640.jpg` | Conscious Hotel The Tire Station | Guest room: double bed, reading lamps, curtains. Photographed November 2024. | Andy Li, 2024 | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) | [File:Double room of Conscious Hotel The Tire Staion 2024-11-26.jpg](https://commons.wikimedia.org/wiki/File:Double_room_of_Conscious_Hotel_The_Tire_Staion_2024-11-26.jpg) | Resized and cropped, JPEG quality 72 | 2026-12-12 |
+| `public/shells/img/pulitzer-room-1280.jpg`, `-640.jpg` | Pulitzer Amsterdam | Guest room: king bed, wardrobe, desk. Photographed May 2012, before the hotel's renovation. | William J Sisti, 2012 | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0) | [File:Bedroom -1 (7248059530).jpg](https://commons.wikimedia.org/wiki/File:Bedroom_-1_(7248059530).jpg) | Resized, JPEG quality 72 | 2026-12-12 |
+| `public/shells/img/dylan-loft-suite-1280.jpg`, `-640.jpg` | The Dylan Amsterdam | Guest room: double bed, bedside lamps, luggage rack. Photographed March 2024. | The Dylan Nienke, 2024 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Loft Suite at The Dylan Amsterdam.jpg](https://commons.wikimedia.org/wiki/File:Loft_Suite_at_The_Dylan_Amsterdam.jpg) | Resized, JPEG quality 72 | 2026-12-12 |
+| `public/shells/img/generator-twin-room-1280.jpg`, `-640.jpg` | Generator Amsterdam | Guest room: two single beds, corner windows. Photographed March 2016. | GeneratorWiki, 2016 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:AMSTERDAM19.jpg](https://commons.wikimedia.org/wiki/File:AMSTERDAM19.jpg) | Resized, JPEG quality 72 | 2026-12-12 |
+
+- Attribution placement: author and licence are in each image's title, and the full record with licence and source links is on `/shells/credits`, linked from every page footer.
+- CC BY-SA photographs: the resized copies stay under the same licence as their source.
+- Known limits: the Pulitzer photograph is from 2012, before the hotel's renovation, and does not show the room as it is today. The Dylan and Generator photographs were uploaded by accounts that appear to belong to the hotels; no permission ticket was checked beyond the licence stated on the file page.
+- Only four Amsterdam hotels had a usable, licensed guest-room photograph in the search made on 2026-12-12, so the fixture has four stays. No placeholder image is used.
+- Hotel names and positions are real. Prices, ratings, room details, sellers, the booked stay and the circle recommendation ("Anika", an invented name) are fixture data, and every page footer says so.
+- Rule from 2026-12-12: every shell and variant opens with empty fields. The fixture loads only from "Load example". Remembered context is offered as a card with Use and Dismiss. In the empty state Shell A shows the plain room illustration recorded above, not a place illustration.
+- Map: MapLibre GL JS 5.24.1 with the OpenFreeMap Positron style, recoloured in the page for each identity. Fonts: Inter, Bricolage Grotesque, Instrument Serif and Sora from Google Fonts (SIL Open Font Licence).
+- Walking routes: read once on 2026-12-12 from the OSRM foot service at routing.openstreetmap.de for the four hotel positions and Dam Square, and stored in `public/shells/ident.js`. Only coordinates were sent.
+
 ## No longer shown
 
 Two photographs from Wikimedia Commons were shown on the search card until 2026-12-11 and are no longer used: “Napali Coast” by Romain Guy (CC0 1.0) and “Amsterdam Canal Houses” by Kaci Baum (CC0 1.0). Neither was stored in this repository.

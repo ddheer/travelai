@@ -53,13 +53,20 @@
     box.appendChild(t); setTimeout(function () { t.remove(); }, undo ? 7000 : 4200);
   }
   var NOT_HERE = 'This step is not part of the shell prototypes.';
+  // Rule for every shell: no field comes filled in. The fixture loads only when the traveller chooses "Load example" (the address then carries ?example=1).
+  // Anything Roam remembers is offered as its own card with Use and Dismiss, and fills a field only after Use.
+  var LOADED = /[?&]example=1/.test(location.search), EX1 = LOADED ? '?example=1' : '';
+  function loadBtn(cls) { return '<a class="' + (cls || 'btn btn-s') + '" href="?example=1">Load example</a>'; }
+  function none(h, p, btn) { return '<div class="card none"><p class="t-16">' + h + '</p><p class="t-14 muted">' + p + '</p>' + (btn ? '<p>' + loadBtn() + '</p>' : '') + '</div>'; }
+  function offer(id, title, text) { return '<aside class="card offer" data-offer="' + id + '" aria-label="' + title + '"><p class="t-14"><b>' + title + '</b><span class="muted">' + text + '</span></p><span class="offer-a"><button type="button" class="btn btn-p" data-use="' + id + '">Use</button><button type="button" class="btn btn-s" data-dismiss="' + id + '">Dismiss</button></span></aside>'; }
   function pbar(cur, extra) {
     var L = [['a', 'A Stays'], ['b', 'B Results'], ['c', 'C Dashboard'], ['d', 'D Conversation']];
-    return '<nav class="pbar" aria-label="Prototype"><b>Prototype · fixture data, no live prices</b>' + L.map(function (x) { return '<a href="/shells/' + x[0] + '"' + (x[0] === cur ? ' aria-current="page"' : '') + '>' + x[1] + '</a>'; }).join('') + '<a href="/shells/">Compare</a>' + (extra || '') + '</nav>';
+    return '<nav class="pbar" aria-label="Prototype"><b>Prototype · fixture data, no live prices</b>' + L.map(function (x) { return '<a href="/shells/' + x[0] + EX1 + '"' + (x[0] === cur ? ' aria-current="page"' : '') + '>' + x[1] + '</a>'; }).join('') + '<a href="/shells/">Compare</a>' + (extra || '') +
+      '<b style="margin-left:16px">Data</b><a href="/shells/' + cur + '"' + (LOADED ? '' : ' aria-current="page"') + '>Empty</a><a href="/shells/' + cur + '?example=1"' + (LOADED ? ' aria-current="page"' : '') + '>Example</a></nav>';
   }
   function top(cur) {
-    var T = [['a', 'Stays'], ['c', 'Trips'], ['c#circle', 'Circle']];
-    return '<header class="top"><div class="top-in"><a class="brand" href="/shells/a" aria-label="Roam, Stays">roam<b>.</b></a><nav class="tabs" aria-label="Main">' + T.map(function (x) { return '<a href="/shells/' + x[0] + '"' + (x[1] === cur ? ' aria-current="page"' : '') + '>' + x[1] + '</a>'; }).join('') + '</nav></div></header>';
+    var T = [['a' + EX1, 'Stays'], ['c' + EX1, 'Trips'], ['c' + EX1 + '#circle', 'Circle']];
+    return '<header class="top"><div class="top-in"><a class="brand" href="/shells/a' + EX1 + '" aria-label="Roam, Stays">roam<b>.</b></a><nav class="tabs" aria-label="Main">' + T.map(function (x) { return '<a href="/shells/' + x[0] + '"' + (x[1] === cur ? ' aria-current="page"' : '') + '>' + x[1] + '</a>'; }).join('') + '</nav></div></header>';
   }
   function trustLine() { return '<p class="trust">' + ic('shield', 16) + '<span>Prices are read from Trivago, Tripadvisor, Expedia, Booking.com and Airbnb. You book and pay on the seller’s own page.</span></p>'; }
   function mattersChips(state, attr) {
@@ -131,37 +138,42 @@
 
   // ================= Shell A: Stays, full hero search =================
   function shellA(root) {
-    var who = { a: TRIP.adults, c: 0, r: TRIP.rooms }, on = TRIP.matters.slice();
-    function whoText() { return who.a + (who.a === 1 ? ' adult' : ' adults') + (who.c ? ', ' + who.c + (who.c === 1 ? ' child' : ' children') : '') + ' · ' + who.r + (who.r === 1 ? ' room' : ' rooms'); }
+    var who = LOADED ? { a: TRIP.adults, c: 0, r: TRIP.rooms } : { a: 0, c: 0, r: 0 }, on = [], mem = LOADED ? 'offer' : 'none';
+    var F = LOADED ? { w: TRIP.full, i: TRIP.cin, o: TRIP.cout } : { w: '', i: '<span class="ph-t">Add date</span>', o: '<span class="ph-t">Add date</span>' };
+    function whoText() { if (!who.a) return '<span class="ph-t">Add guests</span>'; return who.a + (who.a === 1 ? ' adult' : ' adults') + (who.c ? ', ' + who.c + (who.c === 1 ? ' child' : ' children') : '') + ' · ' + who.r + (who.r === 1 ? ' room' : ' rooms'); }
     function steppers() {
-      return [['a', 'Adults', 1, 8], ['c', 'Children', 0, 6], ['r', 'Rooms', 1, 4]].map(function (x) {
+      return [['a', 'Adults', 0, 8], ['c', 'Children', 0, 6], ['r', 'Rooms', 0, 4]].map(function (x) {
         return '<div class="step"><span>' + x[1] + '</span><span class="step-c"><button type="button" data-s="' + x[0] + '" data-d="-1" aria-label="Fewer ' + x[1].toLowerCase() + '"' + (who[x[0]] <= x[2] ? ' disabled' : '') + '>' + ic('minus', 16) + '</button><output aria-live="polite">' + who[x[0]] + '</output><button type="button" data-s="' + x[0] + '" data-d="1" aria-label="More ' + x[1].toLowerCase() + '"' + (who[x[0]] >= x[3] ? ' disabled' : '') + '>' + ic('plus', 16) + '</button></span></div>';
       }).join('') + '<p style="margin-top:12px"><button type="button" class="btn btn-s" data-close>Done</button></p>';
     }
     root.innerHTML = pbar('a') + top('Stays') +
-      '<section class="hero"><img src="/img/season/amsterdam-winter-1280.webp" srcset="/img/season/amsterdam-winter-640.webp 640w, /img/season/amsterdam-winter-960.webp 960w, /img/season/amsterdam-winter-1280.webp 1280w, /img/season/amsterdam-winter-1920.webp 1920w" sizes="100vw" alt="Illustration: a room with a winter view of an Amsterdam canal" fetchpriority="high">' +
+      '<section class="hero">' + (LOADED ? '<img src="/img/season/amsterdam-winter-1280.webp" srcset="/img/season/amsterdam-winter-640.webp 640w, /img/season/amsterdam-winter-960.webp 960w, /img/season/amsterdam-winter-1280.webp 1280w, /img/season/amsterdam-winter-1920.webp 1920w" sizes="100vw" alt="Illustration: a room with a winter view of an Amsterdam canal" fetchpriority="high">' : '<img src="/img/roam-zero-state-1280.webp" srcset="/img/roam-zero-state-640.webp 640w, /img/roam-zero-state-960.webp 960w, /img/roam-zero-state-1280.webp 1280w" sizes="100vw" alt="Illustration: a hotel room with a suitcase by the bed" fetchpriority="high">') +
       '<div class="hero-in"><h1 class="t-28">Where are you going?</h1>' +
-      '<div class="pill" role="search"><label class="seg wide"><span class="l">Where</span><input value="' + TRIP.full + '" aria-label="Where" autocomplete="off"></label>' +
-      '<button type="button" class="seg" data-date><span class="l">Check-in</span><span class="v">' + TRIP.cin + '</span></button><button type="button" class="seg" data-date><span class="l">Check-out</span><span class="v">' + TRIP.cout + '</span></button>' +
+      '<div class="pill" role="search"><label class="seg wide"><span class="l">Where</span><input value="' + F.w + '" placeholder="City, area or address" aria-label="Where" autocomplete="off"></label>' +
+      '<button type="button" class="seg" data-date><span class="l">Check-in</span><span class="v">' + F.i + '</span></button><button type="button" class="seg" data-date><span class="l">Check-out</span><span class="v">' + F.o + '</span></button>' +
       '<button type="button" class="seg" data-who aria-expanded="false" aria-controls="popd"><span class="l">Who</span><span class="v who-v"></span></button>' +
-      '<a class="btn btn-p" href="/shells/b">' + ic('search', 20) + 'Search</a><div class="pop" id="popd"></div></div></div><p class="cap">Amsterdam · Winter · Illustration</p></section>' +
-      '<div class="a-fields" role="search"><div class="full"><label class="label" for="aw">Where</label><input class="input" id="aw" value="' + TRIP.full + '" autocomplete="off"></div>' +
-      '<div><span class="label">Check-in</span><button type="button" class="input" data-date>' + TRIP.cin + '</button></div><div><span class="label">Check-out</span><button type="button" class="input" data-date>' + TRIP.cout + '</button></div>' +
+      '<a class="btn btn-p" data-go href="/shells/b' + EX1 + '">' + ic('search', 20) + 'Search</a><div class="pop" id="popd"></div></div></div><p class="cap">' + (LOADED ? 'Amsterdam · Winter · Illustration' : 'Illustration') + '</p></section>' +
+      '<div class="a-fields" role="search"><div class="full"><label class="label" for="aw">Where</label><input class="input" id="aw" value="' + F.w + '" placeholder="City, area or address" autocomplete="off"></div>' +
+      '<div><span class="label">Check-in</span><button type="button" class="input" data-date>' + F.i + '</button></div><div><span class="label">Check-out</span><button type="button" class="input" data-date>' + F.o + '</button></div>' +
       '<div class="full"><span class="label">Who</span><button type="button" class="input who-v" data-who aria-expanded="false" aria-controls="popm"></button></div><div class="pop" id="popm"></div>' +
-      '<a class="btn btn-p full" href="/shells/b">' + ic('search', 20) + 'Search</a></div>' +
+      '<a class="btn btn-p full" data-go href="/shells/b' + EX1 + '">' + ic('search', 20) + 'Search</a></div>' +
       '<main class="wrap a-below"><div class="mem-h" style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px"><span class="label" id="aml" style="margin:0">What matters in this accommodation?</span><span class="t-14 muted" id="amn"></span></div>' +
-      '<div class="chips" role="group" aria-labelledby="aml" style="margin-top:12px" id="am"></div>' +
-      '<div class="a-row"><a class="link" href="/shells/d">Start with your plans' + ic('cright', 16) + '</a>' + trustLine() + '</div></main>' +
+      '<div class="chips" role="group" aria-labelledby="aml" style="margin-top:12px" id="am"></div><div id="ao"></div>' +
+      '<div class="a-row"><a class="link" href="/shells/d' + EX1 + '">Start with your plans' + ic('cright', 16) + '</a>' + (LOADED ? '' : loadBtn()) + trustLine() + '</div></main>' +
       '<footer class="foot">Roam may earn a commission, and it never affects ranking.</footer>';
     function draw() {
-      $$('.who-v', root).forEach(function (e) { e.textContent = whoText(); });
+      $$('.who-v', root).forEach(function (e) { e.innerHTML = whoText(); });
       $$('.pop', root).forEach(function (p) { p.innerHTML = steppers(); });
       $('#am').innerHTML = mattersChips(on);
-      $('#amn').innerHTML = on.length ? 'Remembered on this device from your last search. <button type="button" class="link" data-clear>Clear</button>' : 'Nothing is remembered. Choose what matters, or leave it open.';
+      $('#amn').innerHTML = on.length ? on.length + ' chosen. <button type="button" class="link" data-clear>Clear</button>' : 'Nothing is chosen. Choose what matters, or leave it open.';
+      $('#ao').innerHTML = mem === 'offer' ? offer('m', 'From your last search', TRIP.matters.join(' · ')) : '';
     }
     draw();
     root.addEventListener('click', function (e) {
+      var g = e.target.closest('[data-go]'); if (g && !LOADED) { e.preventDefault(); toast('Add a place and dates first, or load the example.'); return; }
       var t = e.target.closest('button'); if (!t) return;
+      if (t.dataset.use) { mem = 'used'; on = TRIP.matters.slice(); draw(); toast('What matters was filled from your last search.', function () { mem = 'offer'; on = []; draw(); }); return; }
+      if (t.dataset.dismiss) { mem = 'no'; draw(); toast('Dismissed.', function () { mem = 'offer'; draw(); }); return; }
       if (t.hasAttribute('data-who')) { var p = $('#' + t.getAttribute('aria-controls')), o = !p.classList.contains('open'); p.classList.toggle('open', o); t.setAttribute('aria-expanded', o); }
       else if (t.hasAttribute('data-close')) { $$('.pop', root).forEach(function (p) { p.classList.remove('open'); }); $$('[data-who]', root).forEach(function (b) { b.setAttribute('aria-expanded', 'false'); }); }
       else if (t.dataset.s) { who[t.dataset.s] += +t.dataset.d; var open = $$('.pop.open', root).map(function (p) { return p.id; }); draw(); open.forEach(function (id) { $('#' + id).classList.add('open'); }); }
@@ -174,10 +186,15 @@
   // ================= Shell B: results, map plus list =================
   function shellB(root) {
     var state = (location.search.match(/state=(\w+)/) || [])[1] || 'done', gone = {}, saved = {}, sel = null, map;
-    var st = [['done', 'Done'], ['loading', 'Loading'], ['partial', 'Partial'], ['error', 'Seller error']].map(function (x) { return '<a href="/shells/b' + (x[0] === 'done' ? '' : '?state=' + x[0]) + '"' + (x[0] === state ? ' aria-current="page"' : '') + '>' + x[1] + '</a>'; }).join('');
+    var st = [['done', 'Done'], ['loading', 'Loading'], ['partial', 'Partial'], ['error', 'Seller error']].map(function (x) { return '<a href="/shells/b?example=1' + (x[0] === 'done' ? '' : '&state=' + x[0]) + '"' + (x[0] === state ? ' aria-current="page"' : '') + '>' + x[1] + '</a>'; }).join('');
+    if (!LOADED) {
+      root.innerHTML = pbar('b') + top('Stays') + '<div class="sum"><div class="sum-in"><a class="sum-q unset" href="/shells/a" aria-label="Search: place, dates and guests. Nothing is set."><span>Where</span><span>Dates</span><span>Guests</span>' + ic('search', 16) + '</a></div></div>' +
+        '<div class="b-split"><main class="b-list">' + none('No search yet', 'Add a place and dates to see stays.', true) + '</main><aside class="b-map" aria-label="Map"><div class="map"><p class="map-none">' + ic('map', 24) + 'Stays appear here after a search.</p></div></aside></div>';
+      return;
+    }
     document.body.classList.add('has-float');
     root.innerHTML = pbar('b', '<b style="margin-left:16px">State</b>' + st) + top('Stays') +
-      '<div class="sum"><div class="sum-in"><a class="sum-q" href="/shells/a" aria-label="Change the search: ' + TRIP.place + ', ' + TRIP.range + ', ' + TRIP.adults + ' adults"><span>' + TRIP.place + '</span><span>21 to 24 Dec</span><span>' + TRIP.adults + ' adults</span>' + ic('sliders', 16) + '</a>' +
+      '<div class="sum"><div class="sum-in"><a class="sum-q" href="/shells/a?example=1" aria-label="Change the search: ' + TRIP.place + ', ' + TRIP.range + ', ' + TRIP.adults + ' adults"><span>' + TRIP.place + '</span><span>21 to 24 Dec</span><span>' + TRIP.adults + ' adults</span>' + ic('sliders', 16) + '</a>' +
       '<div class="sum-m" aria-label="What matters">' + TRIP.matters.map(function (m) { return '<span class="chip static" aria-pressed="true">' + ic('check', 16) + m + '</span>'; }).join('') + '</div><span class="sum-n" id="bn"></span></div></div>' +
       '<div class="b-split"><main class="b-list" id="bl"></main><aside class="b-map" aria-label="Map of the stays"><div class="map" id="bm"></div><p class="map-note">Each stay is placed by the position its seller gives. Choose a price to see the walk to ' + ANCHOR.name + '.</p><a class="card mini" id="bmini" hidden></a></aside></div>' +
       '<button type="button" class="b-toggle" id="bt">' + ic('map', 20) + '<span>Map</span></button>';
@@ -236,7 +253,7 @@
 
   // ================= Shell C: app dashboard =================
   function shellC(root) {
-    var on = TRIP.matters.slice(), circle = true, prop = 'open';
+    var on = LOADED ? TRIP.matters.slice() : [], circle = true, prop = 'open';
     var NAV = [['Stays', 'search', '/shells/a'], ['Trips', 'route', '/shells/c'], ['Circle', 'people', '/shells/c#circle'], ['Saved', 'bookmark', '/shells/c#saved']];
     document.body.classList.add('has-bnav');
     function sl(s) {
@@ -244,22 +261,31 @@
     }
     function draw() {
       var j = stay('jordaan');
+      if (!LOADED) {
+        $('#cmain').innerHTML = '<h1 class="t-28">Trips</h1>' +
+          '<section><div class="sec-h"><h2 class="t-20">Current trip</h2></div>' + none('No trip yet', 'Start a search or tell Roam your plans. Your trip appears here.', true) + '</section>' +
+          '<section class="sec"><div class="sec-h"><h2 class="t-20">Booked</h2></div><p class="t-14 muted">Nothing booked yet.</p></section>' +
+          '<section class="sec" id="saved"><div class="sec-h"><h2 class="t-20">Shortlist</h2></div><p class="t-14 muted">Nothing saved yet.</p></section>' +
+          '<section class="sec" id="circle"><div class="sec-h"><h2 class="t-20">Recommended by your circle</h2><a class="link" href="#circle">Invite someone</a></div><p class="t-14 muted">No one is in your circle yet.</p></section>' +
+          '<section class="sec"><div class="sec-h"><h2 class="t-20">What Roam remembers</h2><span class="t-14 muted">Kept on this device only</span></div><p class="t-14 muted">Nothing is remembered.</p></section>';
+        return;
+      }
       $('#cmain').innerHTML = '<h1 class="t-28">Trips</h1>' +
         '<section aria-labelledby="c1"><div class="sec-h"><h2 class="t-20" id="c1">Current trip</h2></div><article class="card trip">' + illus() + '<div class="trip-b"><div><h3 class="t-20">' + TRIP.place + '</h3><p class="t-14 muted">' + TRIP.range + ' · ' + TRIP.nights + ' nights · ' + TRIP.adults + ' adults · ' + TRIP.rooms + ' room</p></div>' +
         '<ul class="prog"><li class="done">' + ic('check', 16) + 'Place, dates and travellers set</li><li class="done">' + ic('check', 16) + (prop === 'yes' ? 3 : 2) + ' stays saved to your shortlist</li><li class="todo">' + ic('clock', 16) + 'Not booked yet</li></ul>' +
-        '<div class="stay-a"><a class="btn btn-p" href="/shells/b">Continue the search</a><button type="button" class="btn btn-s" data-act="cmp">Compare the shortlist</button></div></div></article></section>' +
+        '<div class="stay-a"><a class="btn btn-p" href="/shells/b?example=1">Continue the search</a><button type="button" class="btn btn-s" data-act="cmp">Compare the shortlist</button></div></div></article></section>' +
         '<section class="sec" aria-labelledby="c2"><div class="sec-h"><h2 class="t-20" id="c2">Booked</h2><span class="t-14 muted">Confirmed by you</span></div><article class="card booked rec"><div>' + photo('Seller photo') + '</div><div class="rec-b"><p><span class="badge ok">' + ic('check', 16) + 'Booked</span></p><h3 class="t-16">Sample Hotel Rotterdam</h3><p class="t-14 muted">Rotterdam · 24 to 26 Dec 2026 · 2 nights · 2 adults</p><p class="t-14"><b>$198</b> total, as you reported it. Booked on Booking.com.</p><div class="stay-a"><button type="button" class="btn btn-s" data-act="open">See the booking</button></div></div></article></section>' +
         '<section class="sec" id="saved" aria-labelledby="c3"><div class="sec-h"><h2 class="t-20" id="c3">Shortlist</h2><span class="t-14 muted">Saved by you</span></div><div class="grid2">' + sl(stay('centrum')) + sl(stay('canal')) + (prop === 'yes' ? sl(j) : '') + '</div></section>' +
         '<section class="sec" aria-labelledby="c4"><div class="sec-h"><h2 class="t-20" id="c4">Roam suggests</h2><span class="t-14 muted">A suggestion, not a booking</span></div>' +
         (prop === 'open' ? '<article class="card prop rec"><div>' + photo('Seller photo') + '</div><div class="rec-b"><p><span class="badge acc">Suggestion · not booked</span></p><h3 class="t-16">' + j.n + '</h3><p class="t-14"><b>' + price(j) + '</b> total · ' + j.tax + '</p>' + metaRow(j) + '<p class="t-14 muted">Why: it has everything you asked for and is the shortest walk to ' + ANCHOR.name + ' of the stays read. Read today at ' + READ + ' on Booking.com.</p><div class="stay-a"><button type="button" class="btn btn-p" data-act="yes">Add to shortlist</button><button type="button" class="btn btn-s" data-act="rej">Not for me</button></div></div></article>' : '<p class="t-14 muted">' + (prop === 'yes' ? j.n + ' is in your shortlist above.' : 'No suggestion at the moment.') + '</p>') + '</section>' +
         '<section class="sec" id="circle" aria-labelledby="c5"><div class="sec-h"><h2 class="t-20" id="c5">Recommended by your circle</h2><a class="link" href="#circle">Invite someone</a></div><div class="grid2">' +
         [['A', 'Friend A (sample)', 'stayed with partner, May 2026', 'Sample Canal House', '<span class="badge acc">In this search · $298</span>'], ['B', 'Friend B (sample)', 'stayed for work, Sep 2026', 'Sample Hotel Vondelpark', '<span class="badge">Not found for these dates</span>']].map(function (r) { return '<article class="card rec"><div>' + photo('Seller photo') + '</div><div class="rec-b"><p class="who"><span class="av">' + r[0] + '</span><span><b style="font-weight:600">' + r[1] + '</b><br><span class="muted">' + r[2] + '</span></span></p><h3 class="t-16">' + r[3] + '</h3><p>' + r[4] + '</p></div></article>'; }).join('') + '</div></section>' +
-        '<section class="sec" aria-labelledby="c6"><div class="sec-h"><h2 class="t-20" id="c6">What Roam remembers</h2><span class="t-14 muted">Kept on this device only</span></div><div class="card mem"><p class="t-14 muted">Roam uses these to choose and order stays. Remove any of them at any time.</p>' +
+        '<section class="sec" aria-labelledby="c6"><div class="sec-h"><h2 class="t-20" id="c6">What Roam remembers</h2><span class="t-14 muted">Kept on this device only</span></div><div class="card mem"><p class="t-14 muted">Roam offers these as suggestions on your next search. Nothing fills in until you choose Use. Remove any of them at any time.</p>' +
         '<div class="mem-r"><span class="t-14" style="font-weight:600">What matters</span>' + (on.length ? on.map(function (m) { return '<button type="button" class="chip has-i" data-rm="' + m + '" aria-label="Remove ' + m + '">' + m + ic('x', 16) + '</button>'; }).join('') : '<span class="t-14 muted">Nothing remembered.</span>') + (on.length ? '<button type="button" class="link" data-act="clr">Clear all</button>' : '') + '</div>' +
-        '<div class="mem-r"><span class="t-14" style="font-weight:600">Circle</span><span class="t-14 muted">' + (circle ? '2 recommendations from 2 people are shown as badges in results.' : 'Circle recommendations are not used.') + '</span><button type="button" class="link" data-act="cir">' + (circle ? 'Stop using' : 'Use again') + '</button></div></div></section>';
+        '<div class="mem-r"><span class="t-14" style="font-weight:600">Circle</span><span class="t-14 muted">' + (circle ? '2 recommendations from 2 people are offered in results, with Use and Dismiss.' : 'Circle recommendations are not offered.') + '</span><button type="button" class="link" data-act="cir">' + (circle ? 'Stop offering' : 'Offer again') + '</button></div></div></section>';
     }
     root.innerHTML = pbar('c') + '<div class="mtop"><a class="brand" href="/shells/c">roam<b>.</b></a><span class="t-14 muted">Trips</span></div><div class="dash"><aside class="side"><a class="brand" href="/shells/c">roam<b>.</b></a>' +
-      NAV.map(function (n, i) { return '<a class="nav" href="' + n[2] + '"' + (i === 1 ? ' aria-current="page"' : '') + '>' + ic(n[1], 20) + n[0] + (n[0] === 'Saved' ? '<span class="badge">2</span>' : '') + '</a>'; }).join('') + trustLine() + '</aside><main class="main" id="cmain"></main></div>' +
+      NAV.map(function (n, i) { return '<a class="nav" href="' + n[2].replace(/(#|$)/, EX1 + '$1') + '"' + (i === 1 ? ' aria-current="page"' : '') + '>' + ic(n[1], 20) + n[0] + (n[0] === 'Saved' && LOADED ? '<span class="badge">2</span>' : '') + '</a>'; }).join('') + trustLine() + '</aside><main class="main" id="cmain"></main></div>' +
       '<nav class="bnav" aria-label="Main">' + NAV.map(function (n, i) { return '<a href="' + n[2] + '"' + (i === 1 ? ' aria-current="page"' : '') + '>' + ic(n[1], 24) + n[0] + '</a>'; }).join('') + '</nav>';
     draw();
     root.addEventListener('click', function (e) {
@@ -276,30 +302,32 @@
   // ================= Shell D: conversational start, then the split-screen workspace =================
   function shellD(root) {
     var EX = 'Amsterdam with my partner, 21 to 24 December. A queen bed and a private bathroom. Rated 8 or higher. Not sure about breakfast yet.';
-    var on = TRIP.matters.slice(), text = '', stage = (location.search.match(/stage=(\w+)/) || [])[1] || 'start';
+    var on = [], text = LOADED ? EX : '', stage = (location.search.match(/stage=(\w+)/) || [])[1] || 'start';
+    if (stage === 'work' && !LOADED) stage = 'start';   // the workspace needs a trip: it opens only after the plans were read and approved
     function start(read) {
       document.body.classList.remove('has-cmd');
-      root.innerHTML = pbar('d', '<b style="margin-left:16px">Stage</b><a href="/shells/d" aria-current="page">Start</a><a href="/shells/d?stage=work">Workspace</a>') + top('Stays') +
+      root.innerHTML = pbar('d', '<b style="margin-left:16px">Stage</b><a href="/shells/d' + EX1 + '" aria-current="page">Start</a><a href="/shells/d?stage=work&example=1">Workspace</a>') + top('Stays') +
         '<main class="conv"><h1 class="t-28">Tell Roam about your trip</h1><p class="muted">Start from one of these, or write it the way you would tell a friend.</p>' +
-        '<div class="chips" role="group" aria-label="Ways to start"><button type="button" class="chip has-i" data-st="ex">' + ic('note', 16) + 'Try an example</button><button type="button" class="chip has-i" data-st="up">' + ic('upload', 16) + 'Upload an itinerary</button><button type="button" class="chip has-i" data-st="ideas">' + ic('file', 16) + 'Paste rough ideas</button><a class="chip has-i" href="/shells/a">' + ic('search', 16) + 'Search a place</a></div>' +
+        '<div class="chips" role="group" aria-label="Ways to start"><button type="button" class="chip has-i" data-st="ex">' + ic('note', 16) + 'Load example</button><button type="button" class="chip has-i" data-st="up">' + ic('upload', 16) + 'Upload an itinerary</button><button type="button" class="chip has-i" data-st="ideas">' + ic('file', 16) + 'Paste rough ideas</button><a class="chip has-i" href="/shells/a' + EX1 + '">' + ic('search', 16) + 'Search a place</a></div>' +
         '<div class="composer"><label class="vh" for="dt">Your trip, in your own words</label><textarea id="dt" placeholder="For example: where, when, who is travelling, and what the room must have."></textarea><div class="composer-f"><span class="t-12 muted">Read once to find places, dates and travellers. Not stored.</span><button type="button" class="btn btn-p" id="dgo">Read my plans</button></div></div>' +
         '<p class="t-14 muted conv-note" id="dmem"></p><div id="dread"></div></main>';
       $('#dt').value = text;
-      $('#dmem').innerHTML = on.length ? 'Roam will also use what you chose before: ' + on.join(', ') + '. <button type="button" class="link" style="display:inline;min-height:24px" data-st="clr">Clear</button>' : 'Nothing is remembered from earlier searches.';
+      $('#dmem').textContent = 'Nothing is filled in for you. Roam reads only what you write or upload.';
       if (read) summary();
     }
     function summary() {
       function row(icn, k, v, act, open) { return '<li' + (open ? ' class="open"' : '') + '><span class="k">' + ic(icn, 16) + k + '</span><span class="v">' + v + '</span><button type="button" class="link" data-st="edit">' + act + '</button></li>'; }
+      on = TRIP.matters.slice();   // taken from the traveller's own words, never from memory
       $('#dread').innerHTML = '<section class="card read" aria-labelledby="dr"><div class="read-h">' + illus('', 'Illustration') + '<div><h2 class="t-20" id="dr">Here is what Roam understood</h2><p class="t-14 muted">Taken from your words. Change anything that is wrong before the search runs.</p></div></div><ul class="rows">' +
         row('pin', 'Where', TRIP.full, 'Edit') + row('cal', 'Dates', 'Mon 21 to Thu 24 Dec 2026 · 3 nights', 'Edit') + row('people', 'Who', '2 adults · 1 room · with partner', 'Edit') +
         row('bed', 'What matters', '<span class="chips">' + on.map(function (m) { return '<span class="chip static" aria-pressed="true">' + ic('check', 16) + m + '</span>'; }).join('') + '</span>', 'Edit') +
         row('help', 'Breakfast', 'Not decided yet. Roam will not filter on it.', 'Decide', true) + row('tag', 'Budget', 'Not decided yet', 'Decide', true) +
-        '</ul><div class="read-f"><button type="button" class="link" data-st="again">Start again</button><a class="btn btn-p" href="/shells/d?stage=work" data-st="ok">Looks right, find stays</a></div></section>';
+        '</ul><div class="read-f"><button type="button" class="link" data-st="again">Start again</button><a class="btn btn-p" href="/shells/d?stage=work&example=1" data-st="ok">Looks right, find stays</a></div></section>';
       $('#dread').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
     function onStart(e) {
       var t = e.target.closest('[data-st], #dgo'); if (!t) return; var a = t.dataset.st;
-      if (t.id === 'dgo') { text = $('#dt').value.trim(); if (!text) { $('#dt').focus(); toast('Write a few words about the trip, or try the example.'); return; } if (text !== EX) { toast('The prototype reads the example text only. Try the example.'); return; } t.disabled = true; t.textContent = 'Reading your plans'; $('#dread').innerHTML = '<div class="card sk-card" style="margin-top:32px" aria-hidden="true"><i class="sk a"></i><div class="b"><i class="sk" style="width:60%"></i><i class="sk" style="width:80%"></i><i class="sk" style="width:50%"></i></div></div>'; setTimeout(function () { t.disabled = false; t.textContent = 'Read my plans'; summary(); }, 900); }
+      if (t.id === 'dgo') { text = $('#dt').value.trim(); if (!text) { $('#dt').focus(); toast('Write a few words about the trip, or load the example.'); return; } if (text !== EX) { toast('The prototype reads the example text only. Load the example.'); return; } t.disabled = true; t.textContent = 'Reading your plans'; $('#dread').innerHTML = '<div class="card sk-card" style="margin-top:32px" aria-hidden="true"><i class="sk a"></i><div class="b"><i class="sk" style="width:60%"></i><i class="sk" style="width:80%"></i><i class="sk" style="width:50%"></i></div></div>'; setTimeout(function () { t.disabled = false; t.textContent = 'Read my plans'; summary(); }, 900); }
       else if (a === 'ex') { text = EX; $('#dt').value = EX; $('#dt').focus(); }
       else if (a === 'clr') { var was = on.slice(); on = []; start(!!$('.read')); toast('What matters was cleared.', function () { on = was; start(!!$('.read')); }); }
       else if (a === 'again') { var keep = text; text = ''; start(false); toast('Started again.', function () { text = keep; start(true); }); }
@@ -334,7 +362,7 @@
     function say(who, html) { var m = document.createElement('div'); m.className = 'msg ' + who; m.innerHTML = html; $('#wthread').appendChild(m); $('#wthread').scrollTop = 1e6; }
     function work() {
       wOn = on.slice(); slots = curate(); document.body.classList.add('has-cmd');
-      root.innerHTML = pbar('d', '<b style="margin-left:16px">Stage</b><a href="/shells/d">Start</a><a href="/shells/d?stage=work" aria-current="page">Workspace</a>') + top('Stays') +
+      root.innerHTML = pbar('d', '<b style="margin-left:16px">Stage</b><a href="/shells/d?example=1">Start</a><a href="/shells/d?stage=work&example=1" aria-current="page">Workspace</a>') + top('Stays') +
         '<div class="work"><section class="w-left" aria-label="Conversation"><div class="thread" id="wthread"></div>' +
         '<div class="cmd"><div class="chips" role="group" aria-label="Quick changes"><button type="button" class="chip" data-q="Cheaper">Cheaper</button><button type="button" class="chip" data-q="Closer to the centre">Closer to the centre</button><button type="button" class="chip" data-q="Free cancellation only">Free cancellation only</button></div>' +
         '<form class="cmd-in" id="wform"><label class="vh" for="wi">Ask for a change</label><input id="wi" placeholder="Ask for a change" autocomplete="off"><button class="btn btn-p" type="submit" aria-label="Send">' + ic('right', 20) + '</button></form></div></section>' +
@@ -374,7 +402,7 @@
     }
     root.addEventListener('click', function (e) { if (stage === 'work') onWork(e); else onStart(e); });
     root.addEventListener('submit', function (e) { e.preventDefault(); var v = $('#wi').value.trim(); if (!v) return; $('#wi').value = ''; say('me', v.replace(/[<>&]/g, '')); say('roam', '<p class="muted">This prototype answers from fixture data only. Use the What matters chips or Swap to see cards recalculate.</p>'); });
-    if (stage === 'work') work(); else start(false);
+    if (stage === 'work') { on = TRIP.matters.slice(); work(); } else start(false);
   }
 
   var root = document.getElementById('shell'), k = document.body.getAttribute('data-shell');
