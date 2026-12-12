@@ -55,11 +55,12 @@
   ];
   var STAT = { none: 'Not started', exploring: 'Exploring', short: 'Shortlisted', booked: 'Booked' };
   var S, U = {}, RESULTS = {}, RUN = 0;
-  function newStop() { return { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36), place: '', geo: null, in: '', out: '', month: '', whenOpen: false, whenNote: '', plans: [], sug: [], q: 0, around: [], near: '', nearOpen: false, point: null, far: '', budget: '', status: 'none', short: null, booked: null, added: [], reps: {}, at: '', fx: {}, fxAsked: {}, sugF: [] }; }
+  function newStop() { return { id: 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e5).toString(36), place: '', geo: null, in: '', out: '', month: '', whenOpen: false, whenNote: '', plans: [], sug: [], q: 0, around: [], near: '', nearOpen: false, point: null, far: '', budget: '', status: 'none', short: null, booked: null, added: [], reps: {}, at: '', fx: {}, fxAsked: {}, sugF: [], fxWho: {} }; }
   function fresh() {
     return { v: 1, text: '', read: false, scratch: false, guests: 0, kids: 0, rooms: 0, whoOpen: false, whoNote: '', arr: '', sit: [], note: '', stops: [newStop()], legs: {}, cur: 0,
       pref: { ways: [], ownWays: [], must: [], rate: '', budget: '', mem: [], cards: [], pts: {}, pay: '', open: {}, typed: {} }, prefSaved: false,   // nothing is chosen for the traveller
-      chat: [], chatN: 0, view: 'photos', mode: '', modeOwn: '', modeSet: false, briefs: {}, talk: [] };
+      chat: [], chatN: 0, view: 'photos', mode: '', modeOwn: '', modeSet: false, briefs: {}, talk: [],
+      who: [], guestsBy: '', mustSeen: false, noteRead: '', past: [] };   // who is travelling and the must-haves belong to the trip; past holds the trips put away
   }
   function persist() { try { var c = JSON.parse(JSON.stringify(S)); c.text = ''; localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { /* storage is off: the trip lasts for this visit */ } }
   function restore() { try { var v = JSON.parse(localStorage.getItem(KEY)); if (v && v.v === 1 && Array.isArray(v.stops) && v.stops.length) { var f = fresh(); Object.keys(f).forEach(function (k) { if (v[k] === undefined) v[k] = f[k]; }); Object.keys(f.pref).forEach(function (k) { if (v.pref[k] === undefined) v.pref[k] = f.pref[k]; }); return v; } } catch (e) { /* nothing kept */ } return null; }
@@ -654,18 +655,22 @@
 
   // ---------- Screens ----------
   // One way back, the same on every screen: Back returns to the step before. Answers given since are kept.
-  var V = $('view'), cur = 'start', HIST = [], last = null, tok = 0, PASS = { reading: 1, searching: 1 }, SCREENS = {}, ASKON = { hub: 'pill', answer: 'bar', stay: 'bar' };
+  var TABS = null, V = $('view'), cur = 'start', HIST = [], last = null, tok = 0, PASS = { reading: 1, searching: 1 }, SCREENS = {}, ASKON = { hub: 'pill', answer: 'bar', stay: 'bar' };
   function stepOf(name, arg) { return name + '|' + (arg || '') + '|' + (name === 'stopq' ? S.cur + ':' + ST().q : name === 'handoff' && U.handoff ? U.handoff.res || '' : /^(answer|stay|searching|booked)$/.test(name) ? S.cur : ''); }
+  function tabOf(name) { return name === 'hub' ? 'trip' : name === 'circle' || name === 'share' ? 'circle' : name === 'about' ? 'about' : 'search'; }
   function show(name, arg, back) {
+    if (name === 'ask' && !hasPlace() && !S.talk.length && !U.askBusy) name = 'home';   // with nothing to talk about yet, the first page is the search card
+    if (name === 'home' && tripBooked()) { archiveTrip(); blankTrip(); }                  // a booked trip is not edited from the card: it is under Past trips
     var key = stepOf(name, arg), keepY = last && last.key === key ? window.scrollY : 0;
     if (!back && last && last.key !== key && !last.pass) { HIST.push(last); if (HIST.length > 40) HIST.shift(); }
     if (name !== 'stopq') U.one = '';
     cur = name; tok++; ['askbar', 'buybar', 'acomp'].forEach(function (id) { var x = $(id); if (x) x.parentNode.removeChild(x); }); V.innerHTML = ''; V.className = 'view'; void V.offsetWidth;
+    if (name === 'home') HIST = [];
     var top = el('div', 'backrow'); if (HIST.length) put(top, btn('link', '← Back', goBack)); put(V, top);
     syncBrief();
     SCREENS[name](arg);
     if (ASKON[name] && STATUS.claude && (name !== 'answer' || (R() && R().ready))) askBar(name, arg, ASKON[name]);
-    if ($('mytrip')) $('mytrip').hidden = $('mtsep').hidden = !(S.prefSaved && name !== 'hub');
+    if (TABS) { TABS.trip.hidden = !(S.prefSaved || name === 'hub'); Object.keys(TABS).forEach(function (k) { if (k === tabOf(name)) TABS[k].setAttribute('aria-current', 'page'); else TABS[k].removeAttribute('aria-current'); }); }
     last = { name: name, arg: arg, key: key, pass: !!PASS[name], cur: S.cur, q: ST().q };
     persist();
     window.scrollTo(0, keepY);
@@ -1823,10 +1828,10 @@
   }
 
   // ---------- What Roam does, and what it never does ----------
-  function promises() {
-    var d = $('sheet'), b = $('sheetin'); b.innerHTML = ''; U.askOpen = '';
-    put(b, el('h2', '', 'What ' + NAME + ' does, and what stays with you'));
-    var kv = el('div', 'kv'); kv.style.marginTop = '16px'; put(b, kv);
+  SCREENS.about = function () {
+    var b = el('div', 'narrow about'); put(V, b);
+    put(b, el('h1', 'say', 'What ' + NAME + ' does, and what stays with you'));
+    var kv = el('div', 'kv'); kv.style.marginTop = '22px'; put(b, kv);
     put(kv, bl('Passwords', 'Never asked for, seen or stored'),
       bl('Cards', 'Never asked for, seen or stored'),
       bl('Payment', 'You pay the seller or the property. ' + NAME + ' takes no payment'),
@@ -1836,17 +1841,9 @@
       bl('Prices', 'The total for the stay, for a room that was read. Any other price is marked “from” and “room not yet checked”'),
       bl('Tax', 'Stated where the seller states it. Never estimated'),
       bl('Member prices', 'Not read in this version. You can report a price you saw'),
-      bl('Your trip', 'Kept on this device. An itinerary you paste is read once and not stored'),
+      bl('Your trips', 'Kept on this device, past trips included. An itinerary you paste is read once and not stored'),
       bl('Your questions', 'Kept on this device with this trip. You can delete any of them'));
-    put(b, put(el('div', 'acts'), btn('go sm', 'Close', function () { d.close(); })));
-    openSheet();
-  }
-  function newTrip() {
-    var d = $('sheet'), b = $('sheetin'); b.innerHTML = ''; U.askOpen = '';
-    put(b, el('h2', '', 'Start a new trip?'), el('p', 'note', 'This trip, its shortlist and what you asked are removed from this device. Your preferences, and your memberships and cards, are kept.'));
-    put(b, put(el('div', 'acts'), btn('go sm', 'Start a new trip', function () { var P = S.pref, saved = S.prefSaved, O = S; S = fresh(); S.pref = P; S.prefSaved = saved; S.mode = O.mode; S.modeOwn = O.modeOwn; S.modeSet = O.modeSet; S.briefs = O.briefs; endTripBrief(); RESULTS = {}; U = {}; U.statusKnown = true; RUN++; HIST = []; last = null; d.close(); show(first()); }), btn('link', 'Keep this trip', function () { d.close(); })));
-    openSheet();
-  }
+  };
 
 
   // ---------- The brief: who the trip is for, and what matters on it ----------
@@ -2058,7 +2055,7 @@
   // Roam's own images, each with its licence record, so any image can be checked at any time. Nothing is fetched from the open web by search.
   // The first is a generated mood image. It is decoration: it has no caption and is never presented as a real room or place.
   var IMAGES = {
-    zero: { src: '/img/roam-zero-state.webp', generated: true, record: 'Generated image supplied by the project owner on 2026-12-11. Not a photograph of a real room or place.' },
+    zero: { src: '/img/roam-zero-state.webp', generated: true, record: 'Generated with the Muse image tool at the project owner’s direction, supplied 2026-12-11. A mood image, not a photograph of a real room or place.' },
     places: [
       { place: 'kauai', shows: 'The Napali Coast, Kauai', by: 'Romain Guy', licence: 'CC0 1.0', read: '2026-12-11',
         source: 'https://commons.wikimedia.org/wiki/File:Napali_Coast_-_Flickr_-_romainguy.jpg',
@@ -2073,24 +2070,6 @@
     var p = String((st && st.place) || '').toLowerCase(), first = p.split(',')[0].trim(), more = p.indexOf(',') >= 0;
     return IMAGES.places.filter(function (x) { return first === x.place && (!x.country || !more || p.indexOf(x.country) >= 0); })[0] || null;
   }
-  // The image heads the conversation. On a new conversation Roam's opening line sits on it, so the line is never pushed under the message box.
-  function askImage(c, st, open) {
-    var x = placeImage(st), f = el('figure', 'a-img' + (x ? ' pl' : '')), pic = el('div', 'a-pic'), i = el('img');
-    i.src = (x || IMAGES.zero).src; i.alt = x ? x.shows : ''; i.decoding = 'async';
-    put(pic, i); if (open) put(pic, put(el('div', 'a-on'), el('div', 'a-who', NAME), el('p', 'a-say', open[0]), el('p', 'a-note', open[1])));
-    put(f, pic); if (x) put(f, el('figcaption', '', x.shows + '. Photograph: ' + x.by + ', ' + x.licence + ', Wikimedia Commons.'));
-    put(c, f);
-  }
-  // Before the conversation starts, the image takes the room between the preferences and the message box, whatever the screen.
-  function fitAsk() {
-    var i = V.querySelector('.a-img img'), c = document.querySelector('#acomp .a-chips') || document.querySelector('#acomp .a-box'), cap = V.querySelector('.a-img figcaption');
-    if (!i) return; i.style.height = '';
-    if (!c || S.talk.length || window.scrollY > 0) return;
-    var h = Math.round(c.getBoundingClientRect().top - i.getBoundingClientRect().top - (cap ? cap.offsetHeight + 6 : 0) - 14);
-    i.style.height = Math.max(200, Math.min(440, h)) + 'px';
-  }
-  window.addEventListener('resize', fitAsk);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitAsk);
   // Ways to start a trip without typing. Each sets what it names, shown for the traveller to correct, then asks where and when.
   // The kinds of trip are here too, so nothing stands between a first visit and the conversation.
   function kind(k, n) { setMode(k); S.modeSet = true; if (n && !S.guests) { S.guests = n; S.whoOpen = false; } return NAME + ' suggests what matters on ' + modeSay() + ', and you can correct it at any time.'; }
@@ -2114,7 +2093,7 @@
   function lastTurn() { return S.talk[S.talk.length - 1] || null; }
   function dropTurns(k) { S.talk = S.talk.filter(function (x) { return x.k !== k; }); }
   function askGo() { show('ask'); var r = V.querySelectorAll('.a-ro'), n = r[r.length - 1], b = $('abrief'); if (n && S.talk.length) window.scrollTo(0, Math.max(0, n.getBoundingClientRect().top + window.scrollY - (b ? b.offsetHeight : 0) - 22)); }
-  function first() { return 'ask'; }   // every visit starts in the conversation; the kinds of trip are starter chips there
+  function first() { return 'home'; }   // every visit starts on the search card
   function toForm() { S.scratch = true; S.read = true; show('trip'); }
   function lcf(t) { return /^[A-Z][a-z]+\b/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t; }   // a name written with capitals inside it, such as WiFi, is left as it is
   // An example line, with dates that are always ahead of today
@@ -2127,11 +2106,11 @@
   // The brief, in plain words, above the conversation. One tap opens it.
   function askBrief(c) {
     var st = ST(), b = el('div', 'a-brief'), k = el('div', 'a-k'), on = !!BR(), bk = st.status === 'booked' && st.booked, m = effList('must').map(facL); b.id = 'abrief';
-    put(k, el('span', '', bk ? 'Booked · your trip' : on ? 'Using ' + briefName() : 'How you always stay · not set yet'), btn('', on ? 'Edit' : 'Set it', function () { show(on ? 'brief' : 'mode'); }));
-    var defs = !on && !bk, anyDef = defs && DEFAULTS.some(defOn);
-    put(b, k, el('p', '', on ? (m.length ? m.map(function (x, i) { return i ? lcf(x) : x; }).join(', ') + '.' : 'No must-haves yet.') + ' Remembered on this device.' : anyDef ? 'Until you set it, ' + NAME + ' requires these. Tap one to remove it.' : defs ? NAME + ' shows every kind of stay. Tap one to require it.' : NAME + ' shows every kind of stay until you set it.'));
-    // The defaults, in force for a trip with no kind of trip set. One tap removes one, and one tap brings it back.
-    if (defs) { var dc = el('div', 'a-chips a-def'); DEFAULTS.forEach(function (x) { put(dc, aChip(facL(x), defOn(x), function () { defToggle(st, x); reshow(); }, defOn(x) ? 'default' : 'removed')); }); put(b, dc); }
+    // A trip started on the search card shows the trip and its must-haves in one line. A saved brief from an earlier version keeps its own line.
+    if (on || bk) {
+      put(k, el('span', '', bk ? 'Booked · your trip' : 'Using ' + briefName()), on ? btn('', 'Edit', function () { show('brief'); }) : null);
+      put(b, k, on ? el('p', '', (m.length ? m.map(function (x, i) { return i ? lcf(x) : x; }).join(', ') + '.' : 'No must-haves yet.') + ' Remembered on this device.') : null);
+    }
     if (hasPlace() && bk) put(b, el('p', 'a-trip', [bk.name, cityOf(st), whenShort(st), party()].join(' · ')));
     else if (hasPlace()) {
       // Each part of the trip opens on its own: a tap changes that one answer.
@@ -2139,25 +2118,25 @@
       var part = function (t, fn) { if (t) put(tl, tl.firstChild ? ' · ' : null, btn('', t, fn)); }, one = function (q) { return function () { st.q = q; U.one = st.id + ':' + q; U.oneBack = 'ask'; show('stopq'); }; };
       part(cityOf(st) + ' · ' + whenShort(st), function () { stopSheet(S.cur); }); part(whoKnown() ? party() : S.whoOpen ? 'priced for 2 adults' : 'travellers not decided', whoSheet);
       part(st.near && !st.nearOpen ? 'near ' + st.near : '', one(1)); part(st.far && st.far !== OPEN ? lc(st.far) : '', one(2)); part(budgetOf(st, 1) ? 'budget ' + lc(st.budget) : '', one(3));
+      if (!on) part(m.length ? 'must have ' + m.map(lcf).join(', ') : 'no must-haves', function () { show('home'); });
     }
-    put(c, b);
+    if (b.firstChild) put(c, b);
   }
 
   SCREENS.ask = function () {
     var st = ST(), w = el('div', 'a-wrap'), c = el('div', 'a-thread'); put(V, w); V.classList.add('asking');
     askBrief(w); put(w, c);
-    if (!STATUS.claude) {
+    if (!STATUS.claude && !S.talk.length) {
       // The conversation needs Claude. Where it is not connected, the form asks the same things.
-      askImage(c, st);
       if (!U.statusKnown) { aRo(c, 'One moment.'); return; }
       aActs(aRo(c, 'Ask ' + NAME + ' is not available just now.', 'The form asks the same things, one at a time.'), btn('go sm', 'Use the form', toForm)); return;
     }
     askResume(st);
     var T = S.talk, still = T[0] && T[0].k === 'q' && /^still:/.test(T[0].key);
-    askImage(c, st, still ? null : OPENING);
+    if (!still && !T.length) aRo(c, OPENING[0], OPENING[1]);
     T.forEach(function (t, i) { drawTurn(c, t, i === T.length - 1 && !U.askBusy, st); if (still && i === 0 && t.a) aRo(c, OPENING[0], OPENING[1]); });
     if (U.askBusy) aRo(c, 'Reading that.');
-    composer(st); fitAsk();
+    composer(st);
   };
   // A question that was answered somewhere else on the page, in the date sheet or the form, is taken as answered here.
   function askResume(st) {
@@ -2184,7 +2163,7 @@
     if (t.k === 'say') { r = aRo(c, t.say, t.why); if (live && t.redo) aActs(r, btn('go sm', 'Search again', function () { S.talk.pop(); askRun(st); })); return; }
     if (t.k === 'read') {
       r = aRo(c, t.say, ''); readChips(r, st, live); if (live && r.querySelector('.a-chips, .sug')) r.insertBefore(el('p', 'a-why', 'Tap a chip to change it.'), r.querySelector('.a-say').nextSibling);
-      if (live && hasPlace()) aActs(r, btn('go sm', dated(st) ? 'Find my stay' : 'Show stays', function () { talk({ k: 'me', t: dated(st) ? 'Find my stay' : 'Show stays' }); askNext(st); }));
+      if (live && hasPlace()) aActs(r, btn('go sm', dated(st) ? 'Check the rooms' : 'Show stays', function () { talk({ k: 'me', t: dated(st) ? 'Check the rooms' : 'Show stays' }); askNext(st); }));
       return;
     }
     if (t.k === 'q') return drawQ(c, t, live, st);
@@ -2385,7 +2364,7 @@
       .then(function () { if (cur === 'ask') askGo(); else persist(); });
   }
   // What came back is checked field by field before it touches the trip. A booked stop is not changed by a message.
-  function takeTurn(d) {
+  function takeTurn(d, quiet) {
     var t = d.trip || {}, st = ST(), ch = false, str = function (v, m) { return typeof v === 'string' && !/^(null|none)$/i.test(v.trim()) ? v.replace(/\s+/g, ' ').trim().slice(0, m) : ''; }, okDay = function (v) { return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && day(v) ? v : ''; };
     var place = str(t.place, 80), a = okDay(t.check_in), b = okDay(t.check_out), near = str(t.near, 140), ad = Number(t.adults), kd = Number(t.children);
     if (st.status !== 'booked') {
@@ -2415,6 +2394,7 @@
       if (!hasPlace()) talk({ k: 'q', key: 'place' });
       return;
     }
+    if (quiet) return;   // a note read from the search card: nothing to add is not an error
     var ids = (Array.isArray(d.show) ? d.show : []).map(function (x) { return (U.askIds || [])[Number(x) - 1]; }).filter(Boolean).slice(0, 3), say = cleanSay(d.say);
     if (say || ids.length) talk({ k: 'cards', say: say || 'This is what the page shows.', ids: ids });
     else talk({ k: 'say', say: NAME + ' could not answer that from this page.', why: hasPlace() ? 'Ask in other words, or open the full list of stays.' : 'Start with the place and the dates, for example “' + exLine() + '”.' });
@@ -2578,27 +2558,246 @@
     var kv = el('div', 'kv'); put(c, kv);
     put(kv, bl('Shown', 'On the stay, wherever it appears, with who recommended it and when'), bl('Matched', 'By name and position together. Never by name alone'), bl('Ranking', 'A recommended stay leads only within a budget you set, and only with all your must-haves. Otherwise it is shown below your pick, with the price difference'), bl('Never', 'Used to hide a stay, or to pass a stay that does not fit'), bl('Kept', 'What you share is kept on this device'));
   };
+
+  // ---------- The first page: one search card ----------
+  // Place, dates and guests, who is travelling, and the must-haves, on one card. Everything on it belongs to this trip: nothing here is kept as a preference.
+  var WHO = [['solo', 'Solo'], ['partner', 'With partner'], ['friends', 'With friends'], ['kids', 'With kids'], ['elders', 'With elders'], ['work', 'Work']];
+  var WHOWHY = { solo: 'You travel alone.', partner: 'You travel with your partner.', kids: 'You travel with kids.', elders: 'You travel with elders.', work: 'You work on this trip.' };
+  // The parts of the saved state that make up one trip. The rest (memberships, cards, the circle) stays when a trip is put away.
+  var TRIPK = ['read', 'scratch', 'guests', 'kids', 'rooms', 'whoOpen', 'whoNote', 'arr', 'sit', 'note', 'stops', 'legs', 'cur', 'chat', 'chatN', 'view', 'talk', 'who', 'guestsBy', 'mustSeen', 'noteRead'];
+  function tripSearched() { return S.stops.some(function (x) { return x.asked || x.status === 'booked' || x.status === 'short' || x.status === 'exploring'; }); }
+  function tripBooked(T) { return (T || S).stops.some(function (x) { return x.status === 'booked'; }); }
+  // A trip that was searched is put away under Past trips, on this device, and never shown on the first page. Prices are not kept: they are read again when it is opened.
+  function archiveTrip() { if (!hasPlace() || !tripSearched()) return; var t = {}; TRIPK.forEach(function (k) { t[k] = S[k]; }); S.past.unshift({ at: today(), t: JSON.parse(JSON.stringify(t)) }); S.past = S.past.slice(0, 12); }
+  function blankTrip() { var f = fresh(), known = U.statusKnown; TRIPK.forEach(function (k) { S[k] = f[k]; }); endTripBrief(); RESULTS = {}; U = {}; U.statusKnown = known; RUN++; HIST = []; last = null; }
+  function fixTrip() {
+    S.chat.forEach(function (e) { if (e.busy) { e.busy = false; e.a = e.a || 'No answer was received. Ask again.'; } });
+    S.stops.forEach(function (x) { if (!x.reps) x.reps = {}; if (!x.added) x.added = []; if (!x.fx) x.fx = {}; if (!x.fxAsked) x.fxAsked = {}; if (!x.sugF) x.sugF = []; if (!x.fxWho) x.fxWho = {}; });
+    S.talk = S.talk.filter(function (t) { return t.k !== 'run' && t.k !== 'appr'; });
+    while (S.talk.length && S.talk[S.talk.length - 1].k === 'me') S.talk.pop();   // nor is a message that was never answered
+    S.cur = S.stops[S.cur] ? S.cur : 0;
+  }
+  function startNew() { archiveTrip(); blankTrip(); show('home'); }
+  function openPast(i) {
+    var p = S.past[i]; if (!p) return; S.past.splice(i, 1); archiveTrip(); blankTrip();
+    TRIPK.forEach(function (k) { if (p.t[k] !== undefined) S[k] = p.t[k]; }); fixTrip();
+    $('sheet').close(); show(S.talk.length ? 'ask' : 'home');
+  }
+  function pastSheet() {
+    var b = $('sheetin'), d = $('sheet');
+    function draw() {
+      b.innerHTML = ''; put(b, el('h2', '', 'Past trips'), el('p', 'note', S.past.length ? 'Kept on this device. Prices are read again when you open a trip.' : 'No past trips on this device.'));
+      S.past.forEach(function (p, i) {
+        var T = p.t, r = el('div', 'h-past'), names = T.stops.map(cityOf).filter(Boolean).join(', ');
+        put(r, put(el('div', 'h-pn'), el('b', '', names || 'Trip'), el('span', '', [capF(whenShort(T.stops[0])), tripBooked(T) ? 'Booked' : 'Searched'].join(' · '))),
+          put(el('div', 'h-pa'), btn('link', 'Open', function () { openPast(i); }), btn('link', 'Remove', function () { S.past.splice(i, 1); persist(); draw(); })));
+        put(b, r);
+      });
+      put(b, put(el('div', 'acts'), btn('go sm', 'Done', function () { d.close(); })));
+    }
+    draw(); openSheet();
+  }
+
+  // Who is travelling: flat chips, for this trip. A chip adds what that kind of trip needs as a visible must-have, which one tap removes.
+  // It never adds an accessibility or health need: the traveller adds those.
+  function whoToggle(st, k) {
+    var W = S.who, i = W.indexOf(k), s = SUG[k];
+    if (i >= 0) {
+      W.splice(i, 1);
+      Object.keys(st.fxWho).forEach(function (f) { if (st.fxWho[f] === k) { if (st.fx[f] === 'must') delete st.fx[f]; delete st.fxWho[f]; } });
+      st.sugF = st.sugF.filter(function (y) { return y.who !== k; });
+      if (k === 'work') S.sit = S.sit.filter(function (v) { return v !== T_WORK; });
+      if (S.guestsBy === k) { S.guests = 0; S.guestsBy = ''; }
+      return;
+    }
+    if (k === 'solo') ['partner', 'friends', 'kids', 'elders'].forEach(function (o) { if (W.indexOf(o) >= 0) whoToggle(st, o); });
+    else if (k !== 'work' && W.indexOf('solo') >= 0) whoToggle(st, 'solo');
+    W.push(k);
+    if (s) {
+      s.must.forEach(function (f) { if (!st.fx[f]) { st.fx[f] = 'must'; st.fxWho[f] = k; } });
+      s.prefer.forEach(function (f) { if (f !== 'step' && !st.fx[f] && !st.sugF.some(function (y) { return y.k === f; })) st.sugF.push({ k: f, why: WHOWHY[k], who: k }); });
+    }
+    if (k === 'work' && S.sit.indexOf(T_WORK) < 0) S.sit.push(T_WORK);
+    if (!S.guests && (k === 'solo' || k === 'partner')) { S.guests = k === 'solo' ? 1 : 2; S.whoOpen = false; S.guestsBy = k; }   // these two state the number of adults
+  }
+  // Must-haves for this trip. Removing one is undone by one tap.
+  function mustDrop(st, k) {
+    U.mUndo = { k: k, fx: st.fx[k], def: (st.fxDef || {})[k], off: (st.defOff || {})[k], who: st.fxWho[k] };
+    if (defOn(k)) defToggle(st, k); else { delete st.fx[k]; delete st.fxWho[k]; if (effList('must').indexOf(k) >= 0) st.fx[k] = 'no'; }
+    S.mustSeen = true; syncBrief();
+  }
+  function mustUndo(st) {
+    var u = U.mUndo; if (!u) return; U.mUndo = null;
+    if (u.fx === undefined) delete st.fx[u.k]; else st.fx[u.k] = u.fx;
+    if (u.def) st.fxDef[u.k] = u.def;
+    if (u.off) st.defOff[u.k] = u.off; else if (st.defOff) delete st.defOff[u.k];
+    if (u.who) st.fxWho[u.k] = u.who;
+    syncBrief();
+  }
+  function mustAdd(st, k) { if (st.defOff) delete st.defOff[k]; if (st.fxDef) delete st.fxDef[k]; st.fx[k] = 'must'; st.fxAsked[k] = 1; S.mustSeen = true; syncBrief(); }
+  function mustSheet() {
+    var b = $('sheetin'), d = $('sheet'), st = ST();
+    function draw() {
+      b.innerHTML = ''; put(b, el('h2', '', 'Must-haves for this trip'), el('p', 'note', 'A stay without one of these is not offered, and the reason is shown.'));
+      var on = effList('must');
+      FGROUPS.forEach(function (g) {
+        var ks = Object.keys(FAC).filter(function (k) { return FAC[k][2] === g && k !== 'walk'; }); if (!ks.length) return;
+        var gk = el('div', 'groupk'), ch = el('div', 'a-chips'); put(gk, el('span', 'lab', g));
+        ks.forEach(function (k) { var is = on.indexOf(k) >= 0; put(ch, aChip(facL(k), is, function () { if (is) mustDrop(st, k); else mustAdd(st, k); U.mUndo = null; draw(); }, facKind(k) === 'no' ? 'cannot be checked yet' : '')); });
+        put(b, put(gk, ch));
+      });
+      put(b, put(el('div', 'acts'), btn('go sm', 'Done', function () { d.close(); })));
+    }
+    draw(); openSheet();
+  }
+  function datesSheet() {
+    var b = $('sheetin'), d = $('sheet'), st = ST(), d0 = day(st.in) || (st.month ? new Date(+st.month.slice(0, 4), +st.month.slice(5) - 1, 1) : new Date());
+    U.cal = { id: st.id, open: !dated(st) && !st.month, side: 'in', a: '', y: d0.getFullYear(), m: d0.getMonth() };
+    function draw() {
+      b.innerHTML = ''; put(b, el('h2', '', 'Dates'));
+      whenGroup(b, st, 'Exact dates, or a whole month if they are flexible.', draw);
+      put(b, chips([OPEN], st.whenOpen ? OPEN : '', function () { var was = st.whenOpen; st.in = st.out = st.month = ''; st.whenOpen = !was; U.cal.a = ''; U.cal.open = false; draw(); }, true));
+      put(b, put(el('div', 'acts'), btn('go sm', 'Done', function () { d.close(); })));
+    }
+    draw(); openSheet();
+  }
+  function datesText(st) { return dated(st) ? span(st.in, st.out) : st.month ? 'Any time in ' + monthName(st.month) : OPEN; }
+
+  var HFIG = null;   // the image is kept between redraws of the card, so a tap on a chip does not reload it
+  SCREENS.home = function () {
+    var st = ST(), w = el('div', 'h-wrap'), card = el('div', 'h-card'), fig = HFIG || (HFIG = el('figure', 'h-hero')); put(V, w); V.classList.add('homing');
+    st.fxWho = st.fxWho || {};
+    function redo(key) { reshow(); var e = key ? V.querySelector('[data-k="' + key + '"]') : null; if (e) e.focus(); }
+    // The image: the generated mood image until a place is typed, then the place's own image where one is on record. The mood image has no caption.
+    function hero() {
+      var x = placeImage(st), i = el('img'), src = (x || IMAGES.zero).src; if (fig.getAttribute('data-src') === src) return;
+      fig.innerHTML = ''; fig.setAttribute('data-src', src); fig.className = 'h-hero' + (x ? ' pl' : ''); i.src = src; i.alt = x ? x.shows : '';
+      put(fig, put(el('div', 'h-pic'), i, el('h1', 'h-q', 'Where are you going?')), x ? el('figcaption', '', x.shows + '. Photograph: ' + x.by + ', ' + x.licence + ', Wikimedia Commons.') : null);
+    }
+    // Four parts, each marked once it is answered. No percentage.
+    var segs = {}, pr = el('ol', 'h-prog'); pr.setAttribute('aria-label', 'What this search has so far');
+    [['place', 'Place'], ['dates', 'Dates'], ['who', 'Who'], ['must', 'Must haves']].forEach(function (x) { var li = el('li'), s = el('span', 'sr'); put(li, x[1], s); segs[x[0]] = [li, s]; put(pr, li); });
+    function prog() {
+      var d = { place: !!st.place, dates: dated(st) || !!st.month, who: S.who.length > 0 || whoKnown() || !!S.whoNote, must: !!S.mustSeen };
+      Object.keys(segs).forEach(function (k) { segs[k][0].className = d[k] ? 'on' : ''; segs[k][1].textContent = d[k] ? ', answered' : ', not answered yet'; });
+    }
+    function field(label, id, ctl, cls, more) {
+      var f = el('div', 'h-f' + (cls ? ' ' + cls : '')), lab = ctl.tagName === 'INPUT', l = el(lab ? 'label' : 'span', 'h-l', label); ctl.id = id;
+      if (lab) l.htmlFor = id; else { l.id = id + 'l'; ctl.setAttribute('aria-labelledby', ctl.tagName === 'BUTTON' ? id + 'l ' + id : id + 'l'); }   // a button is named by its label and its value
+      put(f, l, more || ctl); return f;
+    }
+
+    // Place, with suggestions as the traveller types. A suggestion carries its position; a typed place is searched as written.
+    var pw = el('div', 'h-place'), pi = el('input', 'h-in'), sg = el('div', 'h-sugs'), perr = el('p', 'h-err', U.homeErr || ''), timer = 0, ctl = null, L = [], hi = -1;
+    pi.placeholder = 'City and country'; pi.maxLength = 80; pi.autocomplete = 'off'; pi.value = U.homePlace != null ? U.homePlace : st.place || ''; sg.hidden = true; perr.setAttribute('role', 'status');
+    function setP(v, geo) { var keep = { fx: st.fx, fxAsked: st.fxAsked, sugF: st.sugF }; setPlace(st, v, geo); st.fx = keep.fx; st.fxAsked = keep.fxAsked; st.sugF = keep.sugF; U.homePlace = null; U.homeErr = ''; perr.textContent = ''; sync(); }   // the must-haves on the card stay when the place changes
+    function take(p) { pi.value = String(p.label).slice(0, 80); L = []; hi = -1; drawS(); setP(pi.value, { lat: Number(p.latitude), lng: Number(p.longitude), name: String(p.name), region: String(p.region || '') }); }
+    function commitP() {
+      var v = pi.value.replace(/\s+/g, ' ').trim().slice(0, 80), first = L[0], t = v.toLowerCase(); if (v === String(st.place || '')) { U.homePlace = null; return; }
+      if (first && (t === first.label.toLowerCase() || (t === first.name.toLowerCase() && first.population >= 100000))) return take(first);
+      if (v.length >= 2 || !v) setP(v, null);
+    }
+    function drawS() {
+      sg.innerHTML = ''; sg.hidden = !L.length;
+      L.forEach(function (p, n) { var r = btn('h-sug', null, function () { take(p); }), rest = p.label.indexOf(p.name) === 0 ? p.label.slice(p.name.length).replace(/^,\s*/, '') : ''; r.tabIndex = -1; r.setAttribute('aria-selected', n === hi ? 'true' : 'false'); put(r, el('b', '', p.name), rest ? el('span', '', rest) : null); put(sg, r); });
+    }
+    sg.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    pi.addEventListener('input', function () {
+      var v = pi.value.replace(/\s+/g, ' ').trim(); U.homePlace = pi.value; clearTimeout(timer); if (ctl) ctl.abort(); ctl = null;
+      if (v.length < 2 || !HOST || !HOST.places) { L = []; hi = -1; return drawS(); }
+      timer = setTimeout(function () {
+        var c = ctl = new AbortController();
+        HOST.places(v, c.signal).then(function (d) { if (ctl !== c) return; L = (Array.isArray(d && d.places) ? d.places : []).filter(function (p) { return p && typeof p.name === 'string' && typeof p.label === 'string' && isFinite(p.latitude) && isFinite(p.longitude); }).slice(0, 6); hi = -1; drawS(); }, function () { /* no suggestions: the typed place is still searched as written */ });
+      }, 220);
+    });
+    pi.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); if (L.length && hi >= 0) take(L[hi]); else commitP(); return; }
+      if (!L.length) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); hi = e.key === 'ArrowDown' ? (hi + 1) % L.length : hi <= 0 ? L.length - 1 : hi - 1; drawS(); }
+      else if (e.key === 'Escape') { L = []; drawS(); }
+    });
+    pi.addEventListener('blur', function () { commitP(); setTimeout(function () { L = []; drawS(); }, 150); });
+
+    var db = btn('h-in h-btn' + (dated(st) || st.month ? '' : ' none'), datesText(st), datesSheet); db.setAttribute('data-k', 'dates');
+    var gs = el('div', 'h-in h-step'), gm = btn('', '−', function () { setG(S.guests - 1); }), gp = btn('', '+', function () { setG(S.guests + 1); }), gv = el('span', 'v');
+    gm.setAttribute('aria-label', 'Fewer adults'); gp.setAttribute('aria-label', 'More adults'); gs.setAttribute('role', 'group');
+    function drawG() { gv.textContent = S.guests ? S.guests + (S.guests === 1 ? ' adult' : ' adults') : OPEN; gv.className = 'v' + (S.guests ? '' : ' none'); gm.disabled = !S.guests; gp.disabled = S.guests >= 8; }
+    function setG(n) { S.guests = Math.max(0, Math.min(8, n)); S.guestsBy = ''; if (S.guests) S.whoOpen = false; drawG(); sync(); persist(); }
+    put(gs, gm, gv, gp);
+    var fl = el('div', 'h-fields'), pf = field('Place', 'hplace', pi, '', pw); put(pw, pi, sg); put(pf, perr);
+    put(fl, pf, field('Dates', 'hdates', db), field('Guests', 'hguests', gs));
+
+    var nt = el('input', 'h-in'); nt.maxLength = 300; nt.autocomplete = 'off'; nt.placeholder = 'For example: near Rossio station, a quiet room'; nt.value = S.note || '';
+    nt.addEventListener('input', function () { S.note = nt.value.slice(0, 300); persist(); });
+
+    var ws = el('div', 'h-sec'), wc = el('div', 'a-chips'), wl = el('span', 'h-l', 'Who is travelling'), wn = el('input', 'h-in'); wl.id = 'hwhol'; wc.setAttribute('role', 'group'); wc.setAttribute('aria-labelledby', 'hwhol');
+    WHO.forEach(function (x) { var c = aChip(x[1], S.who.indexOf(x[0]) >= 0, function () { whoToggle(st, x[0]); syncBrief(); redo('who:' + x[0]); }); c.setAttribute('data-k', 'who:' + x[0]); put(wc, c); });
+    wn.maxLength = 80; wn.autocomplete = 'off'; wn.placeholder = 'For example: two adults and a toddler'; wn.value = S.whoNote || '';
+    wn.addEventListener('input', function () { S.whoNote = wn.value.replace(/\s+/g, ' ').slice(0, 80); prog(); persist(); });
+    put(ws, wl, wc, field('Describe who is travelling (optional)', 'hwhon', wn, 'sub'));
+
+    var ms = el('div', 'h-sec'), mc = el('div', 'h-musts'), ml = el('span', 'h-l', 'Must have'), add = btn('a-c h-add', '+ Add', mustSheet); ml.id = 'hmustl'; mc.setAttribute('role', 'group'); mc.setAttribute('aria-labelledby', 'hmustl'); add.setAttribute('data-k', 'madd');
+    var ord = Object.keys(FAC);
+    effList('must').sort(function (a, b) { return ord.indexOf(a) - ord.indexOf(b); }).forEach(function (k) {
+      var c = el('span', 'h-m'), x = btn('', '×', function () { mustDrop(st, k); redo('mundo'); }); x.setAttribute('aria-label', 'Remove ' + facL(k));
+      put(c, facL(k), defOn(k) ? el('small', '', 'default') : null, x); put(mc, c);
+    });
+    put(mc, add); put(ms, ml, mc);
+    if (U.mUndo) { var ub = btn('', 'Undo', function () { mustUndo(st); redo('madd'); }); ub.setAttribute('data-k', 'mundo'); put(ms, put(el('p', 'h-undo'), facL(U.mUndo.k) + ' removed. ', ub)); }
+
+    // The button stays in view while the card scrolls, and nothing else is fixed over it. Under it, only what the search cannot do yet.
+    var go = el('div', 'h-go'), gb = btn('go', 'Check the rooms', function () { commitP(); homeGo(st); }), gn = el('p', 'h-note'); gn.setAttribute('role', 'status');
+    function note() { gn.textContent = !st.place ? '' : [dated(st) ? '' : 'Without dates, ' + NAME + ' shows listed prices for one sample night and checks no room.', S.guests ? '' : 'Priced for 2 adults until guests are set.'].filter(Boolean).join(' '); }
+    function sync() { hero(); prog(); note(); }
+    put(go, gb);
+
+    put(card, pr, fl, field('Describe your trip (optional)', 'hnote', nt), ws, ms, go, gn);
+    var lk = el('p', 'h-links'), part = function (t, fn) { put(lk, lk.firstChild ? ' · ' : null, btn('', t, fn)); };
+    if (S.past.length) part('Past trips', pastSheet);
+    if (hasPlace() || tripSearched()) part('New trip', startNew);
+    part('Paste an itinerary', function () { show('start'); });
+    put(w, fig, card, lk); drawG(); sync();
+  };
+  // The card starts the search. A note in the traveller's own words is read first, and what was read is shown to correct before the search runs.
+  function homeGo(st) {
+    if (U.askBusy) return;
+    var text = [String(S.note || '').replace(/\s+/g, ' ').trim(), S.whoNote ? 'Travelling: ' + S.whoNote : ''].filter(Boolean).join('. ').slice(0, 600), read = !!text && text !== S.noteRead && !!STATUS.claude;
+    if (!hasPlace() && !read) { U.homeErr = 'Enter a place.'; reshow(); var i = $('hplace'); if (i) i.focus(); return; }
+    S.mustSeen = true; S.scratch = true; S.read = true; U.mUndo = null; U.homeErr = '';
+    if (!dated(st) && !st.month) st.whenOpen = true;   // left as “Not decided yet” on the card
+    if (!whoKnown()) S.whoOpen = true;
+    if (!read) return homeRun(st);
+    S.noteRead = text; U.askBusy = true; talk({ k: 'me', t: text }); var n = S.talk.length; show('ask');
+    window.claude.use('sample').then(function (sm) { if (!sm) throw new Error('off'); return sm.json(turnPrompt(text)); })
+      .then(function (d) { U.askBusy = false; takeTurn(d || {}, true); }, function () { U.askBusy = false; talk({ k: 'say', say: 'Your note could not be read right now.', why: 'It is kept with this trip. The search uses the fields on the card.' }); })
+      .then(function () {
+        if (!hasPlace()) { S.talk.length = n - 1; S.noteRead = ''; U.homeErr = NAME + ' did not find a place in your note. Enter it here.'; show('home'); return; }
+        var t = lastTurn(); if (t && t.k === 'read') { if (cur === 'ask') askGo(); else persist(); } else homeRun(st);
+      });
+  }
+  function homeRun(st) { talk({ k: 'me', t: [cityOf(st), capF(whenShort(st)), whoText()].join(' · ') }); askNext(st); }
   // ---------- Start-up ----------
-  var nav = $('nav'), mt = btn('', 'My trip', function () { show('hub'); }), ms = el('span', '', ' · '); mt.id = 'mytrip'; ms.id = 'mtsep'; mt.hidden = ms.hidden = true;
-  put(nav, btn('', 'Ask ' + NAME, function () { U.askStay = ''; show('ask'); }), ' · ', mt, ms, btn('', 'Circle', function () { show('circle'); }), ' · ', btn('', 'What we do', promises), ' · ', btn('', 'New trip', newTrip));
+  // Navigation: tabs, and the one for the screen in view is marked.
+  var nav = $('nav'); nav.setAttribute('role', 'navigation'); nav.setAttribute('aria-label', 'Main');
+  TABS = {};
+  [['search', 'Search', function () { U.askStay = ''; show('home'); }], ['trip', 'My trip', function () { show('hub'); }], ['circle', 'Circle', function () { show('circle'); }], ['about', 'What we do', function () { show('about'); }]].forEach(function (x) { TABS[x[0]] = btn('', x[1], x[2]); put(nav, TABS[x[0]]); });
+  TABS.trip.hidden = true;
   var foot = el('div', 'foot'); put($('app'), put(foot, DISCLOSE));
   $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) $('sheet').close(); });
-  $('sheet').addEventListener('close', function () { U.askOpen = ''; if (U.dirty) { U.dirty = false; if (cur === 'answer' || cur === 'stay') reshow(); } });
+  $('sheet').addEventListener('close', function () { U.askOpen = ''; if (cur === 'home') reshow(); if (U.dirty) { U.dirty = false; if (cur === 'answer' || cur === 'stay') reshow(); } });
   put($('brand'), NAME.toLowerCase(), el('b', '', '.')); document.title = NAME + ' Stays';
   S = restore() || fresh();
-  S.chat.forEach(function (e) { if (e.busy) { e.busy = false; e.a = e.a || 'No answer was received. Ask again.'; } });
-  S.stops.forEach(function (x) { if (!x.reps) x.reps = {}; if (!x.added) x.added = []; if (!x.fx) x.fx = {}; if (!x.fxAsked) x.fxAsked = {}; if (!x.sugF) x.sugF = []; });
+  fixTrip();
   // What was saved before the page had kinds of trip becomes the traveller's own brief. Nothing they chose is dropped.
   if (!S.mode && !Object.keys(S.briefs).length && !S.stops.some(function (x) { return Object.keys(x.fxDef || {}).length || Object.keys(x.defOff || {}).length; }) && (S.pref.must.length || (S.pref.rate && S.pref.rate !== OPEN))) { S.mode = 'mine'; S.briefs.mine = carry(newBrief('mine'), S.pref.must, S.pref.rate); }
-  S.talk = S.talk.filter(function (t) { return t.k !== 'run' && t.k !== 'appr'; });
-  while (S.talk.length && S.talk[S.talk.length - 1].k === 'me') S.talk.pop();   // nor is a message that was never answered
   (function (t) { if (t && t.k === 'q' && t.a && /^(who|when|fac:)/.test(t.key)) S.talk.push({ k: 'say', say: 'The search did not finish.', why: 'Your answers are kept.', redo: true }); })(S.talk[S.talk.length - 1]);   // a search or an approval that was open when the page closed is not resumed
   if (!S.pref.pts) S.pref.pts = {}; if (!S.pref.pay) S.pref.pay = ''; if (!S.pref.open) S.pref.open = {};
   // Two card names changed to the name of the card's travel site. A saved choice moves with the name.
   S.pref.cards = S.pref.cards.map(function (n) { return n === 'Chase Ultimate Rewards' ? 'Chase Travel' : n === 'Capital One miles' ? 'Capital One Travel' : n; }).filter(function (n, i, a) { return a.indexOf(n) === i; });
-  S.cur = S.stops[S.cur] ? S.cur : 0;
   window.roamJourney = { go: function (name, arg) { show(name, arg); }, state: function () { return S; }, results: function () { return R(); } };   /* for review: jump to a screen, read the state */
-  show('ask');   // every visit opens on the conversation, and a trip saved by an older version opens there too
+  // Every visit opens on the search card. A trip that was already searched is put away under Past trips, and nothing of it is removed.
+  if (tripSearched()) { archiveTrip(); blankTrip(); }
+  show('home');
   if (HOST) HOST.status.then(function (s) { STATUS = s || STATUS; U.statusKnown = true; if (cur === 'start' || cur === 'hub' || cur === 'ask') reshow(); });
   else U.statusKnown = true;
 })();
