@@ -3,228 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Roam Stays: the price of a stay that fits</title>
-<meta name="description" content="The cheapest room is rarely the room you'd accept. Roam checks the actual room against how you always stay, so the price you see is the price of a stay that fits.">
+<title>Roam Stays</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://upload.wikimedia.org">
-<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Instrument+Serif&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
-html,body{margin:0}
-h1,h2,h3,p,ol,ul,figure{margin:0}
-:root{--bg:#fff;--ink:#0b0b0b;--muted:#6a6a6a;--line:#e4e4e4;--accent:#0f6b47;--tint:#f5f4f1;--display:"Instrument Serif",Georgia,serif;--body:"Hanken Grotesk",system-ui,sans-serif}
-body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
-a{color:inherit;text-underline-offset:3px}
-img{display:block;max-width:100%}
-.in{max-width:1180px;margin:0 auto;padding:0 40px}
-.lab{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
-
-/* Hero: one photograph, edge to edge. */
-.hero{position:relative;min-height:min(92vh,860px);display:flex;flex-direction:column;background:#0c2733;color:#fff;overflow:hidden}
-.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 50%}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,22,32,.84) 0%,rgba(6,22,32,.66) 42%,rgba(6,22,32,.2) 72%,rgba(6,22,32,0) 100%),linear-gradient(180deg,rgba(6,22,32,.42) 0%,rgba(6,22,32,0) 26%)}
-.hero .in{position:relative;z-index:1;width:100%}
-.bar{padding-top:26px}
-.brand{font-size:28px;font-weight:700;letter-spacing:-1px;text-decoration:none}
-.brand b{color:#7fd3ad}
-.say{margin-top:auto;margin-bottom:auto;padding-top:56px;padding-bottom:72px}
-.say .lab{color:#b9e6d2}
-h1{font-family:var(--display);font-weight:400;font-size:88px;line-height:.98;letter-spacing:-1.4px;margin-top:18px;max-width:9.6em;text-wrap:balance}
-.lead{font-size:21px;line-height:1.45;margin-top:26px;max-width:27em;color:rgba(255,255,255,.92)}
-.act{display:flex;align-items:center;gap:30px;margin-top:38px;flex-wrap:wrap}
-.go{display:inline-block;background:#fff;color:var(--ink);font-weight:700;font-size:17px;padding:18px 40px;border-radius:3px;text-decoration:none;white-space:nowrap}
-.go:hover{background:#eaf6f0}
-.lim{list-style:none;padding:0 0 0 30px;border-left:1px solid rgba(255,255,255,.4);display:grid;grid-template-columns:auto auto;gap:3px 26px;font-size:13.5px;font-weight:500;color:rgba(255,255,255,.92)}
-
-section{padding:88px 0}
-h2{font-family:var(--display);font-weight:400;font-size:50px;line-height:1.04;letter-spacing:-.6px;max-width:15em;text-wrap:balance;margin-top:14px}
-section .lab{color:var(--accent)}
-
-/* One listed price, and the price of the room that fits. */
-.card{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);margin-top:44px;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff}
-.card figure{position:relative;min-height:440px}
-.card figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.card figcaption{position:absolute;left:18px;bottom:18px;background:#fff;color:var(--ink);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:6px 10px;border-radius:2px}
-.pr{padding:44px 48px 40px;display:flex;flex-direction:column;justify-content:center}
-.pr .lab{color:var(--muted)}
-.was{margin-top:26px;padding-bottom:24px;border-bottom:1px solid var(--line)}
-.now{margin-top:24px}
-.pr .t{font-size:15px;font-weight:600}
-.pr .n{font-family:var(--display);line-height:1;letter-spacing:-1px;margin-top:6px}
-.was .n{font-size:52px;color:#9a9a9a;text-decoration:line-through;text-decoration-thickness:2px}
-.now .n{font-size:96px;letter-spacing:-2px}
-.pr .d{font-size:15px;color:var(--muted);margin-top:6px}
-.now .d{color:var(--ink)}
-.now .d b{color:var(--accent);font-weight:600}
-.src{font-size:13px;line-height:1.5;color:var(--muted);margin-top:26px}
-
-/* Three steps, shown rather than described. */
-.how{background:var(--tint)}
-.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:44px;list-style:none;padding:0}
-.strip li{position:relative}
-.strip li+li::before{content:"";position:absolute;left:-22px;top:112px;width:22px;border-top:1.5px solid var(--ink)}
-.pane{height:224px;background:#fff;border:1px solid var(--line);border-radius:4px;padding:24px;display:flex;flex-direction:column;justify-content:center;gap:10px}
-.strip h3{font-family:var(--display);font-weight:400;font-size:30px;line-height:1.1;margin-top:20px}
-.strip p{font-size:15px;color:var(--muted);margin-top:6px;max-width:22em}
-.chip{align-self:flex-start;background:var(--ink);color:#fff;font-size:14px;font-weight:500;padding:8px 14px;border-radius:999px}
-.chip::before{content:"✓ ";opacity:.75}
-.row{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14.5px;padding:11px 0;border-top:1px solid var(--line)}
-.row:first-child{border-top:0}
-.row.no{color:#9a9a9a}
-.row.no span{text-decoration:line-through}
-.row i{font-style:normal;font-weight:700}
-.row.yes{font-weight:600}
-.row.yes i{color:var(--accent)}
-.pick .lab{color:var(--muted);font-size:10px}
-.pick .n{font-family:var(--display);font-size:64px;line-height:1;letter-spacing:-1.2px}
-.pick .ok{font-size:14px;color:var(--ink)}
-.pick .ok b{color:var(--accent)}
-
-.trust{padding:72px 0}
-.trust p{font-size:18px;max-width:34em;margin-top:18px}
-
-footer{border-top:1px solid var(--line);padding:30px 0 44px;font-size:13.5px;color:var(--muted)}
-footer .in{display:flex;justify-content:space-between;gap:24px 40px;flex-wrap:wrap}
-footer .brand{font-size:20px;color:var(--ink)}
-footer .brand b{color:var(--accent)}
-footer p{max-width:44em}
-footer p+p{margin-top:6px}
-
-@media (max-width:900px){
-  .in{padding:0 22px}
-  .hero{min-height:100svh}
-  .hero>img{object-position:40% 50%}
-  .hero::after{background:linear-gradient(180deg,rgba(6,22,32,.5) 0%,rgba(6,22,32,.18) 22%,rgba(6,22,32,.62) 52%,rgba(6,22,32,.9) 100%)}
-  .bar{padding-top:20px}
-  .say{margin-bottom:0;padding-top:40px;padding-bottom:36px}
-  h1{font-size:50px;letter-spacing:-.8px}
-  .lead{font-size:17.5px;margin-top:18px}
-  .act{display:block;margin-top:26px}
-  .go{display:block;text-align:center}
-  .lim{border-left:0;padding:0;margin-top:18px;gap:4px 18px;grid-template-columns:1fr 1fr;font-size:13px}
-  section{padding:56px 0}
-  h2{font-size:34px;letter-spacing:-.3px}
-  .card{grid-template-columns:1fr;margin-top:28px}
-  .card figure{min-height:210px}
-  .pr{padding:26px 22px 26px}
-  .was .n{font-size:40px}
-  .now .n{font-size:72px}
-  .strip{grid-template-columns:1fr;gap:34px;margin-top:28px}
-  .strip li+li::before{display:none}
-  .pane{height:auto;min-height:176px;padding:20px}
-  .strip h3{font-size:26px;margin-top:14px}
-  .trust{padding:52px 0}
-  .trust p{font-size:16.5px}
-}
+html,body{margin:0;height:100%}
+body{font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;color:#0b0b0b;background:#d9d6cf;-webkit-font-smoothing:antialiased}
+/* The photograph and its licence are recorded in PHOTO-LICENCES.md. */
+.photo{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:32% 50%}
+.shade{position:fixed;inset:0;background:rgba(20,18,14,.22)}
+main{position:relative;min-height:100%;display:grid;place-items:center;padding:20px}
+form{width:100%;max-width:380px;background:#fff;border-radius:6px;padding:30px 30px 28px;display:flex;flex-direction:column;box-shadow:0 18px 60px rgba(0,0,0,.22)}
+form[hidden]{display:none}
+.brand{font-size:30px;font-weight:700;letter-spacing:-1px;line-height:1}
+.brand b{color:#0f6b47}
+h1{margin:22px 0 0;font:400 30px/1.12 "Instrument Serif",Georgia,serif;letter-spacing:-.2px}
+label{font-size:10.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;margin-top:22px}
+input{font:inherit;padding:10px 0;border:0;border-bottom:1px solid #0b0b0b;border-radius:0;outline:0;background:transparent}
+input:focus{border-bottom-width:2px;padding-bottom:9px}
+button{font:inherit;font-weight:600;color:#fff;background:#0b0b0b;border:0;border-radius:3px;padding:14px 24px;margin-top:22px;cursor:pointer}
+button[disabled]{opacity:.55;cursor:default}
+#msg{margin:12px 0 0;font-size:14.5px;color:#6a6a6a}
+#msg:empty{display:none}
 </style>
 </head>
 <body>
-<header class="hero">
-  <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Napali_Coast_-_Flickr_-_romainguy.jpg/1920px-Napali_Coast_-_Flickr_-_romainguy.jpg"
-       srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Napali_Coast_-_Flickr_-_romainguy.jpg/960px-Napali_Coast_-_Flickr_-_romainguy.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Napali_Coast_-_Flickr_-_romainguy.jpg/1920px-Napali_Coast_-_Flickr_-_romainguy.jpg 1920w"
-       sizes="100vw" alt="The Napali Coast of Kauai, seen from the air" fetchpriority="high">
-  <div class="in bar"><a class="brand" href="/">roam<b>.</b></a></div>
-  <div class="in say">
-    <p class="lab">Roam Stays</p>
-    <h1>The cheapest room is rarely the room you'd accept.</h1>
-    <p class="lead">Roam checks the actual room against how you always stay, so the price you see is the price of a stay that fits.</p>
-    <div class="act">
-      <a class="go" href="/app">Find my stay</a>
-      <ul class="lim">
-        <li>Adults</li>
-        <li>One room</li>
-        <li>Up to 30 nights</li>
-        <li>Member prices not checked</li>
-      </ul>
-    </div>
-  </div>
-</header>
-
+<img class="photo" alt=""
+     src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Ali_Inay_2015-02-25_%28Unsplash%29.jpg/1920px-Ali_Inay_2015-02-25_%28Unsplash%29.jpg"
+     srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Ali_Inay_2015-02-25_%28Unsplash%29.jpg/960px-Ali_Inay_2015-02-25_%28Unsplash%29.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/b/b6/Ali_Inay_2015-02-25_%28Unsplash%29.jpg/1920px-Ali_Inay_2015-02-25_%28Unsplash%29.jpg 1920w"
+     sizes="100vw" fetchpriority="high">
+<div class="shade"></div>
 <main>
-  <section>
-    <div class="in">
-      <p class="lab">The listed price</p>
-      <h2>A listed price is the cheapest room of any kind.</h2>
-      <div class="card">
-        <figure>
-          <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/Amsterdam_Canal_Houses_%28Unsplash%29.jpg/1280px-Amsterdam_Canal_Houses_%28Unsplash%29.jpg"
-               srcset="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/Amsterdam_Canal_Houses_%28Unsplash%29.jpg/960px-Amsterdam_Canal_Houses_%28Unsplash%29.jpg 960w, https://upload.wikimedia.org/wikipedia/commons/thumb/9/9d/Amsterdam_Canal_Houses_%28Unsplash%29.jpg/1280px-Amsterdam_Canal_Houses_%28Unsplash%29.jpg 1280w"
-               sizes="(max-width:900px) 100vw, 600px" alt="Canal houses in Amsterdam" loading="lazy">
-          <figcaption>Amsterdam</figcaption>
-        </figure>
-        <div class="pr">
-          <p class="lab">Three nights · One adult · 21 to 24 December 2026</p>
-          <div class="was">
-            <p class="t">Listed price</p>
-            <p class="n">US$203</p>
-            <p class="d">The price shown in the search results.</p>
-          </div>
-          <div class="now">
-            <p class="t">The room that fits</p>
-            <p class="n">US$271</p>
-            <p class="d"><b>✓</b> Queen bed &nbsp; <b>✓</b> Private bathroom</p>
-          </div>
-          <p class="src">One stay from Roam’s own test search. Whole-stay totals as the seller showed them that day. Roam does not estimate tax: where a seller leaves it out, the price says “tax not stated”.</p>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="how">
-    <div class="in">
-      <p class="lab">How it works</p>
-      <h2>Tell Roam once. It checks every room.</h2>
-      <ol class="strip">
-        <li>
-          <div class="pane" aria-hidden="true">
-            <span class="chip">Queen bed or larger</span>
-            <span class="chip">Private bathroom</span>
-            <span class="chip">Guest rating 8 or higher</span>
-          </div>
-          <h3>Your preferences</h3>
-          <p>How you always stay, kept on your device.</p>
-        </li>
-        <li>
-          <div class="pane" aria-hidden="true">
-            <div>
-              <div class="row no"><span>Bed in a shared dormitory</span><i>✕</i></div>
-              <div class="row no"><span>Pod, shared bathroom</span><i>✕</i></div>
-              <div class="row yes"><span>Queen bed, private bathroom</span><i>✓</i></div>
-            </div>
-          </div>
-          <h3>Checked rooms</h3>
-          <p>The actual rooms for your dates, across Expedia, Booking.com, Trivago, Tripadvisor and Airbnb.</p>
-        </li>
-        <li>
-          <div class="pane pick" aria-hidden="true">
-            <span class="lab">Lowest price that fits</span>
-            <span class="n">US$271</span>
-            <span class="ok"><b>✓</b> Queen bed &nbsp; <b>✓</b> Private bathroom</span>
-          </div>
-          <h3>One pick</h3>
-          <p>Stays are ranked on fit and whole-stay total.</p>
-        </li>
-      </ol>
-    </div>
-  </section>
-
-  <section class="trust">
-    <div class="in">
-      <h2>Roam finds and checks. You book with the seller.</h2>
-      <p>Roam does not book, hold a room or take payment, and it never asks for a seller password or a card number.</p>
-    </div>
-  </section>
+  <form id="gate" hidden novalidate>
+    <span class="brand">roam<b>.</b></span>
+    <h1 id="title">Enter passcode to start</h1>
+    <label for="pass" id="lab">Passcode</label>
+    <input id="pass" type="password" autocomplete="off" required>
+    <p id="msg" role="status"></p>
+    <button id="go" type="submit">Start</button>
+  </form>
 </main>
-
-<footer>
-  <div class="in">
-    <a class="brand" href="/">roam<b>.</b></a>
-    <div>
-      <p>Roam may earn a commission when you book with a seller. It never changes the pick.</p>
-      <p>Photographs: Romain Guy and Kaci Baum, CC0, from Wikimedia Commons.</p>
-    </div>
-  </div>
-</footer>
+<script>
+(function () {
+  'use strict';
+  /* The same key and header the app uses, so a passcode entered here opens the app without a second prompt. */
+  var KEY = 'roam-stays-pass', APP = '/app';
+  var form = document.getElementById('gate'), inp = document.getElementById('pass'), msg = document.getElementById('msg'), btn = document.getElementById('go');
+  function stored() { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+  function check(value) {
+    return fetch('/api/status', { cache: 'no-store', headers: { 'x-roam-pass': value } }).then(function (r) { return r.json(); });
+  }
+  function show() { form.hidden = false; inp.focus(); }
+  check(stored()).then(function (s) {
+    if (s.setup) {
+      document.getElementById('title').textContent = 'Roam Stays is not open yet. Please check back soon.';
+      document.getElementById('lab').hidden = inp.hidden = btn.hidden = true;
+      form.hidden = false;
+      return;
+    }
+    if (!s.passcode || s.unlocked) { location.replace(APP); return; }
+    show();
+  }, show);
+  form.addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var value = inp.value.trim();
+    if (!value) { inp.focus(); return; }
+    btn.disabled = true; msg.textContent = '';
+    check(value).then(function (s) {
+      if (s.unlocked) {
+        try { localStorage.setItem(KEY, value); } catch (e) { /* storage is off: the app asks once more */ }
+        location.href = APP;
+        return;
+      }
+      btn.disabled = false; inp.value = ''; inp.focus();
+      msg.textContent = 'That passcode did not work. Enter it again.';
+    }, function () {
+      btn.disabled = false;
+      msg.textContent = 'Roam could not be reached. Try again.';
+    });
+  });
+})();
+</script>
 </body>
 </html>
