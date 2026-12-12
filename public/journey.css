@@ -597,9 +597,11 @@ button.rec.tap:hover .rb,button.rec.tap:focus-visible .rb{background:var(--ink);
 .h-hero figcaption{font-size:12.5px;color:var(--muted);margin-top:6px}
 .h-card{margin-top:12px;border:1px solid #d9d9d9;border-radius:6px;padding:16px 22px 0;background:var(--bg)}
 .h-prog{list-style:none;display:flex;gap:6px;margin:0;padding:0}
-.h-prog li{flex:1;border-top:3px solid #e2e2e2;padding-top:7px;font-size:12.5px;color:var(--muted)}
-.h-prog li.on{border-top-color:var(--ink);color:var(--ink);font-weight:600}
-.h-fields{display:grid;grid-template-columns:1.2fr 1fr 232px;gap:14px;margin-top:14px}
+.h-prog li{flex:1;min-width:0;border-top:3px solid rgba(128,128,128,.4);padding-top:7px;font-size:13px;line-height:1.25;font-weight:500;color:var(--ink)}
+.h-prog li.on{border-top-color:var(--ink);font-weight:700}
+.h-prog li.on .h-pl::before{content:"\2713\00a0"}
+.h-fields{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:14px;margin-top:14px}
+.h-fields.n{grid-template-columns:repeat(3,1fr);margin-top:12px}
 .h-f{min-width:0;margin-top:12px}
 .h-fields .h-f{margin-top:0}
 .h-l{display:block;font-size:13px;line-height:1.2;font-weight:600;color:var(--ink);margin-bottom:5px}
@@ -622,17 +624,14 @@ button.rec.tap:hover .rb,button.rec.tap:focus-visible .rb{background:var(--ink);
 .h-sec{margin-top:14px}
 .h-sec .a-chips{margin-top:0}
 .h-sec .a-c{min-height:40px;padding:8px 15px}
-.h-f.sub{margin-top:8px}
-.h-f.sub .h-l{font-weight:500;color:var(--muted)}
-.h-musts{display:flex;flex-wrap:wrap;gap:8px}
-.h-m{display:inline-flex;align-items:center;min-height:40px;border:1px solid var(--ink);border-radius:999px;padding:0 4px 0 15px;font-size:14.5px;line-height:1.2}
-.h-m small{font-size:12px;color:var(--muted);margin-left:7px}
-.h-m button{width:32px;height:32px;margin-left:4px;border-radius:50%;font-size:19px;line-height:1}
-.h-m button:hover{background:var(--tint)}
 .h-add{border-style:dashed}
-.h-undo{font-size:14px;color:var(--muted);margin-top:8px}
-.h-undo button,.h-links button{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
-.h-undo button{font-weight:600}
+.h-addrow{display:flex;gap:8px;margin-top:10px;max-width:540px}
+.h-addrow .h-in{flex:1;min-width:0}
+.h-addb{flex:none;min-height:44px;padding:0 20px;border:1px solid var(--ink);border-radius:4px;font-size:15px;font-weight:600}
+.h-addb:hover{background:var(--tint)}
+.h-read{font-size:14px;line-height:1.4;color:var(--ink);margin-top:10px}
+.h-sec .a-c small{font-weight:400;opacity:.75}
+.h-links button{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .h-go{position:sticky;bottom:0;z-index:3;margin:14px -22px 0;padding:12px 22px;background:var(--bg);border-top:1px solid var(--line);border-radius:0 0 6px 6px}
 .h-go .go{margin-top:0;flex:none}
 .h-note{font-size:13.5px;color:var(--muted);padding:0 0 14px}
@@ -650,7 +649,13 @@ button.rec.tap:hover .rb,button.rec.tap:focus-visible .rb{background:var(--ink);
   .h-pic img{height:140px;object-position:30% 60%}
   .h-q{left:16px;right:16px;bottom:11px;font-size:32px}
   .h-card{padding:16px 16px 0;margin-top:12px}
-  .h-fields{grid-template-columns:1fr;gap:12px}
+  .h-fields{grid-template-columns:1fr 1fr;gap:12px}
+  .h-fields .h-f.wide{grid-column:1/-1}
+  .h-fields.n{grid-template-columns:1fr;gap:8px}
+  .h-f.st{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .h-f.st .h-l{margin:0}
+  .h-f.st .h-step{width:200px;flex:none}
+  .h-prog li{font-size:12.5px}
   .h-go{margin:14px -16px 0;padding:10px 16px 12px}
   .h-go .go{width:100%;text-align:center}
 }
