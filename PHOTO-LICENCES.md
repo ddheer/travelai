@@ -24,6 +24,17 @@ Every image Roam's own pages display is listed here with its licence. The same r
 - The library is fixed and stored in this repository. No image is generated, searched for or fetched from the open web when a traveller uses the page.
 - Each illustration was viewed before it was added: none shows a hotel sign or a business name.
 
+## Shell prototypes
+
+The four shell prototypes under `public/shells/` are design prototypes. They do not replace any page.
+
+- Image: they show only the Amsterdam winter illustration recorded above, with its caption. On the trip summary card the image is small, so the caption there is the word “Illustration” alone.
+- Stay photographs: none. No licensed room photograph is stored for the sample stays, so each stay shows a plain frame marked “Seller photo”.
+- Icons: Lucide, ISC licence, drawn inline from the icon data.
+- Map: MapLibre GL JS 5.24.1 (BSD-3-Clause), loaded from unpkg.com with an integrity check. Map style and tiles: OpenFreeMap Positron, with OpenMapTiles and OpenStreetMap data, credited on the map. This is a prototype choice. The production map provider is not decided.
+- Walking routes: read once on 2026-12-12 from the OSRM foot service at routing.openstreetmap.de for six sample points and Dam Square, and stored in `public/shells/shell.js`. No route is requested when a traveller opens a shell.
+- Stays, prices, ratings, sellers, the booked stay and the two friends are sample data and are labelled as such on every shell.
+
 ## No longer shown
 
 Two photographs from Wikimedia Commons were shown on the search card until 2026-12-11 and are no longer used: “Napali Coast” by Romain Guy (CC0 1.0) and “Amsterdam Canal Houses” by Kaci Baum (CC0 1.0). Neither was stored in this repository.

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Roam shell prototypes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/shells/shell.css">
+</head>
+<body>
+<nav class="pbar" aria-label="Prototype"><b>Prototype · fixture data, no live prices</b><a href="/shells/a">A Stays</a><a href="/shells/b">B Results</a><a href="/shells/c">C Dashboard</a><a href="/shells/d">D Conversation</a><a href="/shells/" aria-current="page">Compare</a></nav>
+<main class="idx">
+<h1 class="t-28">Roam shell prototypes</h1>
+<p class="muted" style="margin-top:8px">Four shells with the same trip: Amsterdam, 21 to 24 Dec 2026, 2 adults. The stays, prices and friends are fixture data. The walking routes and the map are real. These pages do not replace the current pages.</p>
+<div class="idx-g">
+<a class="card idx-c" href="/shells/a"><span class="kicker">Shell A</span><span class="t-20">Stays, full hero search</span><span class="t-14 muted">A full-width season image that sells the place, the search bar, and what matters below it.</span></a>
+<a class="card idx-c" href="/shells/b"><span class="kicker">Shell B</span><span class="t-20">Results, map plus list</span><span class="t-14 muted">Stay cards on the left, a live map on the right, pins in step with cards, and the walk to the anchor. States: loading, partial, seller error.</span></a>
+<a class="card idx-c" href="/shells/c"><span class="kicker">Shell C</span><span class="t-20">App dashboard</span><span class="t-14 muted">A sidebar, the current trip, booked stays apart from suggestions, the shortlist, the circle, and what Roam remembers.</span></a>
+<a class="card idx-c" href="/shells/d"><span class="kicker">Shell D</span><span class="t-20">Conversational start</span><span class="t-14 muted">Starter chips before the text box, a summary to approve, then a split-screen workspace with a command bar, map, trip timeline and suggested stays.</span></a>
+</div>
+<h2 class="t-20" style="margin-top:40px">Comparison</h2>
+<p class="t-14 muted" style="margin-top:8px">A design review, not a test result. No traveller has used these shells yet.</p>
+<div style="overflow-x:auto;margin-top:12px"><table class="tbl">
+<thead><tr><th scope="col">Shell</th><th scope="col">Cognitive load</th><th scope="col">Trust</th><th scope="col">Equal access</th><th scope="col">Repeat use</th><th scope="col">Cost to build</th></tr></thead>
+<tbody>
+<tr><th scope="row">A Stays</th><td>Low. One question and one action.</td><td>Medium. The image is an illustration. The seller line carries the trust.</td><td>High. A plain form. No writing skill is needed.</td><td>Medium. It remembers what matters. It holds no trip.</td><td>Low. Close to the current Stays page.</td></tr>
+<tr><th scope="row">B Results</th><td>Medium. Two panes on a desktop. One pane at a time on a phone.</td><td>High. Seller prices, read time, and plain labels for what is not known.</td><td>Medium. The list holds everything the map holds. Map pins need keyboard work.</td><td>High. This is where stays are compared.</td><td>Medium. A map library, a tile provider, and a position for each stay.</td></tr>
+<tr><th scope="row">C Dashboard</th><td>Medium. Several sections on one page.</td><td>High. Booked stays stand apart from suggestions. Memory is visible and clearable.</td><td>High. Lists and buttons only.</td><td>Highest. This is the page a traveller returns to over several days.</td><td>Medium. Existing Trips and Circle data in a new layout.</td></tr>
+<tr><th scope="row">D Conversation</th><td>Low at the start for a traveller who can describe the trip. High in the workspace.</td><td>Depends on the summary step. The traveller must approve what was understood.</td><td>Lowest alone. Writing a description is harder for some travellers. The chips reduce this.</td><td>Medium. Useful for changes. The workspace repeats Shell B.</td><td>Highest. Reading text costs a paid request. The workspace is new.</td></tr>
+</tbody></table></div>
+<h2 class="t-20" style="margin-top:40px">Recommendation</h2>
+<ul class="t-14" style="margin-top:12px;display:grid;gap:8px;list-style:disc;padding-left:20px">
+<li>Use A for Stays, B for results, and C for Trips and Circle.</li>
+<li>Use the start of D as the optional “Start with your plans” path. It must never be the only way in.</li>
+<li>Do not build the D workspace as a separate page. Move its two strongest parts: the “what matters” switches that change only the affected cards go to B, and the booked and suggested timeline goes to C.</li>
+<li>This rests on design reasoning. A short test with five travellers should confirm it before the current pages are replaced.</li>
+</ul>
+<h2 class="t-20" style="margin-top:40px">What is real and what is fixture</h2>
+<ul class="t-14" style="margin-top:12px;display:grid;gap:8px;list-style:disc;padding-left:20px">
+<li>Fixture: the stays, their prices, ratings, sellers, the booked Rotterdam stay and the two friends. No search runs and nothing is saved.</li>
+<li>Real: the map (MapLibre GL JS with the OpenFreeMap Positron style, OpenStreetMap data), and the walking routes and minutes, read once from the OSRM foot service for these sample points.</li>
+<li>Photo slots say “Seller photo”. The live pages fill them with the seller’s photo. No licensed room photo is stored for the fixture, so none is shown.</li>
+<li>The season image is an illustration and is labelled as one.</li>
+</ul>
+</main>
+</body>
+</html>
