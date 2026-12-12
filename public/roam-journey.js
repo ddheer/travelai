@@ -2053,32 +2053,26 @@
   var NUMW = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'], NOASK = { step: 1, rating: 1, walk: 1 };   // accessibility is never inferred; the rating and the walk have their own controls
   var QS = { place: ['Where are you going?', NAME + ' needs a place to search.'], when: ['When are you there?', 'Live prices and room checks need your dates. Without them ' + NAME + ' shows one sample night.'], who: ['Who is travelling?', 'The price depends on the number of adults.'] };
   var OPENING = ['Tell me about your trip. I will check the rooms against how you always stay, and say so when I cannot judge.', 'Your preferences are saved only on this device. Nothing is sent to sellers until you approve.'];
-  // Roam's own images, each with its licence record, so any image can be checked at any time. Nothing is fetched from the open web by search.
-  // The first is a generated mood image. It is decoration: it has no caption and is never presented as a real room or place.
+  // Roam's own images, each with its licence record, so any image can be checked at any time. All of them are generated mood illustrations of the same room.
+  // They are decoration: none is a photograph of a real room or place, and none recommends a stay. The library is fixed. Nothing is generated or fetched when a traveller searches.
+  var SIZES = [640, 960, 1280, 1920], MUSE = 'Generated with the Muse image tool at the project owner’s direction. A mood illustration, not a photograph of a real room or place, and not a recommendation.';
+  function sized(base) { return { src: base + '-1280.webp', set: SIZES.map(function (w) { return base + '-' + w + '.webp ' + w + 'w'; }).join(', ') }; }
   var IMAGES = {
     zero: { src: '/img/roam-zero-state-1280.webp', set: '/img/roam-zero-state-640.webp 640w, /img/roam-zero-state-960.webp 960w, /img/roam-zero-state-1280.webp 1280w, /img/roam-zero-state.webp 1920w', generated: true,
-      record: 'Generated with the Muse image tool at the project owner’s direction, supplied 2026-12-11. A mood image, not a photograph of a real room or place. The smaller sizes are reduced copies of the same file.' },
-    // months: the month the photograph was taken, where the source states it. A trip in the same month, or the same season, takes that photograph first.
-    places: [
-      { place: 'kauai', shows: 'The Napali Coast, Kauai', by: 'Romain Guy', licence: 'CC0 1.0', read: '2026-12-11', months: [7], taken: 'July',
-        source: 'https://commons.wikimedia.org/wiki/File:Napali_Coast_-_Flickr_-_romainguy.jpg', file: '8/8c/Napali_Coast_-_Flickr_-_romainguy.jpg' },
-      { place: 'amsterdam', country: 'netherlands', shows: 'Canal houses, Amsterdam', by: 'Kaci Baum', licence: 'CC0 1.0', read: '2026-12-11', months: [5], taken: 'May',
-        source: 'https://commons.wikimedia.org/wiki/File:Amsterdam_Canal_Houses_(Unsplash).jpg', file: '9/9d/Amsterdam_Canal_Houses_%28Unsplash%29.jpg' }
+      record: MUSE + ' Supplied 2026-12-11. The smaller sizes are reduced copies of the same file.' },
+    // The same room, with the view from its window drawn for one place in one season. months: the check-in months that season covers at that place.
+    seasons: [
+      { place: 'paris', country: 'france', name: 'Paris', season: 'Winter', months: [12, 1, 2], file: 'paris-winter', generated: true, record: MUSE + ' Supplied 2026-12-11.' },
+      { place: 'amsterdam', country: 'netherlands', name: 'Amsterdam', season: 'Winter', months: [12, 1, 2], file: 'amsterdam-winter', generated: true, record: MUSE + ' Supplied 2026-12-11.' },
+      { place: 'kauai', name: 'Kauai', season: 'Summer', months: [6, 7, 8], file: 'kauai-summer', generated: true, record: MUSE + ' Supplied 2026-12-11.' }
     ]
   };
-  // Each place photograph is served in four sizes by its source, and the browser takes the smallest that fills the image.
-  IMAGES.places.forEach(function (x) {
-    var n = x.file.slice(x.file.lastIndexOf('/') + 1), at = function (w) { return 'https://upload.wikimedia.org/wikipedia/commons/thumb/' + x.file + '/' + w + 'px-' + n; };
-    x.src = at(1280); x.set = [500, 960, 1280, 1920].map(function (w) { return at(w) + ' ' + w + 'w'; }).join(', ');
-  });
-  // A place image is used only when the typed place is that place: the name matches and, where the record names a country, so does the country.
-  // Where a place has more than one photograph, the one taken in the month of the trip comes first, then one from the same season, then the first on record.
-  function placeImage(st) {
-    var p = String((st && st.place) || '').toLowerCase(), first = p.split(',')[0].trim(), more = p.indexOf(',') >= 0;
-    var c = IMAGES.places.filter(function (x) { return first === x.place && (!x.country || !more || p.indexOf(x.country) >= 0); });
-    var m = st && st.in ? +st.in.slice(5, 7) : st && st.month ? +st.month.slice(5, 7) : 0, sea = function (q) { return Math.floor((q % 12) / 3); };
-    if (!c.length) return null; if (!m) return c[0];
-    return c.filter(function (x) { return (x.months || []).indexOf(m) >= 0; })[0] || c.filter(function (x) { return (x.months || []).some(function (q) { return sea(q) === sea(m); }); })[0] || c[0];
+  IMAGES.seasons.forEach(function (x) { var z = sized('/img/season/' + x.file); x.src = z.src; x.set = z.set; });
+  // A season illustration is shown only when the typed place is that place and the check-in date, or the month chosen, falls in that season. With no date the room stays as it is.
+  function seasonImage(st) {
+    var p = String((st && st.place) || '').toLowerCase(), first = p.split(',')[0].trim(), more = p.indexOf(',') >= 0, m = st && st.in ? +st.in.slice(5, 7) : st && st.month ? +st.month.slice(5, 7) : 0;
+    if (!m) return null;
+    return IMAGES.seasons.filter(function (x) { return first === x.place && (!x.country || !more || p.indexOf(x.country) >= 0) && x.months.indexOf(m) >= 0; })[0] || null;
   }
   // Ways to start a trip without typing. Each sets what it names, shown for the traveller to correct, then asks where and when.
   // The kinds of trip are here too, so nothing stands between a first visit and the conversation.
@@ -2755,21 +2749,22 @@
     if (S.note && !S.own.length) { S.own.push({ t: String(S.note).slice(0, 200), on: true }); setNote(); }
     function q(key) { return V.querySelector('[data-k="' + key + '"]'); }
     function redo(key, alt) { reshow(); var e = key ? q(key) : null; if (e && e.disabled && alt) e = q(alt); if (e) e.focus(); }
-    // The image: the generated mood image until a place is typed, then the place's own photograph where one is on record, the one nearest the season of the trip first.
-    // Each comes in several sizes and the browser takes the smallest that fills the space. The mood image has no caption.
+    // The image: always the same room. Where the library holds an illustration for this place in the season of the check-in date, the view from the window changes to it.
+    // Each comes in several sizes and the browser takes the smallest that fills the space. The caption names the place and the season and says it is an illustration.
     function hero() {
-      var x = placeImage(st); if (x && HFAIL[x.src]) x = null;
+      var x = seasonImage(st); if (x && HFAIL[x.src]) x = null;
       var im = x || IMAGES.zero, i = el('img'); if (fig.getAttribute('data-src') === im.src) return;
       fig.setAttribute('data-src', im.src);
-      if (im.set) { i.srcset = im.set; i.sizes = '(max-width: 820px) 100vw, 780px'; } i.alt = x ? x.shows : ''; i.decoding = 'async';
+      i.srcset = im.set; i.sizes = '(max-width: 820px) 100vw, 780px'; i.alt = x ? 'Illustration: a room with a ' + x.season.toLowerCase() + ' view of ' + x.name : ''; i.decoding = 'async';
       function swap() {
-        if (fig.getAttribute('data-src') !== im.src) return;   // the place changed again while this one loaded
-        fig.innerHTML = ''; fig.className = 'h-hero' + (x ? ' pl' : '');
-        put(fig, put(el('div', 'h-pic'), i, el('h1', 'h-q', 'Where are you going?')), x ? el('figcaption', '', x.shows + (x.taken ? ', photographed in ' + x.taken : '') + '. Photograph: ' + x.by + ', ' + x.licence + ', Wikimedia Commons.') : null);
+        if (fig.getAttribute('data-src') !== im.src) return;   // the place or the date changed again while this one loaded
+        fig.innerHTML = ''; fig.className = 'h-hero';
+        put(fig, put(el('div', 'h-pic'), i, el('h1', 'h-q', 'Where are you going?')), x ? el('figcaption', '', x.name + ' · ' + x.season + ' · Illustration') : null);
       }
-      // The image in view stays until the next one has loaded. A place photograph that does not load gives way to the mood image.
-      if (fig.firstChild) { i.onload = swap; i.onerror = function () { if (x && fig.getAttribute('data-src') === im.src) { HFAIL[x.src] = 1; fig.setAttribute('data-src', fig.querySelector('img') ? fig.querySelector('img').getAttribute('src') : ''); hero(); } }; i.src = im.src; }
-      else { i.src = im.src; swap(); if (x) i.onerror = function () { fig.setAttribute('data-src', ''); HFAIL[x.src] = 1; hero(); }; }
+      // The image in view stays until the next one has loaded. An illustration that does not load gives way to the room as it is.
+      function fail() { if (!x || fig.getAttribute('data-src') !== im.src) return; HFAIL[x.src] = 1; var shown = fig.querySelector('img'); fig.setAttribute('data-src', shown && shown !== i ? shown.getAttribute('src') : ''); hero(); }
+      i.onerror = fail;
+      if (fig.firstChild) { i.onload = swap; i.src = im.src; } else { i.src = im.src; swap(); }
     }
     // Four parts, each marked once it is answered. No percentage.
     var segs = {}, pr = el('ol', 'h-prog'); pr.setAttribute('aria-label', 'What this search has so far');

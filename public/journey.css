@@ -590,9 +590,8 @@ button.rec.tap:hover .rb,button.rec.tap:focus-visible .rb{background:var(--ink);
 .h-wrap{max-width:780px;margin:0 auto}
 .h-hero{margin:0}
 .h-pic{position:relative;border-radius:6px;overflow:hidden;background:#e9e2d8}
-.h-pic img{display:block;width:100%;height:160px;object-fit:cover;object-position:50% 60%}
-.h-hero.pl .h-pic img{object-position:50% 50%}
-.h-pic::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(to bottom,rgba(16,12,8,0),rgba(16,12,8,.72))}
+.h-pic img{display:block;width:100%;height:240px;object-fit:cover;object-position:50% 10%}
+.h-pic::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(to bottom,rgba(16,12,8,0),rgba(16,12,8,.66))}
 .h-q{position:absolute;z-index:1;left:24px;right:24px;bottom:14px;margin:0;color:#fff;font-family:var(--display);font-weight:400;font-size:42px;line-height:1.05;letter-spacing:-.3px;text-shadow:0 1px 3px rgba(0,0,0,.35)}
 .h-hero figcaption{font-size:12.5px;color:var(--muted);margin-top:6px}
 .h-card{margin-top:12px;border:1px solid #d9d9d9;border-radius:6px;padding:16px 22px 0;background:var(--bg)}
@@ -646,7 +645,7 @@ button.rec.tap:hover .rb,button.rec.tap:focus-visible .rb{background:var(--ink);
   .theme-d .bar{flex-wrap:wrap;gap:8px 14px;padding-top:16px;padding-bottom:0}
   .theme-d .bar .nav{flex-basis:100%;gap:0;font-size:14.5px;text-align:left;border-bottom:1px solid var(--line)}
   .theme-d .nav button{flex:1;padding:10px 4px;text-align:center;margin-bottom:-1px}
-  .h-pic img{height:140px;object-position:30% 60%}
+  .h-pic img{height:176px;object-position:50% 10%}
   .h-q{left:16px;right:16px;bottom:11px;font-size:32px}
   .h-card{padding:16px 16px 0;margin-top:12px}
   .h-fields{grid-template-columns:1fr 1fr;gap:12px}
