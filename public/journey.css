@@ -556,3 +556,25 @@ a.go{display:inline-block;text-decoration:none}
   .a-flowchips{margin:26px 0 0}
 }
 @media(max-width:820px){.theme-d .used{margin-top:12px}}
+
+/* Recommendations, sharing a stay, and feedback on the pick */
+button.rec.tap{cursor:pointer;text-align:left;background:none;border:0;padding:0;color:inherit}
+button.rec.tap:hover .rb,button.rec.tap:focus-visible .rb{background:var(--ink);color:var(--bg)}
+.rec .rl{flex-basis:100%;display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.open.circ .rec{margin-top:8px}
+.open.circ .acts{margin-top:12px}
+.open.circ .rec+p,.open.circ .acts+p{margin-top:18px}
+.a-fb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:13.5px;color:var(--muted)}
+.a-fb .a-c,.a-fbn .a-c{min-height:36px;padding:7px 13px;font-size:13.5px}
+.a-fb button:not(.a-c),.a-fbn p button{text-decoration:underline;text-underline-offset:3px;color:var(--ink);font-weight:600}
+.a-fbn{margin:10px 0 4px;font-size:14.5px;color:var(--muted)}
+.a-fbn .a-chips{margin-top:8px;align-items:center}
+.a-fbq{font-size:13.5px}
+.share .field{max-width:440px}
+.share .note{margin-top:18px}
+.sel2{display:flex;gap:14px;margin-top:10px}
+.sel2 select{font:inherit;font-size:17px;padding:8px 2px;border:0;border-bottom:1px solid var(--ink);background:none;color:var(--ink);border-radius:0}
+.circle h2.lab{display:block;margin-top:38px;color:var(--ink)}
+.circle>.bl{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px;max-width:640px}
+.circle>.bl .v small{display:block;font-weight:400;font-size:13.5px;color:var(--muted);margin-top:2px}
+.circle .kv{margin-top:10px}

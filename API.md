@@ -53,6 +53,7 @@ Each stay:
 | `image` | One photo address for the stay, as the source gives it, or an empty string. The photo is linked, not copied. The right to display each source's photos in another product is not yet checked. |
 | `prices` | Every live price found for the stay: `source`, `total_usd` for the whole stay, `tax_included`, `url` to that offer, and `notes` such as "Free cancellation". |
 | `lowest` | The price the stay is ranked on. A tax-included price is preferred, unless a before-tax price is lower by more than 20 percent. |
+| `recommendation` | Present only when a traveller in the visitor's circle recommends this stay: `by`, `times`, `latest` (month and year of the latest stay) and `lines`, one per stay, latest first, each with `by`, `when`, `nights`, `with` and `why`. It is added after the order is set, so it never changes the order or the price. A recommendation is matched by name and position together, never by name alone: the same name within 0.35 miles of the recommended stay's point, or a shorter form of the name within 0.1 miles. A recommended stay with no point of its own is matched only on its full name, within 15 miles of its town. |
 
 Rows for the same stay from different sources are joined by name and position.
 Expedia totals include tax and fees. Booking.com, Trivago, Tripadvisor, hotel-site and Airbnb totals are before tax.
@@ -141,6 +142,8 @@ Hotels will be booked through a hotel booking supplier in its test mode. Airbnb,
 ## Host settings
 
 See `.env.example`. A source that needs a key is left out, and reported as not connected, until its key is set on the host.
+
+`ROAM_CIRCLE_SEED` holds the recommended stays as one line of JSON: `{"v":1,"by":"Name","stays":[[name, latitude, longitude, "YYYY-MM", nights, who with, "p" or "t"], ...]}`. `p` means the position is the stay's own point, `t` means it is the centre of its town. The value is set on the host only and is never stored in this repository. Without it, or when it cannot be read, no stay is labelled and the search is unchanged.
 
 ## Pages and outgoing links
 
