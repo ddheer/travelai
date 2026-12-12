@@ -2755,7 +2755,7 @@
       var x = seasonImage(st); if (x && HFAIL[x.src]) x = null;
       var im = x || IMAGES.zero, i = el('img'); if (fig.getAttribute('data-src') === im.src) return;
       fig.setAttribute('data-src', im.src);
-      i.srcset = im.set; i.sizes = '(max-width: 820px) 100vw, 780px'; i.alt = x ? 'Illustration: a room with a ' + x.season.toLowerCase() + ' view of ' + x.name : ''; i.decoding = 'async';
+      i.srcset = im.set; i.sizes = '(max-width: 1120px) 100vw, 1060px'; i.alt = x ? 'Illustration: a room with a ' + x.season.toLowerCase() + ' view of ' + x.name : ''; i.decoding = 'async';
       function swap() {
         if (fig.getAttribute('data-src') !== im.src) return;   // the place or the date changed again while this one loaded
         fig.innerHTML = ''; fig.className = 'h-hero';
