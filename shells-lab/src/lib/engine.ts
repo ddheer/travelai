@@ -1,6 +1,7 @@
-// The criteria engine for the prototype: pure functions, fixture data in, sections out.
+// The criteria engine for the prototype: pure functions, a set of stays in, sections out.
+// The set is either the live search answer or the labelled example. The rules are the same for both.
 // Order rule: fit first, then whole-stay cash total. Commission, points and cards never enter this file.
-import { ANCHORS, AnchorId, Offer, READ_TIME, ROUTES, Room, STAYS, Stay } from "./fixture";
+import { ANCHORS, AnchorId, Offer, READ_TIME, ROUTES, Room, SELLERS, STAYS, Stay } from "./fixture";
 
 export type Who = "solo" | "couple" | "family" | "friends" | "undecided";
 export type Want = "queen" | "bath" | "r8" | "r9" | "free";
@@ -15,12 +16,28 @@ export type Criteria = {
   who: Who | null;
   want: Want[];
   budget: number | null;       // whole-stay total
-  anchor: AnchorId | null;
+  anchor: AnchorId | null;     // the example's three places
+  near: string;                // live: a landmark, area or address, as typed
   walk: number | null;         // minutes
 };
+// One set of stays, read for one place, dates and party.
+export type Dataset = {
+  live: boolean; key: string; stays: Stay[];
+  at: { lat: number; lng: number } | null;                       // where the search was made around
+  anchor: { name: string; lat: number; lng: number } | null;     // what walking times are measured to
+  walks: Record<string, { min: number; m: number; line?: [number, number][] }>;
+  asked: string[]; failed: string[]; readTime: string; notes: string[];
+};
+export function fixtureData(c: Criteria): Dataset {
+  const a = c.anchor ? ANCHORS[c.anchor] : null;
+  const walks: Dataset["walks"] = {};
+  if (c.anchor) for (const s of STAYS) walks[s.id] = ROUTES[`${c.anchor}:${s.id}`];
+  return { live: false, key: "example", stays: STAYS, at: null, anchor: a ? { name: a.name, lat: a.lat, lng: a.lng } : null, walks, asked: SELLERS, failed: [], readTime: READ_TIME, notes: [] };
+}
+export function hasAnchor(c: Criteria) { return !!c.anchor || !!c.near.trim(); }
 export const EMPTY: Criteria = {
   place: "", checkIn: null, checkOut: null, datesOpen: false, adults: 0, children: 0, rooms: 0,
-  who: null, want: [], budget: null, anchor: null, walk: null,
+  who: null, want: [], budget: null, anchor: null, near: "", walk: null,
 };
 export const WANT_LABEL: Record<Want, string> = {
   queen: "Queen bed", bath: "Private bathroom", r8: "Rated 8+", r9: "Rated 9+", free: "Free cancellation",
@@ -30,7 +47,7 @@ export const WHO_LABEL: Record<Who, string> = {
 };
 
 export type Check = { key: string; label: string; ok: boolean; unknown?: boolean };
-export type Fail = { key: string; factor: string; actual: string; asked: string; accept: string; subject: "stay" | "room"; bend: Bend };
+export type Fail = { key: string; factor: string; actual: string; asked: string; accept: string; subject: "stay" | "room"; bend: Bend; unknown?: boolean };
 export type Bend = { label: string; patch: Partial<Criteria> };
 export type Row = {
   stay: Stay; offer: Offer; room: Room;
@@ -41,6 +58,7 @@ export type Row = {
   saving?: number; head?: string; body?: string;   // trade-offs
   reasons?: string[]; bend?: Bend;                  // set aside
   others: number;                                   // other sellers with a price
+  unread?: boolean;                                 // live: the rooms of this stay have not been read yet
 };
 export type Result = {
   state: "need" | "invalid" | "none" | "ok";
@@ -50,6 +68,7 @@ export type Result = {
   pick: Row | null; others: Row[]; tradeoffs: Row[]; aside: Row[];
   asked: string[]; failed: string[];
   readTime: string;
+  live: boolean; notes: string[]; read: number;     // read: how many stays the search returned
 };
 
 const DAY = 86400000;
@@ -87,58 +106,71 @@ export function partyLabel(c: Criteria) {
   const p = c.adults + c.children;
   return c.children ? `${p} guests` : `${c.adults} adult${c.adults === 1 ? "" : "s"}`;
 }
+// Room headings are facts. The seller's own room name is only ever a source line.
 export function roomFacts(r: Room) {
-  return [r.bed, r.bath === "private" ? "private bathroom" : r.bath === "shared" ? "shared bathroom" : "bathroom not stated", `sleeps ${r.sleeps}`, r.m2 ? `${r.m2} m²` : null].filter(Boolean).join(" · ");
+  if (r.id === "_") return "Room not named in this price";
+  return [r.bed || "Bed not stated", r.bath === "private" ? "private bathroom" : r.bath === "shared" ? "shared bathroom" : "bathroom not stated", r.sleeps != null ? `sleeps ${r.sleeps}` : "occupancy not stated", r.m2 ? `${r.m2} m²` : null].filter(Boolean).join(" · ");
 }
 export function sellerName(o: Offer) { return o.via ? `${o.seller}, sold by ${o.via}` : o.seller; }
-export function taxLabel(o: Offer) { return o.taxIn ? "taxes in" : "tax not stated"; }
+export function taxLabel(o: Offer) { return o.taxIn === true ? "taxes in" : o.taxIn === false ? "taxes not included" : "tax not stated"; }
+export function cancelLabel(o: Offer) { return o.free === true ? "Free cancellation" : o.free === false ? "Non-refundable" : "Cancellation not stated"; }
+// Ratings are compared out of ten. A rating out of five is shown as the seller gives it.
+export function ten(s: Stay) { return s.rating == null ? null : s.scale === 5 ? s.rating * 2 : s.rating; }
+export function ratingText(s: Stay) { return s.rating == null ? "No rating" : s.scale === 5 ? `${s.rating.toFixed(1)} of 5` : s.rating.toFixed(1); }
 
 export function priceOf(o: Offer, c: Criteria) {
+  if (o.total != null) return Math.round(o.total * Math.max(1, c.rooms));   // live: the seller's total for one room, times the rooms asked
   const perRoom = c.datesOpen ? (o.base3 ?? 0) / 3 : ((o.base3 ?? 0) / 3) * weight(c);
   return Math.round(perRoom * Math.max(1, c.rooms));
 }
 export function perRoomNeed(c: Criteria) { return Math.ceil((c.adults + c.children) / Math.max(1, c.rooms)); }
 export function roomsNeeded(c: Criteria, sleeps: number) { return Math.ceil((c.adults + c.children) / sleeps); }
+// Party fit is a hard check. A price whose room is not named was priced by the seller for the party that was searched.
+export function fitsParty(room: Room, o: Offer, need: number) { return (room.sleeps == null || room.sleeps >= need) && (o.pricedFor == null || o.pricedFor >= need); }
+export function holds(room: Room, o: Offer, need: number) { const n = Math.min(room.sleeps ?? Infinity, o.pricedFor ?? Infinity); return Number.isFinite(n) ? Math.max(1, n) : need; }
 export function partyReason(c: Criteria, sleeps: number) {
   const need = roomsNeeded(c, sleeps);
   return `Sleeps ${sleeps}. You are ${partyLabel(c)} in ${c.rooms} room${c.rooms === 1 ? "" : "s"}. ${need} rooms needed.`;
 }
 
 // Every criterion a traveller asked for, judged against one room at one seller.
-export function judge(stay: Stay, room: Room, offer: Offer, c: Criteria): { checks: Check[]; fails: Fail[] } {
+export function judge(stay: Stay, room: Room, offer: Offer, c: Criteria, d: Dataset = fixtureData(c)): { checks: Check[]; fails: Fail[] } {
   const checks: Check[] = []; const fails: Fail[] = [];
   const drop = (w: Want): Bend => ({ label: `Remove ${WANT_LABEL[w]}`, patch: { want: c.want.filter((x) => x !== w) } });
   if (c.want.includes("queen")) {
     const ok = room.queen === true;
     checks.push({ key: "queen", label: ok ? room.bed : room.queen === null ? "Bed size not stated" : room.bed, ok, unknown: room.queen === null });
-    if (!ok) fails.push({ key: "queen", factor: "bed", subject: "room", asked: "a queen bed",
-      actual: room.queen === null ? "does not state the bed size" : `has ${room.bed.toLowerCase()}`,
-      accept: room.queen === null ? "a bed size the seller does not state" : room.bed.toLowerCase(), bend: drop("queen") });
+    if (!ok) fails.push({ key: "queen", factor: "bed", subject: "room", asked: "a queen bed", unknown: room.queen === null,
+      actual: room.id === "_" ? "is not named by the seller, so its bed size is not known" : room.queen === null ? "does not state the bed size" : `has ${room.bed.toLowerCase()}`,
+      accept: room.id === "_" ? "a room the seller does not name" : room.queen === null ? "a bed size the seller does not state" : room.bed.toLowerCase(), bend: drop("queen") });
   }
   if (c.want.includes("bath")) {
     const ok = room.bath === "private";
     checks.push({ key: "bath", label: ok ? "Private bathroom" : room.bath === null ? "Bathroom not stated" : "Shared bathroom", ok, unknown: room.bath === null });
-    if (!ok) fails.push({ key: "bath", factor: "bathroom", subject: "room", asked: "a private bathroom",
-      actual: room.bath === null ? "does not state the bathroom" : "has a shared bathroom",
-      accept: room.bath === null ? "a bathroom the seller does not state" : "a shared bathroom", bend: drop("bath") });
+    if (!ok) fails.push({ key: "bath", factor: "bathroom", subject: "room", asked: "a private bathroom", unknown: room.bath === null,
+      actual: room.id === "_" ? "is not named by the seller, so its bathroom is not known" : room.bath === null ? "does not state the bathroom" : "has a shared bathroom",
+      accept: room.id === "_" ? "a room the seller does not name" : room.bath === null ? "a bathroom the seller does not state" : "a shared bathroom", bend: drop("bath") });
   }
   for (const [w, floor] of [["r8", 8], ["r9", 9]] as const) {
     if (!c.want.includes(w)) continue;
-    const ok = stay.rating >= floor;
-    checks.push({ key: w, label: `Rated ${stay.rating.toFixed(1)}`, ok });
-    if (!ok) fails.push({ key: w, factor: "rating", subject: "stay", asked: `${floor}+`, actual: `is ${stay.rating.toFixed(1)}`,
-      accept: `${/^8/.test(stay.rating.toFixed(1)) ? "an" : "a"} ${stay.rating.toFixed(1)} rating`, bend: drop(w) });
+    const t = ten(stay); const rt = ratingText(stay); const ok = t != null && t >= floor;
+    checks.push({ key: w, label: t == null ? "No rating" : `Rated ${rt}`, ok, unknown: t == null });
+    if (!ok) fails.push({ key: w, factor: "rating", subject: "stay", unknown: t == null, asked: `a rating of ${floor}+`, actual: t == null ? "has no rating yet" : `is rated ${rt}`,
+      accept: t == null ? "a stay with no rating yet" : `${/^8/.test(rt) ? "an" : "a"} ${rt} rating`, bend: drop(w) });
   }
   if (c.want.includes("free")) {
-    const ok = !!offer.free;
-    checks.push({ key: "free", label: ok ? "Free cancellation" : "Non-refundable", ok });
-    if (!ok) fails.push({ key: "free", factor: "cancellation", subject: "room", asked: "free cancellation", actual: "is non-refundable", accept: "a non-refundable room", bend: drop("free") });
+    const ok = offer.free === true; const unknown = offer.free == null;
+    checks.push({ key: "free", label: cancelLabel(offer), ok, unknown });
+    if (!ok) fails.push({ key: "free", factor: "cancellation", subject: "room", asked: "free cancellation", unknown,
+      actual: unknown ? "does not state the cancellation terms" : "is non-refundable", accept: unknown ? "cancellation terms the seller does not state" : "a non-refundable room", bend: drop("free") });
   }
-  if (c.anchor && c.walk) {
-    const r = ROUTES[`${c.anchor}:${stay.id}`]; const a = ANCHORS[c.anchor].name;
-    const ok = r.min <= c.walk;
-    checks.push({ key: "walk", label: `${r.min} min walk`, ok });
-    if (!ok) fails.push({ key: "walk", factor: "walk", subject: "stay", asked: `within ${c.walk} minutes of ${a}`, actual: `is ${r.min} minutes away`,
+  if (hasAnchor(c) && c.walk) {
+    const r = d.walks[stay.id]; const a = d.anchor?.name ?? c.near.trim();
+    const ok = !!r && r.min <= c.walk;
+    checks.push({ key: "walk", label: r ? `${r.min} min walk` : "Walk not measured", ok, unknown: !r });
+    if (!r) fails.push({ key: "walk", factor: "walk", subject: "stay", unknown: true, asked: `within ${c.walk} minutes of ${a}`, actual: "has no measured walking time",
+      accept: "a walk that could not be measured", bend: { label: "Remove the walking limit", patch: { walk: null } } });
+    else if (!ok) fails.push({ key: "walk", factor: "walk", subject: "stay", asked: `within ${c.walk} minutes of ${a}`, actual: `is ${r.min} minutes away`,
       accept: `a ${r.min} minute walk`, bend: { label: `Allow a ${r.min} minute walk`, patch: { walk: Math.ceil(r.min / 5) * 5 } } });
   }
   return { checks, fails };
@@ -153,34 +185,43 @@ export function missingOf(c: Criteria) {
   return m;
 }
 
-export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean } = {}): Result {
-  const failed = opt.failed ?? [];
-  const base: Result = { state: "need", missing: [], bends: [], pick: null, others: [], tradeoffs: [], aside: [], asked: ["Booking.com", "Expedia", "Hotels.com", "Agoda", "Trivago", "Airbnb"], failed, readTime: READ_TIME };
+// The checks a search must pass before any price is read.
+export function precheck(c: Criteria, live: boolean): { state: "need" | "invalid" | "go"; missing: string[]; reason?: string } {
   const missing = missingOf(c);
-  if (missing.length) return { ...base, missing };
-  if (!c.datesOpen && nightsOf(c) < 1) return { ...base, state: "invalid", reason: "Check-out is not after check-in." };
-  if (!/^amsterdam\b/i.test(c.place.trim()))
-    return { ...base, state: "invalid", reason: `This prototype holds Amsterdam only. The live search reads any place.`, bends: [{ label: "Use Amsterdam", patch: { place: "Amsterdam" } }] };
+  if (missing.length) return { state: "need", missing };
+  if (!c.datesOpen && nightsOf(c) < 1) return { state: "invalid", missing, reason: "Check-out is not after check-in." };
+  if (live && c.datesOpen) return { state: "invalid", missing, reason: "A live price needs dates. Add your dates to search this place." };
+  if (live && nightsOf(c) > 30) return { state: "invalid", missing, reason: "A stay can be searched for up to 30 nights." };
+  return { state: "go", missing };
+}
+export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean } = {}, d: Dataset = fixtureData(c)): Result {
+  const failed = d.live ? d.failed : opt.failed ?? [];
+  const base: Result = { state: "need", missing: [], bends: [], pick: null, others: [], tradeoffs: [], aside: [], asked: d.asked, failed, readTime: d.readTime, live: d.live, notes: d.notes, read: d.stays.length };
+  const pre = precheck(c, d.live);
+  if (pre.state === "need") return { ...base, missing: pre.missing };
+  if (pre.state === "invalid") return { ...base, state: "invalid", reason: pre.reason };
+  if (d.live && !d.stays.length) return { ...base, state: "none", reason: `No seller returned a stay in ${c.place.trim()} for these dates.` };
 
   const need = perRoomNeed(c);
   const fits: Row[] = []; const maybe: Row[] = []; const aside: Row[] = [];
-  for (const stay of STAYS) {
-    const live = stay.offers.filter((o) => o.status === "ok" && !failed.includes(o.seller));
-    const walk = c.anchor ? { ...ROUTES[`${c.anchor}:${stay.id}`], anchor: ANCHORS[c.anchor].name } : null;
+  for (const stay of d.stays) {
+    const live = stay.offers.filter((o) => o.status === "ok" && (d.live || !failed.includes(o.seller)));
+    const w = d.walks[stay.id]; const walk = w && d.anchor ? { min: w.min, m: w.m, anchor: d.anchor.name } : null;
     const badge = opt.circle && stay.circle ? { name: stay.circle.name, how: stay.circle.how, same: c.who === stay.circle.who } : null;
     const room = (o: Offer) => stay.rooms.find((r) => r.id === o.room)!;
+    const site = (o: Offer) => o.seller + "|" + (o.via ?? "");
     const mk = (o: Offer, extra: Partial<Row>): Row => {
-      const j = judge(stay, room(o), o, c);
-      return { stay, offer: o, room: room(o), total: priceOf(o, c), perNight: c.datesOpen, rooms: c.rooms, checks: j.checks, fails: j.fails, walk, badge,
-        others: new Set(live.filter((x) => x.room === o.room && x !== o).map((x) => x.seller)).size, ...extra };
+      const j = judge(stay, room(o), o, c, d);
+      return { stay, offer: o, room: room(o), total: priceOf(o, c), perNight: c.datesOpen, rooms: c.rooms, checks: j.checks, fails: j.fails, walk, badge, unread: d.live && !stay.quoted,
+        others: d.live ? new Set(live.filter((x) => site(x) !== site(o)).map(site)).size : new Set(live.filter((x) => x.room === o.room && x !== o).map((x) => x.seller)).size, ...extra };
     };
     if (!live.length) { continue; }
-    const sized = live.filter((o) => room(o).sleeps >= need);
+    const sized = live.filter((o) => fitsParty(room(o), o, need));
     if (!sized.length) {
       // Party fit is a hard check: a room that sleeps too few is never offered.
-      const big = [...live].sort((a, b) => room(b).sleeps - room(a).sleeps || (a.base3 ?? 0) - (b.base3 ?? 0))[0];
-      const n = roomsNeeded(c, room(big).sleeps);
-      aside.push(mk(big, { reasons: [partyReason(c, room(big).sleeps)], bend: { label: `Search ${n} rooms`, patch: { rooms: n } } }));
+      const big = [...live].sort((a, b) => holds(room(b), b, need) - holds(room(a), a, need) || priceOf(a, c) - priceOf(b, c))[0];
+      const sleeps = holds(room(big), big, need); const n = roomsNeeded(c, sleeps);
+      aside.push(mk(big, { reasons: [partyReason(c, sleeps)], bend: { label: `Search ${n} rooms`, patch: { rooms: n } } }));
       continue;
     }
     const best = sized.map((o) => mk(o, {})).sort((a, b) => a.fails.length - b.fails.length || a.total - b.total)[0];
@@ -203,13 +244,19 @@ export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean
     } else aside.push({ ...r, reasons: [sentence(f)], bend: f.bend });
   }
   tradeoffs.sort((a, b) => a.total - b.total);
+  // A long live answer keeps the four lowest trade-offs in view. The rest stay listed, with their reason, under Set aside.
+  if (d.live) for (const r of tradeoffs.splice(4)) aside.push({ ...r, head: undefined, body: undefined, reasons: [sentence(r.fails[0])], bend: r.fails[0].bend });
+  aside.sort((a, b) => a.total - b.total);
   if (!pick) {
     const bends: Bend[] = []; const seen = new Set<string>();
-    for (const r of [...aside].sort((a, b) => a.total - b.total)) {
+    for (const r of aside) {
       const b = r.bend; if (b && !seen.has(b.label) && bends.length < 3) { seen.add(b.label); bends.push(b); }
     }
     const near = aside.filter((r) => !r.fails.length && c.budget && r.total > c.budget).sort((a, b) => a.total - b.total)[0];
-    const reason = near ? `The lowest total that fits everything is ${money(near.total)}, ${money(near.total - c.budget!)} over your budget.` : "No stay fits everything you asked. Each one is listed below with its reason.";
+    const unread = d.live && (c.want.includes("queen") || c.want.includes("bath")) && aside.some((r) => r.fails.some((f) => f.unknown && f.subject === "room"));
+    const reason = near ? `The lowest total that fits everything is ${money(near.total)}, ${money(near.total - c.budget!)} over your budget.`
+      : unread ? "No room that was read has everything you asked. A price whose room the seller did not name cannot be checked for a bed or a bathroom. Each stay is listed below with its reason."
+      : "No stay fits everything you asked. Each one is listed below with its reason.";
     return { ...base, state: "none", reason, bends, aside };
   }
   return { ...base, state: "ok", pick, others: fits.slice(1), tradeoffs, aside };
@@ -249,7 +296,7 @@ export type SellerLine = {
   verdict: "fits" | "cannot" | "fails" | "small" | "noreply" | "notsold";
   note: string; best: boolean;
 };
-export function sellerLines(stay: Stay, c: Criteria, failed: string[] = []): SellerLine[] {
+export function sellerLines(stay: Stay, c: Criteria, failed: string[] = [], d: Dataset = fixtureData(c)): SellerLine[] {
   const need = perRoomNeed(c);
   const out: SellerLine[] = [];
   const sites = Array.from(new Set(stay.offers.map((o) => o.seller + "|" + (o.via ?? ""))));
@@ -260,17 +307,18 @@ export function sellerLines(stay: Stay, c: Criteria, failed: string[] = []): Sel
     if (first.status === "noreply" || failed.includes(first.seller)) { out.push({ offer: first, room: null, total: null, verdict: "noreply", note: "Did not reply", best: false }); continue; }
     const judged = mine.map((o) => {
       const room = stay.rooms.find((r) => r.id === o.room)!;
-      const j = judge(stay, room, o, c);
+      const j = judge(stay, room, o, c, d);
       const roomFails = j.fails.filter((f) => f.subject === "room");
-      const small = room.sleeps < need;
-      const unknown = j.checks.some((k) => !k.ok && k.unknown);
+      const small = !fitsParty(room, o, need);
+      const unknown = roomFails.length > 0 && roomFails.every((f) => f.unknown);
       return { o, room, small, roomFails, unknown, total: priceOf(o, c) };
     }).sort((a, b) => Number(a.small) - Number(b.small) || a.roomFails.length - b.roomFails.length || a.total - b.total)[0];
     const verdict = judged.small ? "small" : !judged.roomFails.length ? "fits" : judged.unknown ? "cannot" : "fails";
-    const note = verdict === "small" ? `Sleeps ${judged.room.sleeps}, too small for ${partyLabel(c)}`
-      : verdict === "fits" ? "Fits what you asked"
-      : verdict === "cannot" ? `Cannot judge: ${judged.roomFails.map((f) => (f.key === "queen" ? "bed size" : "bathroom") + " not stated").join(", ")}`
-      : `Does not fit: ${judged.roomFails.map((f) => f.actual.replace(/^has |^is /, "")).join(", ")}`;
+    const lack = (k: string) => (k === "queen" ? "bed size" : k === "bath" ? "bathroom" : "cancellation") + " not stated";
+    const note = verdict === "small" ? (judged.room.sleeps != null && judged.room.sleeps < need ? `Sleeps ${judged.room.sleeps}, too small for ${partyLabel(c)}` : `Priced for ${judged.o.pricedFor} guest${judged.o.pricedFor === 1 ? "" : "s"}, not for ${partyLabel(c)}`)
+      : verdict === "fits" ? (judged.room.id === "_" ? "Priced for your party. The room is not named." : "Fits what you asked")
+      : verdict === "cannot" ? `Cannot judge: ${judged.roomFails.filter((f) => f.unknown).map((f) => lack(f.key)).join(", ")}`
+      : `Does not fit: ${judged.roomFails.filter((f) => !f.unknown).map((f) => f.actual.replace(/^has |^is /, "")).join(", ")}`;
     out.push({ offer: judged.o, room: judged.room, total: judged.total, verdict, note, best: false });
   }
   const fitting = out.filter((l) => l.verdict === "fits").sort((a, b) => a.total! - b.total!);

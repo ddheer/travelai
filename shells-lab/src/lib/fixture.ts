@@ -18,11 +18,12 @@ export const ANCHORS: Record<AnchorId, { name: string; lat: number; lng: number;
 };
 
 export type Room = {
-  id: string;
+  id: string;                  // "_" marks a price whose room the seller did not name
+  name?: string;               // the seller's own room name, kept only as a source line
   bed: string;                 // what the seller states, in plain words
   queen: boolean | null;       // queen bed or larger: true, false, or null when the seller does not state the size
   bath: "private" | "shared" | null; // null: not stated
-  sleeps: number;
+  sleeps: number | null;       // null: not stated
   m2: number | null;
 };
 export type Offer = {
@@ -30,16 +31,27 @@ export type Offer = {
   via?: string;                // the underlying seller when the site is a comparison site
   sellerRoom?: string;         // the seller's own room name, kept only as a source line
   room?: string;               // Room id
-  base3?: number;              // total for three weekday nights, one room
-  taxIn?: boolean | null;      // null: tax not stated
+  base3?: number;              // fixture: total for three weekday nights, one room
+  total?: number;              // live: the whole-stay total the seller gave for one room, in US dollars
+  taxIn?: boolean | null;      // true: taxes in, false: taxes not included, null: not stated
   checked?: boolean;           // room details read on the seller's room page
-  free?: boolean;              // free cancellation
+  free?: boolean | null;       // free cancellation; null: not stated
+  pricedFor?: number | null;   // live: the number of guests the seller priced this rate for
+  url?: string;                // live: the seller's page for this price
+  notes?: string[];
   status: "ok" | "noreply" | "notsold";
 };
 export type Stay = {
-  id: string; name: string; area: string; lat: number; lng: number; rating: number;
-  photo: string; rooms: Room[]; offers: Offer[];
+  id: string; name: string; area: string; lat: number; lng: number;
+  rating: number | null; scale?: 5 | 10; reviews?: number | null;
+  photo?: string;              // a licensed photograph held in the library
+  image?: string;              // live: the seller's own photo address, linked and never copied
+  rooms: Room[]; offers: Offer[];
   circle?: { name: string; how: string; who: string };
+  live?: boolean;
+  quoted?: "rooms" | "full" | "failed";      // live: whether the rooms were read at the seller
+  quoteNote?: string;
+  ref?: { bid: number | null; bbt: number | null };
 };
 
 export const SELLERS = ["Booking.com", "Expedia", "Hotels.com", "Agoda", "Trivago", "Airbnb"];

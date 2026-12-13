@@ -1,0 +1,253 @@
+// The Booking Routing Agent: a design prototype.
+// It runs after the pick. Ranking is fit, then whole-stay total, and never reads this file.
+// The agent decides only how the traveller reaches the seller that was already chosen, attaches tracking where a programme is live,
+// and writes the click to the log. It never types a password, a one-time code, a CAPTCHA answer or a card number.
+// The live link hand-off is the existing /go endpoint and lib/links.js. This file does not replace them. It records, seller by seller,
+// what was read on the seller's and network's public pages on 12 December 2026, and marks everything else "not known".
+
+export type Path = "api" | "hosted" | "affiliate" | "newtab" | "plain";
+export const PATH_LABEL: Record<Path, string> = {
+  api: "Booked inside Roam through the seller's booking API",
+  hosted: "Seller's site inside Roam, in a hosted browser the traveller controls",
+  affiliate: "New tab, labelled, with Roam's tracked link",
+  newtab: "New tab, labelled, no tracking",
+  plain: "Plain link",
+};
+export type Confidence = "high" | "medium" | "low" | "none";
+export type Rule = {
+  seller: string;
+  kind: "seller" | "comparison" | "hotel group" | "card portal" | "supplier";
+  hosts: string[];
+  // The contract fields. "not known" is written out; nothing is guessed.
+  api: string;                 // booking API route and who may use it
+  partner: string;             // affiliate or partner programme, and Roam's status in it
+  hostedBrowser: string;       // whether the seller's terms allow its site to be operated inside another product
+  terms: string;               // the clause that decides the above
+  deepLink: string;
+  subId: string;
+  window: string;              // cookie or session window
+  postback: string;            // how a booking is reported back
+  commission: string;
+  clawback: string;
+  signIn: string; otp: string; captcha: string; payment: string;
+  confidence: Confidence;      // how sure Roam can be that a booking is credited to its click
+  path: Path;                  // the path the agent uses today
+  why: string;
+  booking: string;             // where the booking and payment happen
+  revshare: string;            // known revenue share, or "not known"
+  sources: string[];
+};
+
+const STOP = { signIn: "Traveller", otp: "Traveller", captcha: "Traveller", payment: "Traveller, on the seller's page" };
+
+export const RULES: Rule[] = [
+  {
+    seller: "Expedia", kind: "seller", hosts: ["expedia.com"],
+    api: "Rapid API. Applications are reviewed case by case; criteria not publicly stated. Not applied.",
+    partner: "Expedia Group Travel Creator Program. Active for Roam.",
+    hostedBrowser: "Not permitted without a contract.",
+    terms: "Site terms ban robots, spiders and scrapers. A framing clause was not confirmed.",
+    deepLink: "Yes, to a specific stay page.", subId: "Carried in Roam's link (adref). The programme's own sub-ID report is not known.",
+    window: "7 days, last click, same device.", postback: "Dashboard. An API or server postback is not publicly stated.",
+    commission: "Hotels 4%, vacation rentals 2%, on completed stays.", clawback: "Pending until the trip is completed. Rejected if cancelled.",
+    ...STOP, confidence: "medium", path: "affiliate",
+    why: "The programme is live and a link format is on file. The click is logged with a sub-ID. A booking shows in the dashboard after the stay.",
+    booking: "On Expedia. Expedia or the property takes the payment.", revshare: "Hotels 4%, vacation rentals 2%",
+    sources: ["partner.expediagroup.com/en-us/join-us/rapid-api", "help.creator.expediagroup.com/hc/en-us/articles/13164005434519", "expedia.com/terms"],
+  },
+  {
+    seller: "Hotels.com", kind: "seller", hosts: ["hotels.com"],
+    api: "Rapid API, as Expedia. Not applied.", partner: "Expedia Group Travel Creator Program. Active, but no Hotels.com link format is on file.",
+    hostedBrowser: "Not permitted without a contract.", terms: "Expedia Group site terms: robots and scrapers banned.",
+    deepLink: "Not known for this brand.", subId: "Not known.", window: "7 days, last click, same device.", postback: "Dashboard.",
+    commission: "Up to 4%, on completed stays.", clawback: "Rejected if cancelled.",
+    ...STOP, confidence: "none", path: "newtab",
+    why: "No link format has been supplied for this brand, so the link carries no tracking. Roam does not invent one.",
+    booking: "On Hotels.com.", revshare: "None today. Up to 4% once a link format is on file.",
+    sources: ["help.creator.expediagroup.com/hc/en-us/articles/13164005434519"],
+  },
+  {
+    seller: "Vrbo", kind: "seller", hosts: ["vrbo.com"],
+    api: "Rapid API with an extra Vrbo launch checklist. Not applied.", partner: "Expedia Group Travel Creator Program. Active, but no Vrbo link format is on file.",
+    hostedBrowser: "Not permitted without a contract.", terms: "Expedia Group site terms: robots and scrapers banned.",
+    deepLink: "Not known for this brand.", subId: "Not known.", window: "7 days, last click, same device.", postback: "Dashboard.",
+    commission: "Vacation rentals 2%, on completed stays.", clawback: "Rejected if cancelled.",
+    ...STOP, signIn: "Traveller. Vrbo asks for an account at booking.", confidence: "none", path: "newtab",
+    why: "No link format has been supplied for this brand, so the link carries no tracking.",
+    booking: "On Vrbo.", revshare: "None today. 2% once a link format is on file.",
+    sources: ["developers.expediagroup.com/rapid/setup/launch-requirements/vrbo-launch-requirements", "help.vrbo.com/articles/What-is-a-traveler-account"],
+  },
+  {
+    seller: "Booking.com", kind: "seller", hosts: ["booking.com"],
+    api: "Demand API. Managed Affiliate Partners only, by contract through an account manager. No self-serve route. Not applied.",
+    partner: "CJ. Roam's application is pending.",
+    hostedBrowser: "Not permitted without written permission.",
+    terms: "Terms A15.2 ban scraping, and automated or AI assistants that book, without written permission.",
+    deepLink: "Yes once approved (aid and label on the link).", subId: "label, returned by the Demand API order details. Not available to Roam yet.",
+    window: "Two readings: 2 days (network profile) and in-session only (2023 article). Not confirmed.", postback: "Through the network once approved. Delay not publicly stated.",
+    commission: "4%, approved on completed stays.", clawback: "Cancelled stays and no-shows are unpaid.",
+    ...STOP, confidence: "none", path: "newtab",
+    why: "The programme is pending, so the link carries no tracking. The terms do not allow the site to be operated inside Roam.",
+    booking: "On Booking.com, which takes the payment or passes it to the property.", revshare: "None today. 4% once approved.",
+    sources: ["developers.booking.com/demand/docs/getting-started/prerequisites", "booking.com/content/terms.html", "ui.awin.com/merchant-profile/6776"],
+  },
+  {
+    seller: "Agoda", kind: "seller", hosts: ["agoda.com"],
+    api: "Demand API. Needs a signed contract, vendor registration, a feasibility study and Agoda certification. Eligibility for a small company is not publicly stated. Not applied.",
+    partner: "Agoda Partners. Not joined. Clause 4.5.2 bars offering the service through a price-comparison site without Agoda's written consent, so consent is needed first.",
+    hostedBrowser: "Not permitted without written permission.",
+    terms: "Terms of use 1.3.4, 1.3.5 and 1.3.10 bar scraping, robots, browser-operating AI assistants (including to book), framing, mirroring and deep-linking without written permission.",
+    deepLink: "Yes for partners (cid in the link).", subId: "Not known.", window: "Not publicly stated by Agoda.", postback: "Partner Center shows bookings within 24 hours.",
+    commission: "4% for 1 to 50 departed stays a month, 4.5% for 51 to 300, 5% for 301 or more. The FAQ says up to 7%; which is current is not confirmed.",
+    clawback: "Paid only on stays that took place. Later adjustments are netted the next month. US$200 minimum payout.",
+    ...STOP, confidence: "none", path: "newtab",
+    why: "Agoda's terms block its site inside Roam, and Roam is not a partner. It opens in a new tab, labelled, with no tracking.",
+    booking: "On Agoda.", revshare: "None today. 4% to 5% as a partner, after Agoda's written consent.",
+    sources: ["agoda.com/info/termsofuse.html", "partners.agoda.com/Content/pdf/Agoda_OnlineAffiliateAgreement.pdf", "developer.agoda.com/demand/docs/getting-started"],
+  },
+  {
+    seller: "Trivago", kind: "comparison", hosts: ["trivago.com"],
+    api: "No public booking API. The booking is completed at the advertiser.", partner: "Awin (Trivago USA). Not joined. Paid per click-out.",
+    hostedBrowser: "Not permitted.", terms: "Network terms bar bots, iframes and hidden frames.",
+    deepLink: "Roam uses the link Trivago's own search returns.", subId: "None.", window: "30 days (network profile).", postback: "Awin, not joined.",
+    commission: "Rate not publicly stated.", clawback: "Not known.",
+    ...STOP, confidence: "none", path: "newtab",
+    why: "Trivago passes the traveller to the seller it named. Roam has no programme with Trivago.",
+    booking: "On the seller Trivago names.", revshare: "Not known",
+    sources: ["ui.awin.com/merchant-profile/66034", "trivago.com/en-US/st/terms-of-service"],
+  },
+  {
+    seller: "Tripadvisor", kind: "comparison", hosts: ["tripadvisor.com"],
+    api: "Content API is self-serve for places and reviews only. Hotel pricing is by request. No booking API.", partner: "CJ and Awin (third-party sources). Not joined.",
+    hostedBrowser: "Not permitted.", terms: "US terms ban robots, scrapers, AI systems, framing, mirroring and deep-links.",
+    deepLink: "Roam uses the link Tripadvisor's own search returns.", subId: "None.", window: "14 days (third-party source).", postback: "Network, not joined.",
+    commission: "At least 50% of click-out revenue (third-party source).", clawback: "Not known.",
+    ...STOP, confidence: "none", path: "newtab",
+    why: "Tripadvisor passes the traveller to the seller. Roam has no programme with Tripadvisor.",
+    booking: "On the seller Tripadvisor names.", revshare: "Not known",
+    sources: ["tripadvisor-content-api.readme.io/reference/faq", "tripadvisor.mediaroom.com/us-terms-of-use"],
+  },
+  {
+    seller: "Airbnb", kind: "seller", hosts: ["airbnb.com"],
+    api: "Partner-only, and not accepting new requests (third-party source quoting Airbnb).", partner: "None found.",
+    hostedBrowser: "Not permitted.", terms: "Terms 11.1 ban bots, scrapers, and mirroring or framing.",
+    deepLink: "Listing link.", subId: "None.", window: "None.", postback: "None.", commission: "None.", clawback: "None.",
+    ...STOP, signIn: "Traveller. An Airbnb account is needed to book.", confidence: "none", path: "newtab",
+    why: "No programme exists and the terms block the site inside Roam.",
+    booking: "On Airbnb.", revshare: "None",
+    sources: ["airbnb.com/terms"],
+  },
+  {
+    seller: "Marriott", kind: "hotel group", hosts: ["marriott.com"],
+    api: "No public booking API found.", partner: "Partnerize. Not joined.",
+    hostedBrowser: "Not permitted.", terms: "Site terms ban robots and spiders.",
+    deepLink: "Supported by the programme.", subId: "pubref (third-party source).", window: "7 days.", postback: "Dashboard. Stays appear 2 to 4 weeks after check-out.",
+    commission: "Shown only after joining.", clawback: "Completed stays only. Cancellations unpaid.",
+    ...STOP, confidence: "none", path: "plain",
+    why: "Not in Roam's link registry yet, so the member site is a plain link the traveller opens.",
+    booking: "On Marriott.", revshare: "Not known",
+    sources: ["marriott.com/marriott/affiliateprogramfaq.mi"],
+  },
+  {
+    seller: "Hilton", kind: "hotel group", hosts: ["hilton.com"],
+    api: "No public booking API found.", partner: "Awin. Not joined. Whether the profile read is the United States programme is not confirmed.",
+    hostedBrowser: "Not permitted.", terms: "Site agreement bans robots, scraping and framing.",
+    deepLink: "Not known.", subId: "clickRef on Awin.", window: "30 days.", postback: "Awin transaction notifications.",
+    commission: "Up to 6%.", clawback: "Cancellations and no-shows unpaid.",
+    ...STOP, confidence: "none", path: "plain",
+    why: "Not in Roam's link registry yet, so the member site is a plain link the traveller opens.",
+    booking: "On Hilton.", revshare: "None today. Up to 6% if joined.",
+    sources: ["ui.awin.com/merchant-profile/3624", "hilton.com/en/p/site-usage-agreement/"],
+  },
+  {
+    seller: "Chase Travel", kind: "card portal", hosts: ["chase.com"],
+    api: "None found.", partner: "None found. No partnerships contact is publicly stated.",
+    hostedBrowser: "Not permitted.",
+    terms: "Site terms bar robots, scripts and AI agents, and framing without written consent. The Digital Services Agreement prohibits sharing sign-in details with third parties, including AI tools.",
+    deepLink: "No. A stay cannot be reached without sign-in.", subId: "None.", window: "None.", postback: "None.", commission: "None.", clawback: "None.",
+    ...STOP, signIn: "Traveller, on Chase's own site. Roam never sees it.", confidence: "none", path: "newtab",
+    why: "Chase's terms block its site inside Roam and bar sharing the sign-in. It opens in a new tab. The traveller brings back the total they saw.",
+    booking: "On Chase Travel, with cash or points.", revshare: "None",
+    sources: ["chase.com/digital/resources/terms-of-use", "chase.com/travel"],
+  },
+  {
+    seller: "Capital One Travel", kind: "card portal", hosts: ["capitalone.com"],
+    api: "None found.", partner: "None found.", hostedBrowser: "Not permitted.",
+    terms: "Personal, non-commercial use by eligible cardholders. The user confirms they are not acting for a third party.",
+    deepLink: "No. The hotels page redirects to sign-in.", subId: "None.", window: "None.", postback: "None.", commission: "None.", clawback: "None.",
+    ...STOP, signIn: "Traveller, on Capital One's own site.", confidence: "none", path: "newtab",
+    why: "The portal is for the cardholder alone. It opens in a new tab and the traveller brings back the total.",
+    booking: "On Capital One Travel.", revshare: "None",
+    sources: ["travel.capitalone.com/terms-of-service/"],
+  },
+  {
+    seller: "Amex Travel", kind: "card portal", hosts: ["americanexpress.com"],
+    api: "None found.", partner: "Not confirmed. One aggregator lists an affiliate programme as closed.", hostedBrowser: "Not permitted.",
+    terms: "Travel terms section 3 bars commercial use, robots, scraping and framing.",
+    deepLink: "The hotel search page loads without sign-in. A link to one stay was not tested.", subId: "None.", window: "None.", postback: "None.", commission: "None.", clawback: "None.",
+    ...STOP, signIn: "Traveller, on American Express's own site.", confidence: "none", path: "newtab",
+    why: "The terms block the site inside Roam. It opens in a new tab and the traveller brings back the total.",
+    booking: "On Amex Travel.", revshare: "None",
+    sources: ["americanexpress.com/en-us/company/notice/travel/terms-and-conditions/"],
+  },
+  {
+    seller: "Costco Travel", kind: "card portal", hosts: ["costcotravel.com"],
+    api: "None found.", partner: "No travel programme found.", hostedBrowser: "Not permitted.",
+    terms: "Terms bar data mining, scraping tools, framing and sharing sign-in details. Software that interacts with the site needs written consent.",
+    deepLink: "The hotels page loads without sign-in. Purchase is limited to members.", subId: "None.", window: "None.", postback: "None.", commission: "None.", clawback: "None.",
+    ...STOP, signIn: "Traveller, on Costco's own site.", confidence: "none", path: "newtab",
+    why: "The terms block the site inside Roam. It opens in a new tab and the traveller brings back the total.",
+    booking: "On Costco Travel.", revshare: "None",
+    sources: ["costcotravel.com/Info/Terms-and-Conditions", "costco.com/terms-and-conditions-of-use.html"],
+  },
+  {
+    seller: "LiteAPI (Nuitee)", kind: "supplier", hosts: [],
+    api: "Self-serve booking API. Sandbox key is free with no card. A production key needs a card and a payout method. Nuitee takes the payment through its payment component, or Roam does on net rates.",
+    partner: "Not joined. This is the pilot candidate: the one route read that permits booking inside another product without a negotiated contract.",
+    hostedBrowser: "Not needed.", terms: "Not publicly stated beyond the developer documents.",
+    deepLink: "Not needed.", subId: "Roam's own booking reference.", window: "None: the booking is made inside Roam.", postback: "Booking confirmation in the API answer.",
+    commission: "Roam's own margin on the rate. Confirmed at checkout, paid weekly.", clawback: "The effect of a cancellation is not publicly stated.",
+    signIn: "None at the seller.", otp: "Card issuer's check, by the traveller.", captcha: "None.", payment: "Traveller, in Nuitee's payment component. Roam never holds the card.",
+    confidence: "high", path: "api",
+    why: "Not live. Proposed pilot only, in the sandbox, after the terms are read in full and the owner approves.",
+    booking: "Inside Roam. Nuitee is the merchant of record.", revshare: "Roam's own margin",
+    sources: ["docs.nuitee.com/docs/revenue-management-and-commission", "docs.nuitee.com/docs/getting-a-sandbox-key"],
+  },
+];
+
+const ALIAS: Record<string, string> = { "Expedia member": "Expedia", "Booking.com Genius": "Booking.com", "Marriott Bonvoy": "Marriott", "Hilton Honors": "Hilton" };
+export function ruleFor(name: string): Rule | null {
+  const n = ALIAS[name] ?? name;
+  return RULES.find((r) => r.seller.toLowerCase() === n.toLowerCase()) ?? null;
+}
+// What the traveller is told at the hand-off, in plain words.
+export function handOff(name: string): { path: Path; line: string } {
+  const r = ruleFor(name);
+  if (!r) return { path: "newtab", line: `${name} opens in a new tab.` };
+  if (r.kind === "card portal") return { path: r.path, line: `${r.seller} opens in a new tab. Its terms do not allow it to run inside Roam. You sign in on its own site.` };
+  if (/blocks? its site|block the site|do not allow/i.test(r.why)) return { path: r.path, line: `${r.seller} opens in a new tab. Its terms do not allow it to run inside Roam.` };
+  return { path: r.path, line: `${r.seller} opens in a new tab.` };
+}
+
+// Where a member or card price is checked. Plain addresses of each site's own front page: no tracking, no deep link.
+export const PORTALS: Record<string, { url: string; points: boolean; short: string }> = {
+  "Chase Travel": { url: "https://www.chase.com/travel", points: true, short: "Chase" },
+  "Capital One Travel": { url: "https://travel.capitalone.com/", points: true, short: "Capital One" },
+  "Amex Travel": { url: "https://www.americanexpress.com/en-us/travel/", points: true, short: "Amex" },
+  "Costco Travel": { url: "https://www.costcotravel.com/", points: false, short: "Costco" },
+  "Expedia member": { url: "https://www.expedia.com/", points: true, short: "Expedia member" },
+  "Booking.com Genius": { url: "https://www.booking.com/", points: false, short: "Genius" },
+  "Marriott Bonvoy": { url: "https://www.marriott.com/", points: true, short: "Marriott" },
+  "Hilton Honors": { url: "https://www.hilton.com/", points: true, short: "Hilton" },
+  "AAA or CAA": { url: "", points: false, short: "AAA or CAA" },
+};
+
+// The attribution contract: every event the agent writes, and what may never be in it.
+export const EVENTS: { event: string; when: string; fields: string; state: string }[] = [
+  { event: "roam_click", when: "The traveller opens a seller from Roam.", fields: "time, seller, network, programme status, affiliate yes or no, sub-ID, stay, room, trip", state: "Live today in /go" },
+  { event: "roam_return", when: "The traveller comes back and answers Did you book.", fields: "time, sub-ID, answer (booked, not yet, booked elsewhere)", state: "Designed, shown on the booking page" },
+  { event: "roam_confirmation", when: "The traveller adds a confirmation.", fields: "time, sub-ID, seller, total, currency, check-in, check-out. The confirmation number stays with the traveller's trip, not in this log.", state: "Designed" },
+  { event: "network_postback", when: "The network reports a booking against the sub-ID.", fields: "time, network, sub-ID, booking value, commission, status (pending, approved, rejected)", state: "Designed. Needs a network that sends postbacks or a report Roam reads daily." },
+  { event: "reconciliation", when: "Daily, and again after each check-out date plus the network's delay.", fields: "sub-ID, expected commission, reported commission, state (matched, missing, reversed), confidence", state: "Designed" },
+];
+export const NEVER = ["Password", "One-time code", "CAPTCHA answer", "Card number", "Points balance", "Visitor address or browser details"];

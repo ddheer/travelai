@@ -3,8 +3,7 @@
 import { useEffect, useRef } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { Map as GlMap, Marker as GlMarker, StyleSpecification } from "maplibre-gl";
-import { Row, money } from "@/lib/engine";
-import { ANCHORS, AnchorId, ROUTES } from "@/lib/fixture";
+import { Dataset, Row, money } from "@/lib/engine";
 import { roam, useRoam, Variant } from "@/lib/store";
 
 type Palette = Record<"land" | "land2" | "park" | "water" | "bld" | "bldo" | "road" | "minor" | "casing" | "rail" | "label" | "halo" | "wlabel" | "route", string>;
@@ -40,12 +39,12 @@ function tint(style: any, P: Palette, v: Variant): StyleSpecification {
   return style as StyleSpecification;
 }
 
-export function StayMap({ rows, anchor, className }: { rows: { row: Row; kind: "pick" | "other" | "trade" }[]; anchor: AnchorId | null; className?: string }) {
+export function StayMap({ rows, anchor, walks, className }: { rows: { row: Row; kind: "pick" | "other" | "trade" }[]; anchor: Dataset["anchor"]; walks: Dataset["walks"]; className?: string }) {
   const { sel, hover, variant, ready } = useRoam();
   const box = useRef<HTMLDivElement>(null);
   const api = useRef<{ map: GlMap; Marker: typeof GlMarker; marks: GlMarker[]; pins: Record<string, HTMLButtonElement>; loaded: boolean } | null>(null);
-  const latest = useRef({ rows, anchor, sel, hover }); latest.current = { rows, anchor, sel, hover };
-  const key = rows.map((r) => `${r.row.stay.id}:${r.kind}:${r.row.total}`).join("|") + "@" + anchor;
+  const latest = useRef({ rows, anchor, walks, sel, hover }); latest.current = { rows, anchor, walks, sel, hover };
+  const key = rows.map((r) => `${r.row.stay.id}:${r.kind}:${r.row.total}`).join("|") + "@" + (anchor?.name ?? "") + "#" + Object.keys(walks).length;
 
   function draw(fit: boolean) {
     const a = api.current; if (!a || !a.loaded) return;
@@ -53,7 +52,7 @@ export function StayMap({ rows, anchor, className }: { rows: { row: Row; kind: "
     a.marks.forEach((m) => m.remove()); a.marks = []; a.pins = {};
     const pts: [number, number][] = [];
     if (anchor) {
-      const A = ANCHORS[anchor]; const el = document.createElement("div"); el.className = "anchor-pin";
+      const A = anchor; const el = document.createElement("div"); el.className = "anchor-pin";
       const dot = document.createElement("i"); const name = document.createElement("b"); name.textContent = A.name; el.append(name, dot);
       a.marks.push(new a.Marker({ element: el, anchor: "bottom" }).setLngLat([A.lng, A.lat]).addTo(a.map)); pts.push([A.lng, A.lat]);
     }
@@ -77,9 +76,10 @@ export function StayMap({ rows, anchor, className }: { rows: { row: Row; kind: "
   }
   function route() {
     const a = api.current; if (!a || !a.loaded) return;
-    const { rows, anchor, sel, hover } = latest.current;
+    const { rows, anchor, walks, sel, hover } = latest.current;
     const id = sel ?? hover ?? rows.find((r) => r.kind === "pick")?.row.stay.id;
-    const line = anchor && id && rows.some((r) => r.row.stay.id === id) ? ROUTES[`${anchor}:${id}`].line : [];
+    // The walking line is drawn only where a route was read. A live walking time comes without one.
+    const line = anchor && id && rows.some((r) => r.row.stay.id === id) ? walks[id]?.line ?? [] : [];
     (a.map.getSource("route") as any)?.setData({ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: line } });
   }
 
@@ -91,7 +91,7 @@ export function StayMap({ rows, anchor, className }: { rows: { row: Row; kind: "
       gl.setWorkerUrl("/shells/lab/maplibre-gl-worker.mjs");
       const st = await fetch("https://tiles.openfreemap.org/styles/positron").then((r) => r.json());
       if (dead || !box.current) return;
-      map = new gl.Map({ container: box.current, style: tint(st, PALETTE[variant], variant), center: [4.8932, 52.3731], zoom: 12.4, attributionControl: { compact: true }, cooperativeGestures: false });
+      map = new gl.Map({ container: box.current, style: tint(st, PALETTE[variant], variant), center: anchor ? [anchor.lng, anchor.lat] : rows[0] ? [rows[0].row.stay.lng, rows[0].row.stay.lat] : [0, 20], zoom: rows.length || anchor ? 12.4 : 1.5, attributionControl: { compact: true }, cooperativeGestures: false });
       map.addControl(new gl.NavigationControl({ showCompass: false }), "bottom-right");
       api.current = { map, Marker: gl.Marker, marks: [], pins: {}, loaded: false };
       map.on("load", () => {

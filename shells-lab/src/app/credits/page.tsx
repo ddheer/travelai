@@ -15,6 +15,9 @@ export default function Credits() {
               <p className="font-semibold">{i.files[1280].split("/").pop()!.replace("-1280.webp", "")}</p>
               <p className="mt-1 text-muted-foreground">{i.what}</p>
               <p className="mt-2">{i.source} {i.licence}</p>
+              <p className="mt-1"><span className="font-medium">Tool terms:</span> {i.terms}</p>
+              <p className="mt-1"><span className="font-medium">Commercial use:</span> {i.commercial}</p>
+              <p className="mt-1"><span className="font-medium">Generated and customised:</span> {i.custom}</p>
               <p className="mt-1 text-muted-foreground">Supplied {i.supplied}. Widths: {WIDTHS.join(", ")} pixels.</p>
             </div>
           </li>

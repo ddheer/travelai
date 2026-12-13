@@ -1,9 +1,11 @@
 "use client";
+import { useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, RotateCcw, RefreshCw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Result, Row, dateLabel, guestLabel, money } from "@/lib/engine";
 import { EXAMPLE, STAY } from "@/lib/fixture";
@@ -12,7 +14,7 @@ import { cn } from "@/lib/utils";
 import { StayCard } from "./stay-card";
 
 export function ResumeCard() {
-  const c = { ...EXAMPLE, datesOpen: false, want: [...EXAMPLE.want], budget: null, walk: null };
+  const c = { ...EXAMPLE, datesOpen: false, want: [...EXAMPLE.want], budget: null, walk: null, near: "" };
   return (
     <Card className="border-dashed shadow-none"><CardContent className="flex flex-wrap items-center gap-3">
       <div className="min-w-0 flex-1">
@@ -118,9 +120,36 @@ function H({ children, n }: { children: React.ReactNode; n?: number }) {
   return <h2 className="mb-3 mt-1 flex items-baseline gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground [font-family:var(--font-inter)] [letter-spacing:0.06em]">{children}{n !== undefined && <span className="num font-normal">{n}</span>}</h2>;
 }
 
+// The live search could not run. The passcode is typed by the traveller and held in memory for this visit only.
+function LiveProblem() {
+  const s = useRoam(); const [p, setP] = useState("");
+  const e = s.liveErr!;
+  if (e.code === "passcode")
+    return (
+      <form role="group" aria-label="Passcode" className="rounded-xl border px-6 py-8 v2:rounded-none" onSubmit={(ev) => { ev.preventDefault(); if (p.trim()) roam.pass(p); }}>
+        <h2 className="text-2xl">Passcode needed</h2>
+        <p className="mt-2 max-w-md text-muted-foreground">This preview reads live prices for invited travellers.</p>
+        <div className="mt-4 flex max-w-sm gap-2">
+          <Input type="password" autoComplete="off" aria-label="Passcode" placeholder="Passcode" value={p} onChange={(ev) => setP(ev.target.value)} className="h-11" />
+          <Button type="submit" className="h-11 px-5" disabled={!p.trim()}>Continue</Button>
+        </div>
+        <p className="mt-3 text-xs text-muted-foreground">Kept for this visit only. It is not saved by this page.</p>
+      </form>
+    );
+  return (
+    <div role="alert" className="rounded-xl border px-6 py-8 text-center v2:rounded-none">
+      <h2 className="text-2xl">The search did not finish</h2>
+      <p className="mx-auto mt-2 max-w-md text-muted-foreground">{e.message}</p>
+      <Button className="mt-5 h-11 px-5" onClick={() => roam.again()}><RefreshCw aria-hidden />Search again</Button>
+    </div>
+  );
+}
+
 export function ResultList({ compact }: { compact?: boolean }) {
   const s = useRoam(); const r = s.result;
-  if (s.first) return <div aria-busy="true"><p className="sr-only" role="status">Reading prices</p><SkeletonCards /></div>;
+  const [all, setAll] = useState(false);
+  if (s.liveErr) return <LiveProblem />;
+  if (s.first) return <div aria-busy="true"><p className="mb-3 text-sm text-muted-foreground" role="status">{s.stage ? `${s.stage}. A live search takes up to a minute.` : "Reading prices"}</p><SkeletonCards /></div>;
   if (!r || r.state === "need") return <Start missing={r?.missing.length ? r.missing : missingText(s)} />;
   if (r.state === "invalid" || r.state === "none")
     return <div className={cn("flex flex-col gap-4 transition-opacity", s.pending && "opacity-60")} aria-busy={s.pending}><Calm r={r} /><Aside rows={r.aside} open /></div>;
@@ -129,20 +158,23 @@ export function ResultList({ compact }: { compact?: boolean }) {
       {r.failed.length > 0 && (
         <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-warn/40 bg-card px-4 py-2.5 text-sm v2:rounded-none">
           <TriangleAlert className="size-4 text-warn" aria-hidden />
-          <span className="flex-1">{r.failed.join(", ")} did not reply. Prices are from {r.asked.length - r.failed.length} of {r.asked.length} sellers.</span>
-          {r.failed.map((f) => <Button key={f} variant="outline" className="h-10" onClick={() => roam.retry(f)}><RefreshCw aria-hidden />Retry {f}</Button>)}
+          <span className="flex-1">{r.failed.join(", ")} did not reply. Prices are from {r.asked.length - r.failed.length} of {r.asked.length} {r.live ? "sources" : "sellers"}.</span>
+          {r.live ? <Button variant="outline" className="h-10" onClick={() => roam.again()}><RefreshCw aria-hidden />Search again</Button>
+            : r.failed.map((f) => <Button key={f} variant="outline" className="h-10" onClick={() => roam.retry(f)}><RefreshCw aria-hidden />Retry {f}</Button>)}
         </div>
       )}
-      {s.circle === "offer" && <CircleCard />}
+      {!r.live && s.circle === "offer" && <CircleCard />}
+      {r.notes.map((n) => <p key={n} role="status" className="-mb-2 rounded-lg border px-4 py-2.5 text-sm v2:rounded-none">{n}</p>)}
       <p className="num -mb-2 text-sm text-muted-foreground" role="status">
-        {1 + r.others.length} fit · {r.tradeoffs.length} trade-off{r.tradeoffs.length === 1 ? "" : "s"} · {r.aside.length} set aside · read {r.readTime}
+        {r.live && `${r.read} stays read · `}{1 + r.others.length} fit · {r.tradeoffs.length} trade-off{r.tradeoffs.length === 1 ? "" : "s"} · {r.aside.length} set aside · read {r.readTime}{s.stage && ` · ${s.stage}`}
       </p>
       <AnimatePresence mode="popLayout" initial={false}>
         <section key="pick" aria-label="Roam's pick"><StayCard row={r.pick!} kind="pick" compact={compact} /></section>
         {r.others.length > 0 && (
           <motion.section layout="position" key="others" aria-label="Also fits">
             <H n={r.others.length}>Also fits</H>
-            <div className={cn("grid gap-5", compact && "gap-4")}><AnimatePresence mode="popLayout" initial={false}>{r.others.map((x) => <StayCard key={x.stay.id} row={x} kind="other" compact={compact} />)}</AnimatePresence></div>
+            <div className={cn("grid gap-5", compact && "gap-4")}><AnimatePresence mode="popLayout" initial={false}>{(all ? r.others : r.others.slice(0, SHOWN)).map((x) => <StayCard key={x.stay.id} row={x} kind="other" compact={compact} />)}</AnimatePresence></div>
+            {r.others.length > SHOWN && <Button variant="outline" className="mt-4 h-11 w-full" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${r.others.length} that fit`}</Button>}
           </motion.section>
         )}
         {r.tradeoffs.length > 0 && (
@@ -163,7 +195,8 @@ function missingText(s: ReturnType<typeof useRoam>) {
   return m.length ? m : ["a place"];
 }
 
+const SHOWN = 6;
 export function mapRows(r: Result | null) {
   if (!r || r.state !== "ok") return [];
-  return [{ row: r.pick!, kind: "pick" as const }, ...r.others.map((row) => ({ row, kind: "other" as const })), ...r.tradeoffs.map((row) => ({ row, kind: "trade" as const }))];
+  return [{ row: r.pick!, kind: "pick" as const }, ...r.others.slice(0, 14).map((row) => ({ row, kind: "other" as const })), ...r.tradeoffs.map((row) => ({ row, kind: "trade" as const }))];
 }

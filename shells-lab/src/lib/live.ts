@@ -1,0 +1,164 @@
+"use client";
+// The live search: the existing Roam API, called as it is. Nothing here ranks, and nothing here builds a seller link.
+// The passcode the Roam app already keeps in this browser is read, never written. One typed on this page is held in memory only.
+import { Criteria, Dataset, perRoomNeed } from "./engine";
+import { Offer, Room, Stay } from "./fixture";
+
+const PASS_KEY = "roam-stays-pass";
+let typed = "";
+export function setPass(p: string) { typed = p.trim(); }
+function pass() {
+  if (typed) return typed;
+  try { return window.localStorage.getItem(PASS_KEY) ?? ""; } catch { return ""; }
+}
+export class LiveError extends Error {
+  code: string;
+  constructor(code: string, message: string) { super(message); this.code = code; }
+}
+/* eslint-disable @typescript-eslint/no-explicit-any */
+async function api(path: string, body: unknown, ms = 100000): Promise<any> {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), ms);
+  let res: Response;
+  try {
+    res = await fetch("/api/" + path, { method: "POST", headers: { "Content-Type": "application/json", "x-roam-pass": pass() }, body: JSON.stringify(body), signal: ctl.signal });
+  } catch {
+    throw ctl.signal.aborted ? new LiveError("timeout", "The search took too long. Search again.") : new LiveError("network", "Roam could not be reached. Check your connection, then search again.");
+  } finally { clearTimeout(t); }
+  let j: any = null; try { j = await res.json(); } catch { /* an empty answer */ }
+  if (!res.ok) throw new LiveError(j?.error?.code ?? (res.status === 401 ? "passcode" : "failed"), j?.error?.message ?? "The search could not be completed.");
+  return j;
+}
+
+const UNNAMED: Room = { id: "_", bed: "", queen: null, bath: null, sleeps: null, m2: null };
+const num = (v: unknown) => (typeof v === "number" && isFinite(v) && v > 0 ? v : null);
+function slug(s: string) { return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 48) || "stay"; }
+function site(source: string): { seller: string; via?: string } {
+  let m: RegExpExecArray | null;
+  if ((m = /^Trivago,\s*(.+)$/.exec(source))) return { seller: "Trivago", via: m[1] };
+  if ((m = /^(.+?)\s*\(via Trivago\)$/.exec(source))) return { seller: "Trivago", via: /own site/i.test(m[1]) ? "the stay's own site" : m[1] };
+  return { seller: source };
+}
+function freeOf(notes: string[]): boolean | null {
+  if (notes.some((n) => /free cancell/i.test(n))) return true;
+  if (notes.some((n) => /non-?refundable/i.test(n))) return false;
+  return null;
+}
+function clock(iso: string) {
+  const d = iso ? new Date(iso) : new Date();
+  return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase();
+}
+
+export function fetchKey(c: Criteria) {
+  return [c.place.trim().toLowerCase(), c.checkIn, c.checkOut, perRoomNeed(c), c.near.trim().toLowerCase()].join("|");
+}
+
+// One search of every connected source. The price is asked for one room and the guests that room must hold.
+export async function liveSearch(c: Criteria, stage: (text: string) => void): Promise<Dataset> {
+  const near = c.near.trim();
+  const j = await api("search", { city: c.place.trim(), check_in: c.checkIn, check_out: c.checkOut, guests: Math.min(16, perRoomNeed(c)), ...(near ? { near } : {}) });
+  const seen = new Set<string>(); const stays: Stay[] = []; let dropped = 0;
+  for (const x of (j.stays ?? []) as any[]) {
+    const offers: Offer[] = []; const sites = new Set<string>();
+    for (const p of [...(x.prices ?? [])].sort((a: any, b: any) => a.total_usd - b.total_usd)) {
+      if (!(typeof p.total_usd === "number" && p.total_usd > 0)) continue;
+      const s = site(String(p.source ?? "")); const k = s.seller + "|" + (s.via ?? "");
+      if (!s.seller || sites.has(k)) continue; sites.add(k);
+      const notes = Array.isArray(p.notes) ? p.notes.map(String) : [];
+      offers.push({ ...s, room: "_", total: p.total_usd, taxIn: p.tax_included === true ? true : p.tax_included === false ? false : null, checked: false, free: freeOf(notes), url: String(p.url ?? ""), notes, status: "ok" });
+    }
+    if (!offers.length || typeof x.latitude !== "number" || typeof x.longitude !== "number") { dropped++; continue; }
+    let id = slug(String(x.name ?? "")); for (let n = 2; seen.has(id); n++) id = slug(String(x.name ?? "")) + "-" + n; seen.add(id);
+    stays.push({
+      id, name: String(x.name ?? ""), area: String(x.district || x.type || ""), lat: x.latitude, lng: x.longitude,
+      rating: num(x.guest_rating), scale: x.rating_scale === 5 ? 5 : 10, reviews: num(x.reviews),
+      image: /^https:\/\//.test(String(x.image ?? "")) ? String(x.image) : undefined,
+      rooms: [UNNAMED], offers, live: true, ref: { bid: num(x.booking_property_id), bbt: num(x.booking_search_usd) },
+    });
+  }
+  const P = j.place ?? {}; const notes: string[] = [];
+  const at = P.located && typeof P.latitude === "number" ? { lat: P.latitude, lng: P.longitude } : null;
+  const found = !!near && !!at && ["exact", "chosen", "part"].includes(P.anchor_state);
+  const anchor = found ? { name: String(P.anchor_label || near), lat: P.latitude, lng: P.longitude } : null;
+  if (near && !anchor) notes.push(`Roam could not place “${near}” on the map. Walking times are not shown.`);
+  if (near && anchor && P.anchor_state === "part") notes.push(`Only part of “${near}” was found: ${anchor.name}. Walking times are approximate.`);
+  if (dropped) notes.push(`${dropped} stay${dropped === 1 ? "" : "s"} came back without a price or a position and ${dropped === 1 ? "is" : "are"} not listed.`);
+  const d: Dataset = {
+    live: true, key: fetchKey(c), stays, at, anchor, walks: {},
+    asked: (j.sources ?? []).map((s: any) => String(s.name)), failed: (j.sources ?? []).filter((s: any) => !s.ok).map((s: any) => String(s.name)),
+    readTime: clock(j.searched_at), notes,
+  };
+  if (anchor && stays.length) {
+    stage(`Measuring the walk to ${anchor.name}`);
+    try {
+      const r = await api("routes", { to: { latitude: anchor.lat, longitude: anchor.lng }, from: stays.map((s, i) => ({ id: String(i), latitude: s.lat, longitude: s.lng })), date: c.checkIn, transit: false }, 60000);
+      for (const x of (r.routes ?? []) as any[]) {
+        const s = stays[Number(x.id)];
+        if (s && typeof x.walk_min === "number") d.walks[s.id] = { min: Math.round(x.walk_min), m: Math.round((x.walk_miles ?? 0) * 1609) };
+      }
+    } catch { notes.push("Walking times could not be measured this time."); }
+  }
+  return d;
+}
+
+function bedText(b: string | null) {
+  const k = String(b ?? "").toLowerCase();
+  return ({ king: "King bed", queen: "Queen bed", double: "Double bed, size not stated", full: "Full bed", twin: "Twin beds", single: "Single bed", bunk: "Bunk bed", "sofa bed": "Sofa bed" } as Record<string, string>)[k] ?? "";
+}
+function queenOf(b: string | null): boolean | null {
+  const k = String(b ?? "").toLowerCase();
+  return k === "king" || k === "queen" ? true : k === "full" || k === "twin" || k === "single" || k === "bunk" || k === "sofa bed" ? false : null;
+}
+const IDENTITY: Record<string, string> = {
+  unconfirmed: "Booking.com lists a property of this name, but its position is not confirmed, so its rooms are not used.",
+  elsewhere: "Booking.com's property of this name is somewhere else, so no rooms were read.",
+  none_available: "Booking.com has no room here for these dates.",
+  not_found: "Booking.com does not list this stay, so no rooms were read.",
+};
+
+// Rechecks one stay. The quick form reads the rooms at Booking.com. The full form also asks the other sellers again.
+export async function liveQuote(d: Dataset, stay: Stay, c: Criteria, full: boolean): Promise<Stay> {
+  const body: Record<string, unknown> = { name: stay.name, city: c.place.trim(), check_in: c.checkIn, check_out: c.checkOut, guests: Math.min(16, perRoomNeed(c)), latitude: stay.lat, longitude: stay.lng };
+  if (stay.ref?.bid) { body.booking_property_id = stay.ref.bid; if (stay.ref.bbt) body.booking_search_usd = stay.ref.bbt; }
+  if (d.at) { body.anchor_latitude = d.at.lat; body.anchor_longitude = d.at.lng; }
+  if (!full) body.sellers = ["Booking.com"];
+  return applyQuote(stay, await api("quote", body), full);
+}
+export function applyQuote(stay: Stay, q: any, full: boolean): Stay {
+  const rooms: Room[] = [UNNAMED];
+  let offers = stay.offers.filter((o) => o.room === "_");
+  const state = String(q?.identity?.state ?? "");
+  const src = ((q?.sources ?? []) as any[]).find((s) => s.name === "Booking.com");
+  let note = "";
+  if (state === "confirmed" && Array.isArray(q.rooms) && q.rooms.length) {
+    (q.rooms as any[]).forEach((r, i) => {
+      const id = "r" + i;
+      const rates = ((r.rates ?? []) as any[]).filter((x) => typeof x.total_usd === "number" && x.total_usd > 0).sort((a, b) => a.total_usd - b.total_usd);
+      if (!rates.length) return;
+      rooms.push({ id, name: String(r.room ?? ""), bed: bedText(r.bed_from_name), queen: queenOf(r.bed_from_name), bath: r.private_bathroom === true ? "private" : r.private_bathroom === false ? "shared" : null, sleeps: num(r.max_occupancy), m2: num(r.size_sqm) });
+      // The lowest rate, and the lowest rate with free cancellation where that is a different one.
+      const free = rates.find((x) => x.free_cancellation === true);
+      for (const x of free && free !== rates[0] ? [rates[0], free] : [rates[0]])
+        offers.push({ seller: "Booking.com", sellerRoom: String(r.room ?? ""), room: id, total: x.total_usd, taxIn: x.tax_included === true ? true : null, checked: true,
+          free: x.free_cancellation === true ? true : x.free_cancellation === false ? false : null, pricedFor: num(x.priced_for_guests), url: String(x.url ?? ""), status: "ok" });
+    });
+    if (rooms.length > 1) offers = offers.filter((o) => !(o.seller === "Booking.com" && !o.via && o.room === "_"));   // the room prices replace the headline price
+  } else note = src && src.ok === false ? "Booking.com did not reply, so the rooms were not read." : IDENTITY[state] ?? "No room details came back for this stay.";
+  if (full && Array.isArray(q?.offers)) {
+    const again = (q.offers as any[]).filter((o) => o.level === "stay" && typeof o.total_usd === "number" && o.total_usd > 0);
+    for (const from of ["Trivago", "Expedia"]) {
+      const mine = again.filter((o) => o.found_on === from); if (!mine.length) continue;
+      const old = offers.filter((o) => o.seller === from); offers = offers.filter((o) => o.seller !== from);
+      for (const o of mine) {
+        const via = from === "Trivago" ? (/own site/i.test(String(o.seller)) ? "the stay's own site" : String(o.seller)) : undefined;
+        const was = old.find((p) => (p.via ?? "") === (via ?? ""));
+        offers.push({ seller: from, via, room: "_", total: o.total_usd, taxIn: o.tax_included === true ? true : was?.taxIn ?? null, checked: false,
+          free: o.free_cancellation === true ? true : o.free_cancellation === false ? false : null, url: String(o.url ?? ""), notes: Array.isArray(o.terms) ? o.terms.map(String) : [], status: "ok" });
+      }
+    }
+  }
+  return { ...stay, rooms, offers, quoted: full ? "full" : "rooms", quoteNote: note || undefined };
+}
+// City suggestions for the place field. No price is read.
+export async function livePlaces(q: string): Promise<{ label: string }[]> {
+  try { const j = await api("places", { q }, 15000); return ((j.places ?? []) as any[]).slice(0, 5).map((p) => ({ label: String(p.label) })); } catch { return []; }
+}

@@ -12,7 +12,7 @@ export default function Index() {
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-10">
       <h1 className="text-4xl">Roam Stays prototype</h1>
-      <p className="mt-3 max-w-2xl text-muted-foreground">React, Next.js, Tailwind, shadcn/ui on Radix, Lucide, MapLibre, Motion and assistant-ui. Every page opens empty. Fixture data sits behind Load example.</p>
+      <p className="mt-3 max-w-2xl text-muted-foreground">React, Next.js, Tailwind, shadcn/ui on Radix, Lucide, MapLibre, Motion and assistant-ui. Every page opens empty. Searches read live prices. Sample data sits behind Load example.</p>
       <section className="mt-8 border-t pt-6">
         <h2 className="text-2xl">Roam identity: modern product base, warm travel layer</h2>
         <p className="mt-1 text-sm text-muted-foreground">White cards, black text and Sora headings from variant 3. Warm page, warm lines, deep teal accent and terracotta circle badge from variant 1. Glass on the Stays entry only.</p>
@@ -24,6 +24,15 @@ export default function Index() {
           <A href="/workspace/?v=4&ex=2">Workspace, example</A>
           <A href="/stay/?v=4&ex=2&id=tire">Stay page</A>
           <A href="/book/?v=4&ex=2&id=tire">Book together</A>
+        </div>
+      </section>
+      <section className="mt-8 border-t pt-6">
+        <h2 className="text-2xl">Main journey on live prices</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Any place, read from the sellers through the existing Roam search. The passcode is needed. Amsterdam sample data stays behind Load example.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <A href="/stays/">Start a search</A>
+          <A href="/results/">Results, empty</A>
+          <A href="/routing/">Booking Routing Agent: design and registry</A>
         </div>
       </section>
       {VARIANTS.map(([v, name, note]) => (
@@ -49,7 +58,7 @@ export default function Index() {
           <A href="/credits/?v=1">Photo credits</A>
         </div>
       </section>
-      <p className="mt-10 text-xs text-muted-foreground">Prototype. Hotels, photos, map and routes are real; prices, ratings, rooms, sellers and the recommendation are fixture data.</p>
+      <p className="mt-10 text-xs text-muted-foreground">Preview. Searches are live. The Amsterdam example behind Load example is sample data.</p>
     </main>
   );
 }

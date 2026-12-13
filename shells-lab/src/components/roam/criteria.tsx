@@ -13,7 +13,7 @@ import { Drawer, DrawerContent, DrawerFooter, DrawerHeader, DrawerTitle, DrawerT
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Criteria, WANT_LABEL, WHO_LABEL, Want, Who, dateLabel, guestLabel, isoDay, money } from "@/lib/engine";
 import { ANCHORS, AnchorId } from "@/lib/fixture";
-import { roam, useRoam } from "@/lib/store";
+import { isLive, roam, useRoam } from "@/lib/store";
 import { Photo } from "./shell";
 import { cn } from "@/lib/utils";
 
@@ -86,7 +86,36 @@ export function GuestsField({ c, wide }: { c: Criteria; wide?: boolean }) {
   );
 }
 
+const LIMITS = [15, 30, 45];
+// Live: any landmark, area or address, typed. The search measures the walk from every stay to it.
+function NearLive({ c, wide }: { c: Criteria; wide?: boolean }) {
+  const [t, setT] = useState(c.near);
+  useEffect(() => { setT(c.near); }, [c.near]);
+  const commit = () => { const v = t.trim(); if (v !== c.near.trim()) roam.set({ near: v, walk: v ? c.walk : null }, { label: v ? `Walking to ${v}.` : "Walk-to place removed." }); };
+  const text = c.near.trim() ? c.near.trim() + (c.walk ? `, ${c.walk} min` : "") : "";
+  return (
+    <Popover onOpenChange={(o) => { if (!o) commit(); }}>
+      <PopoverTrigger asChild>
+        <button type="button" className={segment(wide)}><Footprints className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          <span className={cn("truncate", !text && "text-muted-foreground")}>{text || "Walk to"}</span></button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-80">
+        <Label htmlFor="near" className="text-xs text-muted-foreground">Walk to</Label>
+        <Input id="near" value={t} autoComplete="off" placeholder="A landmark, area or address" className="mt-2 h-11" onChange={(e) => setT(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } }} onBlur={commit} />
+        <Label className="mt-4 block text-xs text-muted-foreground">Walking limit</Label>
+        <ToggleGroup type="single" variant="outline" spacing={1} className="mt-2" value={c.walk ? String(c.walk) : ""} disabled={!c.near.trim() && !t.trim()}
+          onValueChange={(v) => roam.set({ near: t.trim(), walk: v ? Number(v) : null }, { label: v ? `Walking limit ${v} minutes.` : "Walking limit removed." })}>
+          {LIMITS.map((m) => <ToggleGroupItem key={m} value={String(m)} className="num h-11 px-3">{m} min</ToggleGroupItem>)}
+        </ToggleGroup>
+        {!c.near.trim() && !t.trim() && <p className="mt-2 text-xs text-muted-foreground">Name a place to walk to first.</p>}
+      </PopoverContent>
+    </Popover>
+  );
+}
 export function NearField({ c, wide }: { c: Criteria; wide?: boolean }) {
+  useRoam();
+  if (isLive(c)) return <NearLive c={c} wide={wide} />;
   const text = c.anchor ? ANCHORS[c.anchor].name + (c.walk ? `, ${c.walk} min` : "") : "";
   return (
     <Popover>
@@ -141,12 +170,16 @@ function segment(wide?: boolean) {
 }
 
 function Fields({ c, wide }: { c: Criteria; wide?: boolean }) {
+  // The place is searched when the traveller finishes it: Enter, or leaving the field. Not on every letter.
+  const [place, setPlace] = useState(c.place);
+  useEffect(() => { setPlace(c.place); }, [c.place]);
+  const commit = () => { if (place.trim() !== c.place.trim()) roam.set({ place: place.trim(), anchor: null, near: "", walk: null }, { label: "Place changed." }); };
   return (
     <>
       <div className={cn("relative flex min-w-0 items-center", wide ? "w-full" : "w-44 lg:w-52")}>
         <MapPin className="pointer-events-none absolute left-3 size-4 text-muted-foreground" aria-hidden />
-        <Input aria-label="Where" placeholder="Where" value={c.place} autoComplete="off"
-          onChange={(e) => roam.set({ place: e.target.value }, { typing: true, label: "Place changed." })}
+        <Input aria-label="Where" placeholder="Where" value={place} autoComplete="off" enterKeyHint="search"
+          onChange={(e) => setPlace(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); (e.target as HTMLInputElement).blur(); } }}
           className={cn("h-11 border-0 bg-transparent pl-9 shadow-none focus-visible:ring-0", wide && "field border")} />
       </div>
       {!wide && <Sep />}<DatesField c={c} wide={wide} />

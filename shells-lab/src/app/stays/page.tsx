@@ -13,13 +13,22 @@ import { FooterLinks, Header, useBoot } from "@/components/roam/shell";
 import { dateLabel, guestLabel, missingOf } from "@/lib/engine";
 import { EXAMPLE } from "@/lib/fixture";
 import { pickImage, suggest } from "@/lib/place-images";
+import { livePlaces } from "@/lib/live";
 import { query, roam } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 function PlaceField({ value }: { value: string }) {
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(-1);
-  const list = open ? suggest(value) : [];
+  // Places the image library knows come first. City names from the live place search follow, when the passcode is present.
+  const [more, setMore] = useState<string[]>([]);
+  useEffect(() => {
+    const q = value.trim(); if (q.length < 3) { setMore([]); return; }
+    let dead = false; const t = setTimeout(() => { livePlaces(q).then((r) => { if (!dead) setMore(r.map((x) => x.label)); }); }, 350);
+    return () => { dead = true; clearTimeout(t); };
+  }, [value]);
+  const known = suggest(value);
+  const list = open ? [...known, ...more.filter((m) => m.toLowerCase() !== value.trim().toLowerCase() && !known.some((k) => k.toLowerCase() === m.toLowerCase()))].slice(0, 6) : [];
   const choose = (label: string) => { roam.set({ place: label }, { label: "Place changed." }); setOpen(false); setHi(-1); };
   return (
     <div className="relative">
@@ -56,7 +65,7 @@ function PlaceField({ value }: { value: string }) {
 }
 
 function Resume() {
-  const c = { ...EXAMPLE, datesOpen: false, want: [...EXAMPLE.want], budget: null, walk: null };
+  const c = { ...EXAMPLE, datesOpen: false, want: [...EXAMPLE.want], budget: null, walk: null, near: "" };
   return (
     <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-black/25 bg-white/60 p-3 md:mb-0 md:mt-3">
       <div className="min-w-0 flex-1 basis-full sm:basis-0">

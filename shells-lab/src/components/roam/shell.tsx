@@ -4,11 +4,13 @@ import Link from "next/link";
 import { CreditCard } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { PHOTOS, IMG } from "@/lib/fixture";
-import { query, roam, useRoam } from "@/lib/store";
+import { PHOTOS, IMG, Stay } from "@/lib/fixture";
+import { isLive, query, roam, useRoam } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 export function useBoot() { useEffect(() => { roam.init(); }, []); return useRoam(); }
+// For pages that show prices: asks the sellers when the search in the address has not been read yet.
+export function useSearch() { const s = useBoot(); useEffect(() => { if (s.ready) roam.ensure(); }, [s.ready]); return s; }
 
 export function Header({ active, glass }: { active: "stays" | "results" | "workspace" | "stay" | "book"; glass?: boolean }) {
   const s = useRoam();
@@ -47,7 +49,8 @@ const ABOUT: [string, string][] = [
 const PRIVACY: [string, string][] = [
   ["Passwords and cards", "Never asked for, seen or stored."],
   ["Booking and payment", "On the seller's own page. Roam takes no payment."],
-  ["This prototype", "Writes nothing to your browser. The search lives in the page address."],
+  ["Seller photos", "Linked from the seller's own page. Roam does not copy them."],
+  ["This preview", "Writes nothing to your browser. The search lives in the page address."],
 ];
 function Info({ label, title, rows, note }: { label: string; title: string; rows: [string, string][]; note?: string }) {
   return (
@@ -75,13 +78,36 @@ export function Footer() {
     <footer className="mt-auto border-t">
       <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-5 gap-y-1 px-4 py-3 text-sm text-muted-foreground md:px-6">
         <FooterLinks />
-        <span className="text-xs md:ml-auto">
-          Prototype. Hotels, photos, map and routes are real; prices, ratings, rooms, sellers and the recommendation are fixture data.{" "}
-          <Link className="underline underline-offset-2" href={"/credits/" + query()}>Photo credits</Link>
-        </span>
+        <FooterNote />
       </div>
     </footer>
   );
+}
+
+// One line saying what the prices on this page are. Nothing else sits in the footer.
+function FooterNote() {
+  const s = useRoam();
+  const live = s.ready && isLive();
+  return (
+    <span className="text-xs md:ml-auto">
+      {live ? "Preview. Prices are read live from the sellers." : "Preview. This is the example: its prices, ratings, rooms and recommendation are sample data."}{" "}
+      <Link className="underline underline-offset-2" href={"/credits/" + query()}>Image credits</Link>
+    </span>
+  );
+}
+
+// A stay's picture: a licensed photograph from the library, or the seller's own photo, linked. No picture is ever invented.
+export function StayPhoto({ stay, sizes, className, eager, small }: { stay: Stay; sizes: string; className?: string; eager?: boolean; small?: boolean }) {
+  const [bad, setBad] = useState(false);
+  if (stay.photo) return <Photo id={stay.photo} sizes={sizes} className={className} eager={eager} />;
+  if (stay.image && !bad)
+    return (
+      <>
+        <img src={stay.image} alt="" referrerPolicy="no-referrer" loading={eager ? "eager" : "lazy"} decoding="async" onError={() => setBad(true)} className={cn("h-full w-full object-cover", className)} />
+        {small ? <span className="sr-only">Seller photo</span> : <span className="absolute bottom-2 right-2 rounded bg-black/60 px-1.5 py-0.5 text-[11px] text-white">Seller photo</span>}
+      </>
+    );
+  return <span className="grid h-full w-full place-items-center px-3 text-center text-xs text-muted-foreground">{small ? "No photo" : "No photo from the seller"}</span>;
 }
 
 export function Photo({ id, sizes, className, eager }: { id: string; sizes: string; className?: string; eager?: boolean }) {

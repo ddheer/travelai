@@ -15,9 +15,16 @@ export type ImageRec = {
   licence: string;
   supplied: string;      // the day the file was supplied
   generated: true;
+  terms: string;         // the image tool's terms, as read
+  commercial: string;    // whether commercial use is settled
+  custom: string;        // what changes from one image to the next, and what never does
 };
 const TOOL = "Generated with the Muse image tool, at the project owner's direction.";
-const LICENCE = "Supplied by the owner of this project as a mood illustration only. The tool's terms have not been read for this record.";
+const LICENCE = "Supplied by the owner of this project as a mood illustration only.";
+// Read on 12 December 2026, on the understanding that the tool is Meta's Muse Image inside Meta AI. The owner has still to confirm the tool and the account.
+const TERMS = "Meta AIs Terms of Service (effective 13 May 2026) and Meta Terms of Service (effective 1 January 2025), read 12 December 2026. They do not say who owns an output, neither grant nor forbid commercial use, give no warranty on third-party rights, and forbid use that deceives or misleads.";
+const COMMERCIAL = "Not settled. The consumer terms do not forbid commercial display and do not grant it. The Meta Model API terms do grant commercial use and output ownership, so making the same images through that route would settle it.";
+const CUSTOM = "Customised by location and season only: the view in the window and the route and place name on the wall map. With dates, the season is the one of the check-in month. The room never changes, and no image is made when a traveller searches.";
 const season = (file: string) => Object.fromEntries(WIDTHS.map((w) => [w, `/img/season/${file}-${w}.webp`])) as ImageRec["files"];
 
 export const NEUTRAL: ImageRec = {
@@ -25,7 +32,7 @@ export const NEUTRAL: ImageRec = {
   files: { 640: "/img/roam-zero-state-640.webp", 960: "/img/roam-zero-state-960.webp", 1280: "/img/roam-zero-state-1280.webp", 1920: "/img/roam-zero-state.webp" },
   alt: "",
   what: "A generated hotel room at dusk: a bed, a lamp, a wall map and a window with a soft city view. No place is named.",
-  source: TOOL, licence: LICENCE, supplied: "2026-12-11", generated: true,
+  source: TOOL, licence: LICENCE, supplied: "2026-12-11", generated: true, terms: TERMS, commercial: COMMERCIAL, custom: "The room as it is. No place, no season.",
 };
 
 export type PlaceRec = {
@@ -42,7 +49,7 @@ function img(id: string, place: string, s: Season, view: string): ImageRec {
   return {
     id, files: season(id), alt: `Illustration: the room with ${view} in the window.`,
     what: `The same generated room, with ${view} drawn in the window, and a red route on the wall map ending at the handwritten name ${place}. ${SEASON_LABEL[s]}.`,
-    source: TOOL, licence: LICENCE, supplied: "2026-12-11", generated: true,
+    source: TOOL, licence: LICENCE, supplied: "2026-12-11", generated: true, terms: TERMS, commercial: COMMERCIAL, custom: CUSTOM,
   };
 }
 
@@ -64,6 +71,16 @@ export const PLACES: PlaceRec[] = [
     seasons: { summer: { months: [6, 7, 8], image: img("kauai-summer", "Kauai", "summer", "a green sea-cliff coast in sunlight") } },
   },
 ];
+// Proposed, not active: no file exists for these yet, so the page keeps the neutral room for them.
+// An entry moves into PLACES only after its four files are added, viewed and recorded.
+export const PROPOSED: { place: string; season: Season; months: number[]; file: string; view: string; prompt: string }[] = [
+  {
+    place: "amsterdam", season: "summer", months: [6, 7, 8], file: "amsterdam-summer",
+    view: "the same canal with houseboats, trees in full leaf and warm evening light",
+    prompt: "Use the attached room image as the reference and keep it exactly: the same room, bed, lamp, wall map, window frame, camera position and framing, 3:2. Change only two things. One: the view in the window becomes the same Amsterdam canal in summer, with houseboats, canal houses, trees in full green leaf, bicycles on the bridge and warm evening sunlight. Two: the wall map keeps the same red route ending at the handwritten name Amsterdam. No people, no hotel sign, no business name, no logo, no text other than the word Amsterdam on the map.",
+  },
+];
+
 // Places that share a name with a library place. They are offered in the list and never given an image.
 export const SAME_NAME: { label: string; name: string }[] = [{ label: "Paris, Texas, United States", name: "paris" }];
 

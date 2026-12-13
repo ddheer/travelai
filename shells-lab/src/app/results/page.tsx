@@ -5,13 +5,14 @@ import { CriteriaBar } from "@/components/roam/criteria";
 import { StayMap } from "@/components/roam/map";
 import { Memberships } from "@/components/roam/memberships";
 import { Progress, ResultList, mapRows } from "@/components/roam/results";
-import { Footer, Header, useBoot, useWide } from "@/components/roam/shell";
+import { Footer, Header, useSearch, useWide } from "@/components/roam/shell";
+import { dataOf } from "@/lib/store";
 
 export default function ResultsPage() {
-  const s = useBoot(); const wide = useWide();
-  const rows = mapRows(s.result); const has = rows.length > 0;
+  const s = useSearch(); const wide = useWide();
+  const rows = mapRows(s.result); const has = rows.length > 0; const d = dataOf(s);
   const map = has
-    ? <StayMap rows={rows} anchor={s.criteria.anchor} className="h-full w-full" />
+    ? <StayMap rows={rows} anchor={d.anchor} walks={d.walks} className="h-full w-full" />
     : <div className="grid h-full place-items-center bg-muted px-6 text-center text-sm text-muted-foreground">Stays appear here after a search.</div>;
   return (
     <>

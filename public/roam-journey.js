@@ -1368,7 +1368,7 @@
       if (memberLine(pk)) put(box, el('p', 'mem', memberLine(pk)));
       var ck = el('ul', 'chk'); put(box, ck);
       topKeys(st).forEach(function (k) { var r = chk(pk, k, st), li = el('li', r[0] ? '' : 'q'); put(li, el('span', 'm', r[0] ? '✓' : '?'), put(el('span', '', r[1]), r[2] ? el('small', '', r[2]) : null)); put(ck, li); });
-      put(box, btn('go', 'See this stay', function () { show('stay', pk.id); }), el('p', 'disc', DISCLOSE));
+      put(box, btn('go', 'See this stay', function () { show('stay', pk.id); }));
       (function (n) { if (n) fresh2(n.s); })(nearMiss(st, pk)); flexBox(c, st, res, pk); circleBox(c, st, res, pk);
       var unsure = res.S.filter(function (s) { return s !== pk && inView(s) && s.st === 'ask' && s.low.total < pk.p; });
       if (unsure.length && pk.st === 'fit') put(c, el('p', 'hid', '? Some lower prices could not be judged. They are marked “not verified yet” below.'));
@@ -1401,7 +1401,6 @@
       alts.slice(0, na).forEach(function (s) { put(box2, photos ? card(s, st) : rowOf(s, st)); });
       if (alts.length > 3) put(c, put(el('p', 'hid'), 'Showing ' + na + ' of ' + alts.length + (res.live ? ', stays that fit first, then lowest price first. ' : ', lowest price first. '), na < alts.length ? btn('', 'Show ' + Math.min(6, alts.length - na) + ' more', function () { M[ka] = na + 6; reshow(); }) : btn('', 'Show fewer', function () { M[ka] = 3; reshow(); })));
       if (alts.slice(0, na).some(function (s) { return s.way === 'hostel'; })) put(c, el('p', 'note', 'A dorm bed is priced for each person. A private room is priced for the room.'));
-      put(c, el('p', 'disc', DISCLOSE));
     }
     // The stays that do not fit: closed until asked for, then a few at a time, each with its reason
     var nots = aside.filter(fresh2), kn = st.id + 'not', nn = Math.min(nots.length, M[kn] || 5), lowN = pk ? nots.filter(function (s) { return s.low.total < pk.p; }).length : 0;
@@ -1495,7 +1494,7 @@
       put(sact, put(el('div', 'acts'), live && use ? btn('go sm', 'Review and book', function () { toApprove(s, use, use.kind === 'from' || use.kind === 'stay'); }) : null,
         btn('link', st.status === 'short' && st.short && st.short.id === s.id ? 'On your shortlist' : 'Keep on my shortlist', function () { st.status = 'short'; st.short = { id: s.id, name: s.n, price: priced(s) }; show('hub'); })));
       if (live && use) put(sact, el('p', 'hid', 'At ' + use.at + (use.room ? ', ' + use.room : '') + ': ' + (use.kind === 'from' || use.kind === 'stay' ? 'from ' : '') + usd(use.p) + ', ' + (use.tax ? 'taxes included' : 'tax not stated') + '. You approve the details before ' + use.at + ' opens. Nothing books until you approve.' +
-        (s.pk === 'none' ? ' This stay does not fit what you asked for.' : !named.length ? ' The room is not yet checked, so confirm it on the seller’s page.' : '')), el('p', 'disc', DISCLOSE));
+        (s.pk === 'none' ? ' This stay does not fit what you asked for.' : !named.length ? ' The room is not yet checked, so confirm it on the seller’s page.' : '')));
       else if (live) put(sact, el('p', 'hid', 'No seller gave a link for this stay.'));
       else needBox(sact, st, 'Booking needs your dates. ', true);
     }
@@ -1543,7 +1542,7 @@
     });
     if (!sel.length) put(sl, el('p', 'note', 'No seller gave a price for this stay.'));
     if (lowRoom && sel.some(function (x) { return x.kind === 'from' || x.kind === 'stay'; })) put(c, el('p', 'note', 'A “from” price is for the cheapest room of any kind at that seller. It is not like for like with a named room.'));
-    put(c, el('p', 'note', (withUrl.length > 1 && live && !bk ? '“Review and book”, at the top of this page, uses the seller you choose here. ' : '') + 'You pay the seller or the property. ' + NAME + ' takes no payment.'), el('p', 'disc', DISCLOSE));
+    put(c, el('p', 'note', (withUrl.length > 1 && live && !bk ? '“Review and book”, at the top of this page, uses the seller you choose here. ' : '') + 'You pay the seller or the property. ' + NAME + ' takes no payment.'));
 
     put(c, el('p', 'label', 'A price you found elsewhere'));
     put(c, el('p', 'sum', 'A member price, the hotel’s own site, or a card’s travel site may show another price.' + (memberLine(s) ? ' Not checked for this stay: ' + list(progsFor(s)) + '.' : '') + ' Tell ' + NAME + ' a price you saw there, in dollars or in points. It joins this comparison, marked as reported by you, and it does not change the pick.'));
@@ -2288,7 +2287,7 @@
     if (memberLine(pk)) put(cd, el('p', 'a-cov', memberLine(pk)));
     if (live) {
       aActs(cd, res.live ? null : btn('go sm', 'Choose the dates', function () { stopSheet(S.cur); }), btn(res.live ? 'go sm' : 'a-l', 'See this stay', function () { show('stay', pk.id); }));
-      put(cd, el('p', 'a-disc', (res.live ? 'Nothing books until you approve. ' : '') + DISCLOSE));
+      if (res.live) put(cd, el('p', 'a-disc', 'Nothing books until you approve.'));
       if (res.live && fit) fbRow(cd, st, pk);
     }
     put(r, cd);
@@ -3795,7 +3794,8 @@
   [['search', 'Stays', function () { U.askStay = ''; show('home'); }], ['trip', 'Trips', function () { show('hub'); }], ['circle', 'Circle', function () { show('circle'); }]].forEach(function (x) { TABS[x[0]] = btn('', x[1], x[2]); put(nav, TABS[x[0]]); });
   var foot = el('div', 'foot'), fnav = el('span', 'foot-nav'); fnav.setAttribute('role', 'navigation'); fnav.setAttribute('aria-label', 'About ' + NAME + '');
   put(fnav, btn('', 'What we do', function () { show('about'); }), btn('', 'Privacy', function () { show('privacy'); }));
-  put($('app'), put(foot, fnav, el('span', '', DISCLOSE)));
+  // The footer is the same on every screen: What we do, Privacy and the copyright line. The commission line sits in What we do and at the booking hand-off only.
+  put($('app'), put(foot, fnav, el('span', '', '© 2026 ' + NAME + ' Stays')));
   $('sheet').addEventListener('click', function (e) { if (e.target === $('sheet')) $('sheet').close(); });
   $('sheet').addEventListener('close', function () { U.askOpen = ''; if (cur === 'home') reshow(); else if (cur === 'results') show('results'); if (U.dirty) { U.dirty = false; if (cur === 'answer' || cur === 'stay') reshow(); } });
   put($('brand'), NAME.toLowerCase(), el('b', '', '.')); document.title = NAME + ' Stays';

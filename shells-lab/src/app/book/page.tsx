@@ -1,43 +1,73 @@
 "use client";
-// Book Together: the workspace panel only. No remote browser is connected in this prototype, and the page says so.
-import { useEffect, useMemo, useState } from "react";
+// Book together: the hand-off to the seller, the card or member price check, and the return step.
+// Nothing on this page books or pays. The seller's site opens in a new tab, labelled, and the traveller does the rest there.
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, ExternalLink, Hand, KeyRound, MonitorSmartphone, ShieldCheck } from "lucide-react";
-import { toast } from "sonner";
+import { ArrowLeft, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, DialogClose } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Toggle } from "@/components/ui/toggle";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { CardCheck } from "@/components/roam/cards";
 import { Memberships } from "@/components/roam/memberships";
-import { Footer, Header, Photo, useBoot } from "@/components/roam/shell";
-import { dateLabel, guestLabel, missingOf, money, roomFacts, sellerLines, sellerName, taxLabel } from "@/lib/engine";
-import { READ_TIME, STAY } from "@/lib/fixture";
-import { query, roam } from "@/lib/store";
+import { Footer, Header, StayPhoto, useSearch } from "@/components/roam/shell";
+import { cancelLabel, dateLabel, guestLabel, missingOf, money, roomFacts, sellerLines, sellerName, taxLabel } from "@/lib/engine";
+import { handOff } from "@/lib/routing";
+import { dataOf, isLive, query } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
-const PAUSES = ["Sign-in", "One-time code", "CAPTCHA", "Payment", "Price change"];
-const DETAILS = ["Lead guest name", "Email", "Phone", "Arrival time"];
-type Help = "self" | "cards" | "roam";
+type Booked = { where: string; number: string; total: number | null };
+// Reads a confirmation number and a total out of pasted text. Nothing leaves the page.
+function readConfirmation(text: string): { number: string; total: number | null } {
+  const t = text.trim();
+  const m = /(?:confirmation|booking|reservation|itinerary|reference)\s*(?:number|no\.?|code|id)?\s*[:#]?\s*([A-Z0-9][A-Z0-9-]{4,19})\b/i.exec(t);
+  const alone = /^[A-Za-z0-9-]{5,20}$/.test(t) ? t : "";
+  const $ = /(?:total|paid|charged|amount)[^$\d]{0,40}\$\s?([\d,]+(?:\.\d{2})?)/i.exec(t) ?? /\$\s?([\d,]+(?:\.\d{2})?)/.exec(t);
+  return { number: (m?.[1] ?? alone).toUpperCase(), total: $ ? Math.round(Number($[1].replace(/,/g, ""))) : null };
+}
 
 export default function BookPage() {
-  const s = useBoot(); const c = s.criteria;
+  const s = useSearch(); const c = s.criteria;
   const [q, setQ] = useState<{ id: string; seller: string | null } | null>(null);
-  useEffect(() => { const p = new URLSearchParams(window.location.search); setQ({ id: p.get("id") ?? "tire", seller: p.get("seller") }); }, []);
-  const [help, setHelp] = useState<Help>("self");
-  const [card, setCard] = useState("");
-  const [fill, setFill] = useState<string[]>([]);
-  const stay = q ? STAY[q.id] : null;
+  useEffect(() => { const p = new URLSearchParams(window.location.search); setQ({ id: p.get("id") ?? "", seller: p.get("seller") }); }, []);
+  const live = s.ready && isLive(c); const d = dataOf(s);
+  const stay = q ? d.stays.find((x) => x.id === q.id) ?? (!live && !q.id ? d.stays[0] : null) : null;
   const searchable = missingOf(c).length === 0;
-  const line = useMemo(() => {
-    if (!stay || !searchable) return null;
-    const lines = sellerLines(stay, c, s.failed);
-    return lines.find((l) => l.offer.seller === q?.seller && l.room) ?? lines.find((l) => l.best) ?? lines.find((l) => l.room) ?? null;
-  }, [stay, c, s.failed, searchable, q]);
-  if (!s.ready || !stay) return <><Header active="book" /><main className="flex-1" /></>;
-  const seller = line ? sellerName(line.offer) : "the seller";
-  const dest = help === "cards" ? (card || "your card or membership site") : seller;
-  const notLive = () => toast("Not connected in this prototype. No site was opened and nothing was sent.");
+  const lines = useMemo(() => (stay && searchable ? sellerLines(stay, c, s.failed, d).filter((l) => l.room && l.total !== null) : []), [stay, c, d, s.failed, searchable]);
+  const line = lines.find((l) => sellerName(l.offer) === q?.seller || l.offer.seller === q?.seller) ?? lines.find((l) => l.best) ?? lines[0] ?? null;
+  const best = lines.find((l) => l.best) ?? null;
+
+  // The return step. It comes forward when the traveller returns to this tab after opening a seller or a card site.
+  const [opened, setOpened] = useState<string[]>([]);
+  const [back, setBack] = useState(false);
+  const [answer, setAnswer] = useState<"yes" | "no" | null>(null);
+  const [paste, setPaste] = useState(""); const [where, setWhere] = useState("");
+  const [booked, setBooked] = useState<Booked | null>(null);
+  const ret = useRef<HTMLElement>(null);
+  const open = (name: string) => setOpened((o) => (o.includes(name) ? o : [...o, name]));
+  useEffect(() => {
+    if (!opened.length) return;
+    const f = () => { if (document.visibilityState === "visible") { setBack(true); ret.current?.scrollIntoView({ block: "center", behavior: "smooth" }); } };
+    document.addEventListener("visibilitychange", f); return () => document.removeEventListener("visibilitychange", f);
+  }, [opened.length]);
+
+  if (!s.ready || !q) return <><Header active="book" /><main className="flex-1" /></>;
+  if (!stay)
+    return (
+      <>
+        <Header active="book" />
+        <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 md:px-6">
+          <p role="status" className="text-sm text-muted-foreground">{live && searchable && !s.liveErr && (s.pending || s.first || !s.data) ? `${s.stage || "Reading prices"}. A live search takes up to a minute.` : "This stay is not in the current search."}</p>
+          <Button asChild variant="outline" className="mt-3 h-11"><Link href={"/results/" + query()}>Go to the results</Link></Button>
+        </main>
+        <Footer />
+      </>
+    );
+  const site = line ? line.offer.seller : "";
+  const full = line ? sellerName(line.offer) : "";
+  const trip = [c.place.trim(), c.checkIn, c.checkOut].filter(Boolean).join(" ");
+  const href = line?.offer.url ? `/go?u=${encodeURIComponent(line.offer.url)}&stay=${encodeURIComponent(stay.name)}&trip=${encodeURIComponent(trip)}&room=${encodeURIComponent(line.room?.name ?? "")}` : "";
+  const places = [...new Set([...opened, full, ...Object.keys(s.seen)].filter(Boolean))];
+  const seenAt = where && s.seen[where]?.cash != null ? s.seen[where].cash : null;
 
   return (
     <>
@@ -47,81 +77,96 @@ export default function BookPage() {
         <h1 className="mt-1 text-3xl md:text-4xl v2:text-5xl">Book together</h1>
 
         <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <section aria-label="Booking workspace" className="order-2 min-w-0 lg:order-1">
-            <Tabs value={help} onValueChange={(v) => setHelp(v as Help)}>
-              <TabsList className="grid !h-auto w-full grid-cols-3 items-stretch">
-                <TabsTrigger value="self" className="h-auto min-h-11 whitespace-normal px-2 py-1.5 text-[13px] leading-tight sm:text-sm"><Hand aria-hidden className="hidden sm:block" />I&apos;ll book</TabsTrigger>
-                <TabsTrigger value="cards" className="h-auto min-h-11 whitespace-normal px-2 py-1.5 text-[13px] leading-tight sm:text-sm"><KeyRound aria-hidden className="hidden sm:block" />Check card or loyalty</TabsTrigger>
-                <TabsTrigger value="roam" className="h-auto min-h-11 whitespace-normal px-2 py-1.5 text-[13px] leading-tight sm:text-sm"><ShieldCheck aria-hidden className="hidden sm:block" />Book for me</TabsTrigger>
-              </TabsList>
+          <div className="order-2 flex min-w-0 flex-col gap-5 lg:order-1">
+            <section aria-label="Book with the seller" className="rounded-xl border bg-card p-4 md:p-5 v2:rounded-none v3:rounded-[10px]">
+              {line ? (
+                <>
+                  <h2 className="text-lg font-semibold">Book on {site}</h2>
+                  {line.offer.via && <p className="mt-1 text-sm text-muted-foreground">{site} passes you to {line.offer.via}, which takes the booking.</p>}
+                  {href ? (
+                    <Button asChild className="mt-3 h-12 px-6 text-base">
+                      <a href={href} target="_blank" rel="noopener" onClick={() => open(full)}>Open {site}<ExternalLink aria-hidden /><span className="sr-only">, opens in a new tab</span></a>
+                    </Button>
+                  ) : <p className="mt-3 w-fit rounded-md bg-muted px-3 py-2 text-sm">This is the example. It has no seller page to open. Search a place to book.</p>}
+                  <p className="mt-3 text-sm text-muted-foreground">{handOff(site).line} You sign in and pay there. Roam never sees your password, codes or card.</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Roam may earn a commission from some sellers. It never affects ranking.</p>
+                  {lines.length > 1 && (
+                    <div className="mt-4 border-t pt-3">
+                      <p className="text-xs uppercase tracking-wide text-muted-foreground">Other sellers for this stay</p>
+                      <ul className="mt-1 divide-y">
+                        {lines.filter((l) => l !== line).slice(0, 6).map((l) => (
+                          <li key={sellerName(l.offer)} className="flex items-center justify-between gap-3 py-2 text-sm">
+                            <span className="min-w-0"><span className="font-medium">{sellerName(l.offer)}</span><span className={cn("block text-xs", l.verdict === "fits" ? "text-muted-foreground" : "text-warn")}>{l.note}</span></span>
+                            <span className="flex shrink-0 items-center gap-3"><span className="num font-semibold">{money(l.total!)}</span>
+                              <Button variant="outline" className="h-10" onClick={() => setQ({ id: stay.id, seller: sellerName(l.offer) })}>Choose</Button></span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
+              ) : <p className="text-sm text-muted-foreground">Add dates and guests in the search to see the seller, room and total here.</p>}
+            </section>
 
-              {/* The place where the seller's site will sit. It is a labelled frame, not an imitation of a site. */}
-              <div className="mt-4 flex min-h-[320px] flex-col rounded-xl border border-dashed v2:rounded-none v3:rounded-[10px] md:min-h-[420px]">
-                <div className="flex items-center gap-2 border-b border-dashed px-4 py-2.5 text-sm text-muted-foreground">
-                  <MonitorSmartphone className="size-4" aria-hidden /><span className="truncate">Opens here: <b className="font-medium text-foreground">{dest}</b></span>
-                </div>
-                <div className="flex flex-1 flex-col justify-center gap-4 p-5 md:p-8">
-                  <p className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-medium v2:rounded-none">Not connected in this prototype</p>
-                  <TabsContent value="self" className="m-0 flex flex-col gap-4">
-                    <h2 className="text-2xl">You book on the seller&apos;s site. Roam keeps the facts in view.</h2>
-                    <Steps items={[`${seller} opens inside Roam for this stay, dates and guests.`, "You sign in, fill in and pay on the seller's own site.", "Roam tells you if the total on the site differs from the one it read."]} />
-                    <div className="flex flex-wrap gap-2"><Button className="h-11 px-5" onClick={notLive}>Open {line?.offer.seller ?? "the seller"} here</Button></div>
-                  </TabsContent>
-                  <TabsContent value="cards" className="m-0 flex flex-col gap-4">
-                    <h2 className="text-2xl">Same stay, on your card or membership site.</h2>
-                    {s.members.length ? (
-                      <ToggleGroup type="single" variant="outline" spacing={2} className="flex-wrap" value={card} onValueChange={setCard} aria-label="Which site to check">
-                        {s.members.map((m) => <ToggleGroupItem key={m} value={m} className="h-11 px-4">{m}</ToggleGroupItem>)}
-                      </ToggleGroup>
-                    ) : <Button variant="outline" className="h-11 w-fit px-4" onClick={() => roam.members({ membersOpen: true })}>Choose cards and memberships</Button>}
-                    <Steps items={["The site opens inside Roam for the same stay, dates and guests.", "You sign in and apply points there.", "The Roam panel shows the cash total and the points total side by side."]} />
-                    <div className="flex flex-wrap gap-2"><Button className="h-11 px-5" disabled={!card} onClick={notLive}>Open {card || "the site"} here</Button></div>
-                  </TabsContent>
-                  <TabsContent value="roam" className="m-0 flex flex-col gap-4">
-                    <h2 className="text-2xl">Roam fills the form. You approve the total and tap Pay.</h2>
-                    <Steps items={[`${seller} opens inside Roam.`, "Roam fills only the guest details you approve.", "Roam stops and hands over at each of these:"]} />
-                    <ul className="flex flex-wrap gap-2" aria-label="Where Roam always stops">{PAUSES.map((p) => <li key={p} className="rounded-full border px-3 py-1.5 text-sm v2:rounded-none v3:rounded-md">{p}</li>)}</ul>
-                    <Dialog>
-                      <DialogTrigger asChild><Button className="h-11 w-fit px-5">Choose what Roam may fill</Button></DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader><DialogTitle className="font-heading text-2xl">What may Roam fill in?</DialogTitle>
-                          <DialogDescription>Only on {seller}, only for this booking. Roam does not keep these.</DialogDescription></DialogHeader>
-                        <div className="flex flex-wrap gap-2">
-                          {DETAILS.map((d) => <Toggle key={d} variant="outline" pressed={fill.includes(d)} onPressedChange={(p) => setFill(p ? [...fill, d] : fill.filter((x) => x !== d))} className="h-11 px-4">{fill.includes(d) && <Check aria-hidden />}{d}</Toggle>)}
-                        </div>
-                        <p className="text-sm text-muted-foreground">Never filled by Roam: password, one-time code, card number, points.</p>
-                        <DialogFooter>
-                          <DialogClose asChild><Button variant="ghost" className="h-11">Cancel</Button></DialogClose>
-                          <DialogClose asChild><Button className="h-11 px-5" disabled={!fill.length} onClick={notLive}>Approve and start</Button></DialogClose>
-                        </DialogFooter>
-                      </DialogContent>
-                    </Dialog>
-                  </TabsContent>
-                </div>
-                <p className="flex items-start gap-2 border-t border-dashed px-4 py-3 text-xs text-muted-foreground">
-                  <ExternalLink className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                  If a site blocks this, or its terms do not allow it, Roam opens it in a new tab and says so. The seller or bank takes the payment, not Roam. Roam may earn a commission from some sellers, and it never affects ranking.
-                </p>
-              </div>
-            </Tabs>
-          </section>
+            {searchable && <CardCheck stayName={stay.name} cash={best?.total ?? line?.total ?? null} cashSeller={best ? sellerName(best.offer) : full} onOpen={open} />}
 
-          {/* The Roam panel: always visible, whatever opens beside it. */}
+            <section ref={ret} aria-label="Did you book" className={cn("rounded-xl border bg-card p-4 transition-shadow md:p-5 v2:rounded-none v3:rounded-[10px]", back && !answer && "ring-2 ring-roam")}>
+              <h2 className="text-lg font-semibold">Did you book?</h2>
+              {!booked && (
+                <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Did you book">
+                  <Button variant={answer === "yes" ? "default" : "outline"} aria-pressed={answer === "yes"} className="h-11 px-5" onClick={() => { setAnswer("yes"); setWhere(where || places[0] || ""); }}>Yes, I booked</Button>
+                  <Button variant={answer === "no" ? "default" : "outline"} aria-pressed={answer === "no"} className="h-11 px-5" onClick={() => setAnswer("no")}>Not yet</Button>
+                </div>
+              )}
+              {answer === "no" && !booked && <p role="status" className="mt-3 text-sm text-muted-foreground">Kept as deciding. This price was read at {d.readTime}. Roam reads it again when you search.</p>}
+              {answer === "yes" && !booked && (
+                <form className="mt-4 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); const r = readConfirmation(paste); if (r.number) setBooked({ where, number: r.number, total: r.total ?? seenAt ?? null }); }}>
+                  {places.length > 1 && (
+                    <div role="group" aria-label="Where you booked" className="flex flex-wrap gap-2">
+                      {places.map((p) => <Button key={p} type="button" variant={where === p ? "default" : "outline"} aria-pressed={where === p} className="h-10" onClick={() => setWhere(p)}>{p}</Button>)}
+                    </div>
+                  )}
+                  <div><Label htmlFor="conf" className="text-sm">Paste the confirmation email, or the confirmation number</Label>
+                    <Textarea id="conf" value={paste} onChange={(e) => setPaste(e.target.value)} rows={4} className="mt-1.5" /></div>
+                  {paste.trim() && !readConfirmation(paste).number && <p role="alert" className="text-sm text-warn">Roam could not find a confirmation number in that text.</p>}
+                  <Button type="submit" className="h-11 w-fit px-5" disabled={!readConfirmation(paste).number}>Add confirmation</Button>
+                </form>
+              )}
+              {booked && (
+                <div role="status" className="mt-3 rounded-lg border border-roam bg-roam-soft p-4 v2:rounded-none">
+                  <p className="text-xs font-semibold uppercase tracking-wide">Booked</p>
+                  <p className="mt-1 font-medium">{stay.name}</p>
+                  <dl className="mt-2 grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1 text-sm">
+                    <dt className="text-muted-foreground">Dates</dt><dd>{dateLabel(c)} · {guestLabel(c)}</dd>
+                    <dt className="text-muted-foreground">Booked on</dt><dd>{booked.where || "Not said"}</dd>
+                    <dt className="text-muted-foreground">Confirmation</dt><dd className="num">{booked.number}</dd>
+                    <dt className="text-muted-foreground">Total</dt><dd className="num">{booked.total != null ? money(booked.total) : "Not in the text"}</dd>
+                  </dl>
+                  <p className="mt-3 text-xs text-muted-foreground">Read from what you pasted. Check it against the seller&apos;s email. This preview keeps it on this page only.</p>
+                  <Button variant="ghost" className="mt-1 h-10 px-2 text-sm" onClick={() => { setBooked(null); setPaste(""); }}>Remove</Button>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* The Roam panel: always in view beside the steps. Solid surface, no glass over a price. */}
           <aside aria-label="Roam panel" className="order-1 lg:order-2">
             <div className="overflow-hidden rounded-xl border bg-card shadow-card lg:sticky lg:top-20 v2:rounded-none v3:rounded-[10px]">
               <div className="flex gap-3 p-4">
-                <div className="size-20 shrink-0 overflow-hidden rounded-lg bg-muted v2:rounded-none"><Photo id={stay.photo} sizes="160px" eager /></div>
+                <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted v2:rounded-none"><StayPhoto stay={stay} sizes="160px" eager small /></div>
                 <div className="min-w-0"><h2 className="text-lg leading-snug">{stay.name}</h2>
                   {searchable && <p className="mt-1 text-sm text-muted-foreground">{dateLabel(c)} · {guestLabel(c)}</p>}</div>
               </div>
               {line ? (
                 <dl className="divide-y border-t text-sm">
-                  <Item k="Room" v={<>{roomFacts(line.room!)}<span className={cn("block text-xs", line.offer.checked ? "text-good" : "text-warn")}>{line.offer.checked ? "Room checked on the seller's page" : "Room not yet checked"}</span></>} />
+                  <Item k="Room" v={<>{roomFacts(line.room!)}<span className={cn("block text-xs", line.offer.checked ? "text-good" : "text-warn")}>{line.room!.id === "_" ? "The seller did not name the room" : line.offer.checked ? "Room checked on the seller's page" : "Room not yet checked"}</span></>} />
                   <Item k="Cash total" v={<><b className="num text-base">{money(line.total!)}</b> <span className={cn("text-xs", line.offer.taxIn ? "text-muted-foreground" : "text-warn")}>{taxLabel(line.offer)}</span></>} />
-                  <Item k="Points total" v={<span className="text-muted-foreground">{help === "cards" && card ? `Shown after you sign in to ${card}` : "Not checked"}</span>} />
-                  <Item k="Cancellation" v={line.offer.free ? "Free cancellation" : "Non-refundable"} />
-                  <Item k="Seller" v={seller} />
-                  <Item k="Price read" v={<span className="num">{READ_TIME} · fixture</span>} />
+                  {Object.entries(s.seen).filter(([, v]) => v.cash != null || v.points != null).map(([name, v]) => (
+                    <Item key={name} k={name} v={<><span className="num">{[v.cash != null ? money(v.cash) : "", v.points != null ? `${v.points.toLocaleString("en-US")} points` : ""].filter(Boolean).join(" or ")}</span><span className="block text-xs text-muted-foreground">Price you saw</span></>} />
+                  ))}
+                  <Item k="Cancellation" v={cancelLabel(line.offer)} />
+                  <Item k="Seller" v={full} />
+                  <Item k="Price read" v={<span className="num">{d.readTime}{live ? "" : " · sample data"}</span>} />
                 </dl>
               ) : (
                 <p className="border-t p-4 text-sm text-muted-foreground">Add dates and guests in the search to see the room, total and seller here.</p>
@@ -134,9 +179,6 @@ export default function BookPage() {
       <Memberships />
     </>
   );
-}
-function Steps({ items }: { items: string[] }) {
-  return <ol className="flex flex-col gap-2 text-[15px]">{items.map((t, i) => <li key={t} className="flex gap-3"><span className="num grid size-6 shrink-0 place-items-center rounded-full border text-xs v2:rounded-none">{i + 1}</span><span>{t}</span></li>)}</ol>;
 }
 function Item({ k, v }: { k: string; v: React.ReactNode }) {
   return <div className="grid grid-cols-[7rem_1fr] gap-3 px-4 py-3"><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>;

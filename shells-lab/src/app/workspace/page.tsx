@@ -5,16 +5,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StayMap } from "@/components/roam/map";
 import { Memberships } from "@/components/roam/memberships";
 import { Progress, ResultList, ResumeCard, mapRows } from "@/components/roam/results";
-import { FooterLinks, Header, useBoot, useWide } from "@/components/roam/shell";
+import { FooterLinks, Header, useSearch, useWide } from "@/components/roam/shell";
 import { RoamThread } from "@/components/roam/thread";
 import { WANT_LABEL, WHO_LABEL, dateLabel, guestLabel, money } from "@/lib/engine";
 import { ANCHORS } from "@/lib/fixture";
-import { query, roam, useRoam } from "@/lib/store";
+import { dataOf, query, roam, useRoam } from "@/lib/store";
 import Link from "next/link";
 
 function Using() {
   const { criteria: c, circle } = useRoam();
-  const plain = [c.place.trim(), dateLabel(c), guestLabel(c), c.who ? WHO_LABEL[c.who] : "", c.anchor ? `Walk to ${ANCHORS[c.anchor].name}${c.walk ? `, ${c.walk} min` : ""}` : "", c.budget ? `Budget ${money(c.budget)}` : ""].filter(Boolean);
+  const plain = [c.place.trim(), dateLabel(c), guestLabel(c), c.who ? WHO_LABEL[c.who] : "", c.anchor || c.near.trim() ? `Walk to ${c.anchor ? ANCHORS[c.anchor].name : c.near.trim()}${c.walk ? `, ${c.walk} min` : ""}` : "", c.budget ? `Budget ${money(c.budget)}` : ""].filter(Boolean);
   if (!plain.length && !c.want.length) return <p className="text-sm text-muted-foreground">Roam is using nothing yet.</p>;
   return (
     <div className="flex flex-wrap items-center gap-1.5" aria-label="What Roam is using">
@@ -31,12 +31,12 @@ function Using() {
 }
 
 function Board() {
-  const s = useRoam(); const rows = mapRows(s.result);
+  const s = useRoam(); const rows = mapRows(s.result); const d = dataOf(s);
   return (
     <div className="flex flex-col gap-4">
       <Using />
       {s.example && s.resume === "offer" && <ResumeCard />}
-      {rows.length > 0 && <div className="h-56 overflow-hidden rounded-xl border md:h-64 v2:rounded-none v3:rounded-[10px]"><StayMap rows={rows} anchor={s.criteria.anchor} className="h-full w-full" /></div>}
+      {rows.length > 0 && <div className="h-56 overflow-hidden rounded-xl border md:h-64 v2:rounded-none v3:rounded-[10px]"><StayMap rows={rows} anchor={d.anchor} walks={d.walks} className="h-full w-full" /></div>}
       {(s.first || (s.result && s.result.state !== "need")) && <ResultList compact />}
       {rows.length > 0 && <p className="text-sm"><Link className="underline underline-offset-4" href={"/results/" + query()}>Open these in the full results view</Link></p>}
     </div>
@@ -44,7 +44,7 @@ function Board() {
 }
 
 export default function WorkspacePage() {
-  const s = useBoot(); const wide = useWide();
+  const s = useSearch(); const wide = useWide();
   const n = mapRows(s.result).length;
   return (
     <div className="flex h-dvh flex-col">

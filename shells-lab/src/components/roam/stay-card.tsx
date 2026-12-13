@@ -4,11 +4,10 @@ import { motion } from "motion/react";
 import { Check, CircleHelp, Clock, Footprints, Star, X, CalendarCheck, CalendarX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Row, money, sellerName, taxLabel } from "@/lib/engine";
-import { READ_TIME } from "@/lib/fixture";
+import { Row, cancelLabel, money, ratingText, sellerName, taxLabel } from "@/lib/engine";
 import { query, roam, useRoam } from "@/lib/store";
 import { cn } from "@/lib/utils";
-import { Photo } from "./shell";
+import { StayPhoto } from "./shell";
 
 export function CircleBadge({ badge, className }: { badge: NonNullable<Row["badge"]>; className?: string }) {
   return (
@@ -37,12 +36,13 @@ export function Price({ row, className }: { row: Row; className?: string }) {
   return (
     <p className={cn("num leading-tight", className)}>
       <span className="font-heading text-2xl v2:text-3xl">{money(row.total)}</span>
-      <span className={cn("ml-1.5 text-xs", row.offer.taxIn ? "text-muted-foreground" : "font-medium text-warn")}>{row.perNight ? "a night" : "total"} · {taxLabel(row.offer)}</span>
+      <span className={cn("ml-1.5 text-xs", row.offer.taxIn ? "text-muted-foreground" : "font-medium text-warn")}>{row.perNight ? "a night" : row.rooms > 1 && row.offer.total != null ? `total for ${row.rooms} rooms` : "total"} · {taxLabel(row.offer)}</span>
     </p>
   );
 }
 
 export function SourceLine({ row, className }: { row: Row; className?: string }) {
+  const READ_TIME = useRoam().result?.readTime ?? "";
   return (
     <p className={cn("flex items-center gap-1.5 text-xs text-muted-foreground", className)}>
       <Clock className="size-3.5" aria-hidden />
@@ -52,8 +52,8 @@ export function SourceLine({ row, className }: { row: Row; className?: string })
 }
 
 export function StayCard({ row, kind, compact }: { row: Row; kind: "pick" | "other" | "trade"; compact?: boolean }) {
-  const { sel, hover } = useRoam();
-  const id = row.stay.id; const on = sel === id;
+  const { sel, hover, quoting } = useRoam();
+  const id = row.stay.id; const on = sel === id; const live = !!row.stay.live;
   return (
     <motion.article layout="position" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.22, ease: [0.2, 0.7, 0.2, 1] }}
       data-stay={id} data-kind={kind} aria-label={row.stay.name}
@@ -68,7 +68,7 @@ export function StayCard({ row, kind, compact }: { row: Row; kind: "pick" | "oth
       )}>
       <button type="button" onClick={() => roam.select(on ? null : id)} aria-pressed={on} aria-label={`Show ${row.stay.name} on the map`}
         className={cn("relative block w-full overflow-hidden bg-muted", compact ? "aspect-[16/9] md:aspect-auto md:h-full md:min-h-48" : "aspect-[4/3] md:v1:aspect-auto md:v1:h-full md:v1:min-h-64 md:v3:aspect-auto md:v3:h-full md:v3:min-h-60 v2:aspect-[16/10]")}>
-        <Photo id={row.stay.photo} sizes={compact ? "(max-width:900px) 100vw, 360px" : "(max-width:900px) 100vw, 640px"} className="transition-transform duration-500 group-hover:scale-[1.02]" />
+        <StayPhoto stay={row.stay} sizes={compact ? "(max-width:900px) 100vw, 360px" : "(max-width:900px) 100vw, 640px"} className="transition-transform duration-500 group-hover:scale-[1.02]" />
         {kind === "pick" && <span className="absolute left-3 top-3 bg-roam px-2.5 py-1 text-xs font-semibold text-roam-ink rounded-full v2:rounded-none v3:rounded-md">Roam&apos;s pick</span>}
       </button>
       <div className={cn("flex flex-col gap-3 p-4 md:p-5 v2:px-0 v2:pt-4", compact && "gap-2 md:p-4 v2:md:px-4")}>
@@ -82,18 +82,21 @@ export function StayCard({ row, kind, compact }: { row: Row; kind: "pick" | "oth
           <h3 className={cn("text-xl leading-snug v2:text-3xl v2:leading-tight", compact && "text-lg v2:text-2xl")}>{row.stay.name}</h3>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
             <span>{row.stay.area}</span>
-            <span className="num flex items-center gap-1"><Star className="size-3.5" aria-hidden />{row.stay.rating.toFixed(1)}</span>
+            <span className="num flex items-center gap-1"><Star className="size-3.5" aria-hidden />{ratingText(row.stay)}</span>
             {row.walk && <span className="num flex items-center gap-1"><Footprints className="size-3.5" aria-hidden />{row.walk.min} min to {row.walk.anchor}</span>}
-            <span className="flex items-center gap-1">{row.offer.free ? <CalendarCheck className="size-3.5 text-good" aria-hidden /> : <CalendarX className="size-3.5" aria-hidden />}{row.offer.free ? "Free cancellation" : "Non-refundable"}</span>
+            <span className="flex items-center gap-1">{row.offer.free ? <CalendarCheck className="size-3.5 text-good" aria-hidden /> : <CalendarX className="size-3.5" aria-hidden />}{cancelLabel(row.offer)}</span>
           </p>
         </div>
         <Ticks row={row} />
+        {live && row.unread && kind === "trade" && (
+          <Button variant="outline" className="h-10 w-fit" disabled={quoting.includes(id)} onClick={() => roam.rooms(id)}>{quoting.includes(id) ? "Reading the rooms" : "Read the rooms"}</Button>
+        )}
         {row.badge && <CircleBadge badge={row.badge} />}
         <div className="mt-auto flex items-end justify-between gap-3 pt-1">
           <div>
             <Price row={row} />
             <Tooltip><TooltipTrigger asChild><button type="button" className="mt-1 rounded text-left"><SourceLine row={row} /></button></TooltipTrigger>
-              <TooltipContent>The price Roam read on the seller&apos;s page for this room. Fixture data in this prototype.</TooltipContent></Tooltip>
+              <TooltipContent>{live ? (row.room.id === "_" ? "The seller's total for these dates and guests. The seller did not name the room." : "The total Roam read on the seller's page for this room.") : "Sample data in the example."}</TooltipContent></Tooltip>
           </div>
           <Button asChild className="h-11 px-5"><Link href={"/stay/" + query({ id })}>View stay</Link></Button>
         </div>
