@@ -94,7 +94,7 @@ export default function StayPage() {
             {badge && <CircleBadge badge={badge} />}
             {searchable && best ? (
               <div className="rounded-xl border p-4 v2:rounded-none v3:rounded-[10px]">
-                <p className="text-xs uppercase tracking-wide text-muted-foreground">{best.room!.id === "_" ? "Lowest price for your party" : "Lowest price for a room that fits"}</p>
+                <p className="text-xs uppercase tracking-wide text-muted-foreground">{best.room!.id !== "_" ? "Lowest price for a room that fits" : best.verdict === "fits" && (s.criteria.want.length > 0 || s.criteria.budget) ? "Lowest price that fits what you asked" : "Lowest price for your party"}</p>
                 <p className="num mt-1"><span className="font-heading text-4xl">{money(best.total!)}</span>
                   <span className={cn("ml-2 text-sm", best.offer.taxIn ? "text-muted-foreground" : "font-medium text-warn")}>{c.datesOpen ? "a night" : c.rooms > 1 && best.offer.total != null ? `total for ${c.rooms} rooms` : "total"} · {taxLabel(best.offer)}</span></p>
                 <p className="mt-1 text-sm">{roomFacts(best.room!)}</p>
