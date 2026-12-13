@@ -239,6 +239,11 @@ function AddMore() {
 export function SearchFields({ entry }: { entry?: boolean }) {
   const { criteria: c } = useRoam();
   const [cal, setCal] = useState<"in" | "out" | null>(null);
+  // The first screen does not ask for a place to walk to. The row appears there only when the search already carries one
+  // (from the traveller's plans or a saved trip), so it is never applied out of sight. Edit search on the results page has it.
+  const carried = useRef(!!(c.anchor || c.near.trim() || c.walk));
+  if (c.anchor || c.near.trim() || c.walk) carried.current = true;
+  const walkRow = !entry || carried.current;
   const nights = c.checkIn && c.checkOut ? Math.round((parseDay(c.checkOut).getTime() - parseDay(c.checkIn).getTime()) / 86400000) : 0;
   return (
     <div role="search" aria-label="Stay search" className="flex flex-col gap-3">
@@ -252,13 +257,15 @@ export function SearchFields({ entry }: { entry?: boolean }) {
         <StepField id="f-children" label="Children" value={c.children} min={0} max={6} onChange={(n) => roam.set({ children: n }, { typing: true, label: `${n} child${n === 1 ? "" : "ren"}.` })} />
         <StepField id="f-rooms" label="Rooms" value={c.rooms} min={1} max={4} onChange={(n) => roam.set({ rooms: n }, { typing: true, label: `${n} room${n === 1 ? "" : "s"}.` })} />
       </div>
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-[2fr_1fr_1.15fr_1fr]">
-        <Field label="Walk to" htmlFor="f-walk" className="col-span-2 md:col-span-1"><WalkField c={c} /></Field>
-        <Field label="Walking limit" htmlFor="f-limit" className="col-span-2 md:col-span-1">
-          <Select id="f-limit" value={c.walk ? String(c.walk) : ""} onChange={(v) => roam.set({ walk: v ? Number(v) : null }, { label: v ? `Walking limit ${v} minutes.` : "Walking limit removed." })}>
-            <option value="">No limit</option>{LIMITS.map((m) => <option key={m} value={m}>{m} minutes</option>)}
-          </Select>
-        </Field>
+      <div className={cn("grid grid-cols-2 gap-2", walkRow && "md:grid-cols-[2fr_1fr_1.15fr_1fr]")}>
+        {walkRow && <>
+          <Field label="Walk to" htmlFor="f-walk" className="col-span-2 md:col-span-1"><WalkField c={c} /></Field>
+          <Field label="Walking limit" htmlFor="f-limit" className="col-span-2 md:col-span-1">
+            <Select id="f-limit" value={c.walk ? String(c.walk) : ""} onChange={(v) => roam.set({ walk: v ? Number(v) : null }, { label: v ? `Walking limit ${v} minutes.` : "Walking limit removed." })}>
+              <option value="">No limit</option>{LIMITS.map((m) => <option key={m} value={m}>{m} minutes</option>)}
+            </Select>
+          </Field>
+        </>}
         <Field label="Budget" htmlFor="f-budget"><BudgetField c={c} /></Field>
         <Field label="Budget is for" htmlFor="f-per">
           <Select id="f-per" value={c.budgetPer} onChange={(v) => roam.set({ budgetPer: v === "night" ? "night" : "total" }, { label: v === "night" ? "Budget is per night." : "Budget is for the whole stay." })}>
