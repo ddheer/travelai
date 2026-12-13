@@ -29,7 +29,24 @@ export type Dataset = {
   asked: string[]; failed: string[]; readTime: string; notes: string[];
   partial?: boolean;                                              // first prices only: the slower sellers are still being read
   counts?: Record<string, number>;                                // stays each seller returned
+  why?: Record<string, string>;                                   // why a seller has no prices: the search's own reason code
 };
+// Why a seller has no prices, in plain words. "not_located" means the seller was never asked: it is searched by map position.
+export function whyShort(code?: string) {
+  return code === "not_located" ? "not searched" : code === "timeout" ? "took too long" : code === "not_connected" ? "not connected" : "could not be reached";
+}
+const names = (l: string[]) => l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`;
+export function whyText(failed: string[], why: Record<string, string> = {}, place = ""): { text: string; again: boolean } {
+  const of = (codes: string[]) => failed.filter((f) => codes.includes(why[f] ?? "other"));
+  const lost = of(["not_located"]), slow = of(["timeout"]), off = of(["not_connected"]);
+  const rest = failed.filter((f) => !lost.includes(f) && !slow.includes(f) && !off.includes(f));
+  const p: string[] = [];
+  if (lost.length) p.push(`${names(lost)} ${lost.length === 1 ? "was" : "were"} not searched, because Roam could not find ${place ? `“${place}”` : "this place"} on the map and ${lost.length === 1 ? "it searches" : "they search"} by map position. Choose the place from the list under Edit search.`);
+  if (slow.length) p.push(`${names(slow)} took too long to answer.`);
+  if (rest.length) p.push(`${names(rest)} could not be reached.`);
+  if (off.length) p.push(`${names(off)} ${off.length === 1 ? "is" : "are"} not connected in this preview.`);
+  return { text: p.join(" "), again: slow.length + rest.length > 0 };
+}
 export function fixtureData(c: Criteria): Dataset {
   const a = c.anchor ? ANCHORS[c.anchor] : null;
   const walks: Dataset["walks"] = {};
@@ -85,7 +102,7 @@ export type Result = {
   reason?: string;
   bends: Bend[];
   pick: Row | null; others: Row[]; tradeoffs: Row[]; aside: Row[];
-  asked: string[]; failed: string[];
+  asked: string[]; failed: string[]; why?: Record<string, string>;
   readTime: string;
   live: boolean; notes: string[]; read: number;     // read: how many stays the search returned
 };
@@ -214,7 +231,7 @@ export function precheck(c: Criteria, live: boolean): { state: "need" | "invalid
 }
 export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean } = {}, d: Dataset = fixtureData(c)): Result {
   const failed = d.live ? d.failed : opt.failed ?? [];
-  const base: Result = { state: "need", missing: [], bends: [], pick: null, others: [], tradeoffs: [], aside: [], asked: d.asked, failed, readTime: d.readTime, live: d.live, notes: d.notes, read: d.stays.length };
+  const base: Result = { state: "need", missing: [], bends: [], pick: null, others: [], tradeoffs: [], aside: [], asked: d.asked, failed, why: d.why, readTime: d.readTime, live: d.live, notes: d.notes, read: d.stays.length };
   const pre = precheck(c, d.live);
   if (pre.state === "need") return { ...base, missing: pre.missing };
   if (pre.state === "invalid") return { ...base, state: "invalid", reason: pre.reason };

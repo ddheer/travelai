@@ -34,7 +34,7 @@ export type State = {
   seen: Record<string, Seen>;                    // totals the traveller brought back from a card or member site; memory only
   progress: Progress | null;                     // a live search in flight: when it started and what each seller has done
 };
-export type Progress = { since: number; sellers: { name: string; state: "reading" | "done" | "failed"; count: number }[] };
+export type Progress = { since: number; sellers: { name: string; state: "reading" | "done" | "failed"; count: number; why?: string }[] };
 export const SELLERS_ALL = ["Trivago", "Tripadvisor", "Expedia", "Booking.com", "Airbnb"];
 const FAST = ["Trivago", "Tripadvisor"];       // these answer in a few seconds; their prices are shown first
 const SLOW = SELLERS_ALL.filter((n) => !FAST.includes(n));
@@ -81,7 +81,7 @@ function fail(e: unknown) {
 }
 function marked(p: Progress | null, d: Dataset, rest: "reading" | "failed"): Progress | null {
   if (!p) return null;
-  return { ...p, sellers: p.sellers.map((x) => d.asked.includes(x.name) ? { ...x, state: d.failed.includes(x.name) ? "failed" : "done", count: d.counts?.[x.name] ?? 0 } : x.state === "reading" ? { ...x, state: rest } : x) };
+  return { ...p, sellers: p.sellers.map((x) => d.asked.includes(x.name) ? { ...x, state: d.failed.includes(x.name) ? "failed" : "done", count: d.counts?.[x.name] ?? 0, why: d.why?.[x.name] } : x.state === "reading" ? { ...x, state: rest } : x) };
 }
 type Flight = { key: string; my: number; criteria: Criteria; first: Dataset | null; label: string; quiet: boolean; done: boolean };
 let flight: Flight | null = null;

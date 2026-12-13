@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Result, Row, dateLabel, guestLabel, money, tidy } from "@/lib/engine";
+import { Result, Row, dateLabel, guestLabel, money, tidy, whyShort, whyText } from "@/lib/engine";
 import { EXAMPLE, STAY } from "@/lib/fixture";
 import { Progress as Prog, query, roam, useRoam } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -75,7 +75,7 @@ export function Sellers({ p, note }: { p: Prog; note?: string }) {
           <li key={x.name} className="flex items-center gap-1.5">
             {x.state === "reading" ? <Loader2 className="size-3.5 animate-spin text-muted-foreground" aria-hidden /> : x.state === "done" ? <Check className="size-3.5 text-good" aria-hidden /> : <X className="size-3.5 text-warn" aria-hidden />}
             <span>{x.name}</span>
-            <span className="num text-muted-foreground">{x.state === "reading" ? "reading" : x.state === "done" ? `${x.count} stay${x.count === 1 ? "" : "s"}` : "did not reply"}</span>
+            <span className="num text-muted-foreground">{x.state === "reading" ? "reading" : x.state === "done" ? `${x.count} stay${x.count === 1 ? "" : "s"}` : whyShort(x.why)}</span>
           </li>
         ))}
       </ul>
@@ -183,14 +183,15 @@ export function ResultList({ compact }: { compact?: boolean }) {
     return <div aria-busy="true"><p className="mb-3 text-sm text-muted-foreground" role="status">{s.stage}. Reading the rooms of the lowest-priced stays takes up to a minute.</p><SkeletonCards /></div>;
   if (r.state === "invalid" || r.state === "none")
     return <div className={cn("flex flex-col gap-4 transition-opacity", s.pending && "opacity-60")} aria-busy={s.pending}><Calm r={r} /><Aside rows={r.aside} open /></div>;
+  const why = whyText(r.failed, r.why, s.criteria.place);
   return (
     <div className={cn("flex flex-col gap-6 transition-opacity duration-200", s.pending && !s.progress && "opacity-60")} aria-busy={s.pending}>
       {s.progress && <Sellers p={s.progress} note={dataOf0(s)?.partial ? "First prices are in. The other sellers are still being read" : undefined} />}
       {!s.progress && r.failed.length > 0 && (
         <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-warn/40 bg-card px-4 py-2.5 text-sm">
           <TriangleAlert className="size-4 text-warn" aria-hidden />
-          <span className="min-w-0 flex-1 basis-56">{r.failed.join(", ")} did not reply. Prices are from {r.asked.length - r.failed.length} of {r.asked.length} sellers, so a lower price may be missing.</span>
-          {r.live ? <Button variant="outline" className="h-10" onClick={() => roam.again()}><RefreshCw aria-hidden />Search again</Button>
+          <span className="min-w-0 flex-1 basis-56">{r.live ? why.text : `${r.failed.join(", ")} did not reply.`} Prices are from {r.asked.length - r.failed.length} of {r.asked.length} sellers, so a lower price may be missing.</span>
+          {r.live ? why.again && <Button variant="outline" className="h-10" onClick={() => roam.again()}><RefreshCw aria-hidden />Search again</Button>
             : r.failed.map((f) => <Button key={f} variant="outline" className="h-10" onClick={() => roam.retry(f)}><RefreshCw aria-hidden />Retry {f}</Button>)}
         </div>
       )}

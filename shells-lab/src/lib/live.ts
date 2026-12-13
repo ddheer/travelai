@@ -90,6 +90,7 @@ export async function liveSearch(c: Criteria, stage: (text: string) => void, sou
     asked: (j.sources ?? []).map((s: any) => String(s.name)), failed: (j.sources ?? []).filter((s: any) => !s.ok).map((s: any) => String(s.name)),
     readTime: clock(j.searched_at), notes,
     counts: Object.fromEntries((j.sources ?? []).map((s: any) => [String(s.name), Number(s.count) || 0])),
+    why: Object.fromEntries((j.sources ?? []).filter((s: any) => !s.ok).map((s: any) => [String(s.name), String(s.error?.code ?? "failed")])),
   };
   if (anchor && stays.length) {
     stage(`Measuring the walk to ${anchor.name}`);
