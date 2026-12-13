@@ -15,7 +15,9 @@ export function useStill() {
   return !!os || forced;
 }
 
-export function RoomBackdrop({ pick }: { pick: Pick | null }) {
+export const drawingNote = (name: string) => `Drawing your room in ${name} · about half a minute`;
+
+export function RoomBackdrop({ pick, drawing = null }: { pick: Pick | null; drawing?: string | null }) {
   const still = useStill();
   const [shown, setShown] = useState<Pick | null>(null);
   const want = pick?.image.id ?? null;
@@ -46,6 +48,11 @@ export function RoomBackdrop({ pick }: { pick: Pick | null }) {
       </AnimatePresence>
       {/* A soft fade into the page on a phone, where the room fills the top of the screen only. */}
       <div aria-hidden className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-b from-transparent to-background md:hidden" />
+      {drawing && !shown && (
+        <p role="status" data-drawing className="absolute left-3 top-[4.25rem] flex items-center gap-2 rounded bg-black/60 px-2 py-1 text-[11px] font-medium leading-none tracking-wide text-white md:left-auto md:right-4 md:top-[4.5rem]">
+          <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-white" />{drawingNote(drawing)}
+        </p>
+      )}
       <AnimatePresence>
         {shown && (
           <motion.figcaption key={shown.caption} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={t}
@@ -60,7 +67,7 @@ export function RoomBackdrop({ pick }: { pick: Pick | null }) {
 
 // The same place and season carried behind the results and the stay page, far quieter: blurred, washed with the page colour, and
 // never under a price, because every card keeps its solid surface. No image for the place means no wash, only the plain page.
-export function PlaceWash({ pick }: { pick: Pick | null }) {
+export function PlaceWash({ pick, drawing = null }: { pick: Pick | null; drawing?: string | null }) {
   const still = useStill();
   const [shown, setShown] = useState<Pick | null>(null);
   const want = pick?.image.id ?? null;
@@ -75,6 +82,8 @@ export function PlaceWash({ pick }: { pick: Pick | null }) {
   }, [want]);
   return (
     <AnimatePresence>
+      {drawing && !shown && <motion.p key="draw" role="status" data-drawing initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        className="pointer-events-none fixed right-4 top-0 z-40 hidden h-14 items-center gap-2 text-xs text-muted-foreground md:right-6 md:flex"><span aria-hidden className="size-1.5 animate-pulse rounded-full bg-muted-foreground" />{drawingNote(drawing)}</motion.p>}
       {/* The caption sits in the header's free corner, above the page, so no card can cover it. */}
       {shown && <motion.p key="cap" data-wash-caption initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
         className="pointer-events-none fixed right-4 top-0 z-40 hidden h-14 items-center text-xs text-muted-foreground md:right-6 md:flex">{shown.caption}</motion.p>}

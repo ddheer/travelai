@@ -14,6 +14,15 @@ module.exports = async function (req, res) {
   if (!scene.connected()) return sendError(res, 503, 'not_connected', 'The image service is not connected in this version.');
   const place = await scene.known(url.searchParams.get('place'));
   if (!place) return sendError(res, 404, 'unknown_place', 'No town, city or island is known by this name.');
+  // "Hyderabad" and "Hyderabad, Telangana, India" are one place. The request is sent on to the place's full name, so both share one image.
+  const asked = String(url.searchParams.get('place') || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const full = place.label.toLowerCase();
+  if (asked !== full) {
+    res.statusCode = 302;
+    res.setHeader('Location', '/api/scene?place=' + encodeURIComponent(full) + '&m=' + month);
+    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400');
+    return res.end();
+  }
   try {
     const bytes = await scene.make(place, scene.spanOf(month));
     res.statusCode = 200;

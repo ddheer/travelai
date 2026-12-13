@@ -12,7 +12,7 @@ import { RoomBackdrop } from "@/components/roam/room-backdrop";
 import { FooterLinks, Header, useBoot } from "@/components/roam/shell";
 import { dateLabel, guestLabel, missingOf, precheck, tidy } from "@/lib/engine";
 import { EXAMPLE } from "@/lib/fixture";
-import { usePlacePick } from "@/lib/scene";
+import { usePlaceScene } from "@/lib/scene";
 import { isLive, query, roam } from "@/lib/store";
 
 function Resume() {
@@ -39,7 +39,15 @@ export default function Stays() {
     roam.silence(true); document.documentElement.dataset.glass = "on";
     return () => { roam.silence(false); delete document.documentElement.dataset.glass; };
   }, []);
-  const pick = usePlacePick(place, c.checkIn, s.ready, 1200);
+  // An image is asked for once the place is settled: chosen from the list (a full name has a comma), or typed and then left for the next field.
+  const [inPlace, setInPlace] = useState(false);
+  useEffect(() => {
+    const at = () => setInPlace(document.activeElement?.id === "f-place");
+    const out = () => setTimeout(at, 0);
+    document.addEventListener("focusin", at); document.addEventListener("focusout", out);
+    return () => { document.removeEventListener("focusin", at); document.removeEventListener("focusout", out); };
+  }, []);
+  const { pick, drawing } = usePlaceScene(place, c.checkIn, s.ready, !inPlace || place.includes(","));
   const [say, setSay] = useState("");
   useEffect(() => { setSay(""); }, [c]);
   const go = () => {
@@ -57,7 +65,7 @@ export default function Stays() {
 
   return (
     <div className="relative flex min-h-svh flex-col">
-      <RoomBackdrop pick={pick} />
+      <RoomBackdrop pick={pick} drawing={drawing} />
       <Header glass />
       <main className="relative z-10 flex flex-1 flex-col px-3 pb-3 pt-[30svh] md:justify-center md:px-6 md:py-8">
         <div className="mx-auto w-full max-w-[1440px]">

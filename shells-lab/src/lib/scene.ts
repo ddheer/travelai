@@ -21,6 +21,8 @@ function ask(place: string, month: number) {
         ? { url: URL.createObjectURL(await r.blob()), name: decodeURIComponent(r.headers.get("x-roam-place") ?? "") } : null))
       .catch(() => null);
     made.set(key, p);
+    // A request that brought no image is not remembered, so the next look at this place asks again.
+    p.then((r) => { if (!r) made.delete(key); });
   }
   return p;
 }
@@ -38,26 +40,35 @@ function record(id: string, url: string, name: string, month: string): { place: 
   return { place: { id, name, label: name, names: [], qualifiers: [], bare: false, seasons: {} }, image };
 }
 
-// The image to show for a place and a check-in date: the fixed library first, then a generated one. `wait` holds back while the place is being typed.
-export function usePlacePick(place: string, checkIn: string | null, on = true, wait = 400): Pick | null {
+// The image to show for a place and a check-in date: the fixed library first, then a generated one.
+// `settled` is false while the place is still being typed, so a half-typed name that happens to be a town is not drawn.
+// `drawing` names the place while its image is being made, which takes about half a minute the first time.
+export function usePlaceScene(place: string, checkIn: string | null, on = true, settled = true): { pick: Pick | null; drawing: string | null } {
   const held = on ? pickImage(place, checkIn) : null;
   const [gen, setGen] = useState<Pick | null>(null);
+  const [drawing, setDrawing] = useState<string | null>(null);
   const text = place.trim();
   useEffect(() => {
-    setGen(null);
-    if (!on || held || text.length < 3) return;
+    setGen(null); setDrawing(null);
+    if (!on || !settled || held || text.length < 3) return;
     let live = true;
     const month = checkIn ? Number(checkIn.slice(5, 7)) : new Date().getMonth() + 1;
+    const typed = text.split(",")[0].trim();
+    // The note appears only if the image is not already at hand.
+    const note = setTimeout(() => { if (live) setDrawing(typed); }, 700);
     const t = setTimeout(() => {
       ask(text, month).then((r) => {
-        if (!live || !r) return;
-        const name = r.name || text.split(",")[0].trim();
+        clearTimeout(note);
+        if (!live) return;
+        setDrawing(null);
+        if (!r) return;
+        const name = r.name || typed;
         const id = "made-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + SPAN_MONTH[month - 1];
         setGen({ ...record(id, r.url, name, MONTHS[month - 1]), season: "winter", caption: `${name} · ${MONTHS[month - 1]} · Illustration` });
       });
-    }, wait);
-    return () => { live = false; clearTimeout(t); };
+    }, 300);
+    return () => { live = false; clearTimeout(t); clearTimeout(note); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, checkIn, on, held?.image.id]);
-  return held ?? gen;
+  }, [text, checkIn, on, settled, held?.image.id]);
+  return { pick: held ?? gen, drawing: held ? null : drawing };
 }

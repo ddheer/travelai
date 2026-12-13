@@ -11,7 +11,7 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StayMap } from "@/components/roam/map";
 import { PlaceWash } from "@/components/roam/room-backdrop";
-import { usePlacePick } from "@/lib/scene";
+import { usePlaceScene } from "@/lib/scene";
 import { Footer, Header, Photo, StayPhoto, useSearch, useWide } from "@/components/roam/shell";
 import { CircleBadge } from "@/components/roam/stay-card";
 import { Row, SellerLine, sameTrip, cancelLabel, dateLabel, fitsParty, guestLabel, holds, judge, missingOf, money, partyLabel, partyReason, perRoomNeed, priceOf, ratingText, roomFacts, roomsNeeded, sellerLines, sellerName, taxLabel } from "@/lib/engine";
@@ -26,7 +26,7 @@ export default function StayPage() {
   const [id, setId] = useState<string | null>(null);
   useEffect(() => { setId(new URLSearchParams(window.location.search).get("id") ?? ""); }, []);
   const c = s.criteria; const live = s.ready && isLive(c);
-  const wash = usePlacePick(c.place, c.checkIn, s.ready);
+  const wash = usePlaceScene(c.place, c.checkIn, s.ready);
   const d = dataOf(s);
   const stay = id === null ? null : d.stays.find((x) => x.id === id) ?? (!live && id === "" ? d.stays[0] : null);
   const searchable = missingOf(c).length === 0;
@@ -79,7 +79,7 @@ export default function StayPage() {
 
   return (
     <>
-      <PlaceWash pick={wash} />
+      <PlaceWash pick={wash.pick} drawing={wash.drawing} />
       <Header />
       <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-4 md:px-6 md:py-6">
         <Link href={"/results/" + query()} className="inline-flex h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />Results</Link>
