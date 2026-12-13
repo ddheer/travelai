@@ -2,7 +2,7 @@
 // Shared prototype state, held in memory and mirrored to the address bar. Nothing is written to browser storage.
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { Criteria, Dataset, EMPTY, Result, Row, Want, diffText, evaluate, fixtureData, missingOf, precheck } from "./engine";
+import { Criteria, Dataset, EMPTY, Result, Row, Want, Who, budgetTotal, diffText, evaluate, fixtureData, missingOf, precheck, tidy } from "./engine";
 import { EXAMPLE, Stay } from "./fixture";
 import { LiveError, fetchKey, liveQuote, liveSearch, setPass } from "./live";
 
@@ -32,13 +32,18 @@ export type State = {
   quoting: string[];                             // stays whose rooms are being read
   card: string;                                  // the card or membership being checked
   seen: Record<string, Seen>;                    // totals the traveller brought back from a card or member site; memory only
+  progress: Progress | null;                     // a live search in flight: when it started and what each seller has done
 };
+export type Progress = { since: number; sellers: { name: string; state: "reading" | "done" | "failed"; count: number }[] };
+export const SELLERS_ALL = ["Trivago", "Tripadvisor", "Expedia", "Booking.com", "Airbnb"];
+const FAST = ["Trivago", "Tripadvisor"];       // these answer in a few seconds; their prices are shown first
+const SLOW = SELLERS_ALL.filter((n) => !FAST.includes(n));
 export type Seen = { cash: number | null; points: number | null; balance: number | null };
 
 let state: State = {
   ready: false, variant: "4", example: false, resume: null, circle: null, criteria: EMPTY, result: null,
   pending: false, first: false, history: [], failed: [], sel: null, hover: null, note: "", members: [], membersUndecided: false, membersOpen: false,
-  data: null, stage: "", liveErr: null, quoting: [], card: "", seen: {},
+  data: null, stage: "", liveErr: null, quoting: [], card: "", seen: {}, progress: null,
 };
 const subs = new Set<() => void>();
 let committed: Snap = { criteria: EMPTY, result: null, circle: null };
@@ -69,22 +74,52 @@ function show(criteria: Criteria, d: Dataset, label: string, quiet: boolean, mor
     history: label ? [...state.history, before].slice(-20) : state.history, ...more });
   if (text && label && isShown(before.result) && !quiet) toast(text, { action: { label: "Undo", onClick: () => roam.undo() } });
 }
+const STILL = `First prices are in. Still reading ${SLOW.length > 1 ? SLOW.slice(0, -1).join(", ") + " and " + SLOW[SLOW.length - 1] : SLOW[0]}`;
 function fail(e: unknown) {
   const err = e instanceof LiveError ? { code: e.code, message: e.message } : { code: "failed", message: "The search could not be completed." };
-  put({ pending: false, first: false, stage: "", liveErr: err });
+  put({ pending: false, first: false, stage: "", liveErr: err, progress: null });
 }
+function marked(p: Progress | null, d: Dataset, rest: "reading" | "failed"): Progress | null {
+  if (!p) return null;
+  return { ...p, sellers: p.sellers.map((x) => d.asked.includes(x.name) ? { ...x, state: d.failed.includes(x.name) ? "failed" : "done", count: d.counts?.[x.name] ?? 0 } : x.state === "reading" ? { ...x, state: rest } : x) };
+}
+type Flight = { key: string; my: number; criteria: Criteria; first: Dataset | null; label: string; quiet: boolean; done: boolean };
+let flight: Flight | null = null;
+const list = (a: string[]) => (a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a[0] ?? "");
 function live(my: number, criteria: Criteria, label: string, quiet: boolean, wait: number) {
   const pre = precheck(criteria, true);
   if (pre.state !== "go") { const result = evaluate(criteria, {}, { live: true, key: "", stays: [], at: null, anchor: null, walks: {}, asked: [], failed: [], readTime: "", notes: [] }); committed = { criteria, result, circle: null }; put({ criteria, result, data: null, pending: false, first: false, liveErr: null }); return; }
   const have = cache.get(fetchKey(criteria));
   if (have) { show(criteria, have, label, quiet); sweep(my); return; }
+  // The same sellers are already being asked for this place, dates and party: a change to what matters re-orders the first prices and waits.
+  const key = fetchKey(criteria);
+  if (flight && !flight.done && flight.key === key) {
+    flight.my = my; flight.criteria = criteria; flight.quiet = quiet;
+    if (flight.first) show(criteria, flight.first, label, quiet, { pending: true, stage: STILL, progress: state.progress });
+    else { flight.label = label || flight.label; put({ criteria, pending: true }); }
+    return;
+  }
   // A new place, dates or party: the sellers are asked again. What is on screen stays until the new answer is ready.
-  put({ criteria, pending: true, first: !isShown(state.result), stage: "Reading prices", liveErr: null });
+  put({ criteria, pending: true, first: !isShown(state.result), stage: "Reading prices", liveErr: null,
+    progress: { since: Date.now(), sellers: SELLERS_ALL.map((name) => ({ name, state: "reading" as const, count: 0 })) } });
   timer = setTimeout(() => {
-    liveSearch(criteria, (stage) => { if (my === token) put({ stage }); }).then((d) => {
-      keep(d); if (my !== token) return;
-      show(criteria, d, label, quiet); sweep(my);
-    }, (e) => { if (my === token) fail(e); });
+    // Two requests leave together. The quick sellers put first prices on screen; the full answer replaces them when every seller has replied.
+    const f: Flight = { key, my, criteria, first: null, label, quiet, done: false }; flight = f;
+    liveSearch(criteria, () => {}, FAST).then((d) => {
+      if (f.done || !d.stays.length) return;
+      f.first = { ...d, partial: true };
+      if (f.my !== token) return;
+      show(f.criteria, f.first, f.label, f.quiet, { pending: true, stage: STILL, progress: marked(state.progress, d, "reading") }); f.label = "";
+    }, () => { /* the full answer still follows */ });
+    liveSearch(criteria, (stage) => { if (f.my === token && !f.first) put({ stage }); }).then((d) => {
+      f.done = true; if (flight === f) flight = null; keep(d); if (f.my !== token) return;
+      show(f.criteria, d, f.label, f.quiet, { progress: null }); sweep(f.my);
+    }, (e) => {
+      f.done = true; if (flight === f) flight = null; if (f.my !== token) return;
+      // The slower sellers did not answer. The first prices stay, marked as coming from fewer sellers, with a way to ask again.
+      if (f.first) show(f.criteria, { ...f.first, partial: false, asked: SELLERS_ALL, failed: [...f.first.failed, ...SLOW] }, "", true, { progress: null });
+      else fail(e);
+    });
   }, wait);
 }
 function swap(d: Dataset, stay: Stay): Dataset { const nd = { ...d, stays: d.stays.map((s) => (s.id === stay.id ? stay : s)) }; keep(nd); return nd; }
@@ -101,10 +136,10 @@ function rooms(stay: Stay, full: boolean): Promise<void> {
 // When a bed or a bathroom is asked for, the rooms of the lowest-priced candidates are read, four at a time, twice at most.
 function sweep(my: number, round = 0) {
   const d = state.data; const r = state.result; const c = state.criteria;
-  if (!d || !r || r.state === "need" || r.state === "invalid" || round > 1) return;
+  if (!d || d.partial || !r || r.state === "need" || r.state === "invalid" || round > 1) return;
   if (!c.want.includes("queen") && !c.want.includes("bath")) return;
   const done = swept.get(d.key) ?? 0; if (done >= SWEEP_MAX) return;
-  const roomOnly = (x: Row) => x.unread && x.fails.length > 0 && x.fails.every((f) => f.key === "queen" || f.key === "bath") && (!c.budget || x.total <= c.budget);
+  const roomOnly = (x: Row) => x.unread && x.fails.length > 0 && x.fails.every((f) => f.key === "queen" || f.key === "bath") && (!budgetTotal(c) || x.total <= budgetTotal(c)!);
   const cand = [...r.tradeoffs, ...r.aside].filter(roomOnly).filter((x) => !r.pick || x.total < r.pick.total).sort((a, b) => a.total - b.total).slice(0, Math.min(4, SWEEP_MAX - done));
   if (!cand.length) return;
   swept.set(d.key, done + cand.length);
@@ -123,7 +158,6 @@ function syncUrl() {
 // The query string that carries the current state to another page.
 export function query(extra?: URLSearchParams | Record<string, string>) {
   const q = new URLSearchParams();
-  q.set("v", state.variant);
   if (state.example) q.set("ex", "1");
   if (JSON.stringify(state.criteria) !== JSON.stringify(EMPTY)) q.set("c", JSON.stringify(state.criteria));
   if (state.circle === "use" || state.circle === "no") q.set("circ", state.circle);
@@ -138,12 +172,12 @@ export const roam = {
   init() {
     if (state.ready || typeof window === "undefined") return;
     const q = new URLSearchParams(window.location.search);
-    const variant = (["1", "2", "3", "4"].includes(q.get("v") ?? "") ? q.get("v") : "4") as Variant;
+    const variant = "4" as Variant;   // one identity: the modern product base with the warm layer
     document.documentElement.dataset.variant = variant;
     const ex = q.get("ex");
     let criteria = EMPTY; let resume: State["resume"] = null; let circle: State["circle"] = null;
-    if (q.get("c")) { try { criteria = { ...EMPTY, ...JSON.parse(q.get("c")!) }; resume = "used"; } catch { /* ignore a broken link */ } }
-    else if (ex === "2") { criteria = { ...EMPTY, ...EXAMPLE, want: [...EXAMPLE.want] }; resume = "used"; }
+    if (q.get("c")) { try { criteria = tidy(JSON.parse(q.get("c")!)); resume = "used"; } catch { /* ignore a broken link */ } }
+    else if (ex === "2") { criteria = tidy({ ...EXAMPLE, want: [...EXAMPLE.want] }); resume = "used"; }
     else if (ex) resume = "offer";
     if (ex && resume === "used") circle = q.get("circ") === "use" ? "use" : q.get("circ") === "no" ? "no" : "offer";
     const failed = (q.get("fail") ?? "").split(",").filter(Boolean);
@@ -155,7 +189,7 @@ export const roam = {
   },
   loadExample() { put({ example: true, resume: "offer" }); },
   resume() {
-    const criteria: Criteria = { ...EMPTY, ...EXAMPLE, want: [...EXAMPLE.want] };
+    const criteria: Criteria = tidy({ ...EXAMPLE, want: [...EXAMPLE.want] });
     put({ resume: "used", circle: "offer" });
     roam.search(criteria, "Saved trip resumed.", false, silent);
   },
@@ -171,11 +205,26 @@ export const roam = {
     if (!has && w === "r9") want = want.filter((x) => x !== "r8");
     roam.set({ want }, { label: `${label(w)} ${has ? "removed" : "added"}.` });
   },
+  toggleWho(w: Who) {
+    const has = state.criteria.who.includes(w);
+    roam.set({ who: has ? state.criteria.who.filter((x) => x !== w) : [...state.criteria.who, w] });
+  },
+  // What the traveller adds in their own words. A phrase Roam can check turns its chip on; anything else is kept as written.
+  addMore(text: string): string {
+    const t = text.replace(/\s+/g, " ").trim().slice(0, 80); if (!t) return "";
+    const k: Want | null = /\b(queen|king)\b/i.test(t) ? "queen" : /private\s+bath/i.test(t) ? "bath" : /free\s+cancel|refundable/i.test(t) ? "free" : /\b9(\.0)?\s*(\+|or more|and up)|rated\s*9/i.test(t) ? "r9" : /\b8(\.0)?\s*(\+|or more|and up)|rated\s*8/i.test(t) ? "r8" : null;
+    if (k) { if (!state.criteria.want.includes(k)) roam.toggleWant(k); return `Roam can check that: ${label(k)} is on.`; }
+    if (state.criteria.more.some((x) => x.toLowerCase() === t.toLowerCase())) return "That is already added.";
+    if (state.criteria.more.length >= 8) return "Eight is the most Roam keeps for one search.";
+    roam.set({ more: [...state.criteria.more, t] }, { label: `Added: ${t}.` });
+    return `Added. Sellers' data cannot confirm “${t}” yet, so it does not change the order. It stays on every stay for you to check.`;
+  },
+  removeMore(i: number) { roam.set({ more: state.criteria.more.filter((_, n) => n !== i) }, { label: "Removed." }); },
   // Fields update at once; results follow after a short read. Old results stay on screen until the new ones are ready.
   search(criteria: Criteria, label: string, typing = false, quiet = false) {
     const my = ++token; if (timer) clearTimeout(timer);
     const need = missingOf(criteria).length > 0;
-    if (need) { committed = { criteria, result: null, circle: state.circle }; put({ criteria, result: null, pending: false, first: false, sel: null, liveErr: null, stage: "" }); return; }
+    if (need) { committed = { criteria, result: null, circle: state.circle }; put({ criteria, result: null, pending: false, first: false, sel: null, liveErr: null, stage: "", progress: null }); return; }
     if (isLive(criteria)) {
       // The Stays entry only fills fields. The sellers are asked when the results page opens.
       if (silent) { committed = { criteria, result: null, circle: null }; put({ criteria, result: null, data: null, pending: false, first: false }); return; }
@@ -198,7 +247,7 @@ export const roam = {
     token++; if (timer) clearTimeout(timer);
     committed = prev;
     const data = isLive(prev.criteria) ? cache.get(fetchKey(prev.criteria)) ?? null : null;
-    put({ criteria: prev.criteria, result: prev.result, circle: prev.circle, data, history: state.history.slice(0, -1), pending: false, first: false, stage: "", liveErr: null, note: "Restored the previous search." });
+    put({ criteria: prev.criteria, result: prev.result, circle: prev.circle, data, history: state.history.slice(0, -1), pending: false, first: false, stage: "", liveErr: null, progress: null, note: "Restored the previous search." });
     toast("Restored the previous search.");
   },
   canUndo() { return state.history.length > 0; },

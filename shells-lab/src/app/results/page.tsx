@@ -16,7 +16,7 @@ export default function ResultsPage() {
     : <div className="grid h-full place-items-center bg-muted px-6 text-center text-sm text-muted-foreground">Stays appear here after a search.</div>;
   return (
     <>
-      <Header active="results" />
+      <Header />
       <CriteriaBar />
       <Progress on={s.pending} />
       <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 md:px-6">
@@ -30,7 +30,7 @@ export default function ResultsPage() {
           <Tabs defaultValue="list" className="py-4">
             <TabsList className="grid h-12 w-full grid-cols-2">
               <TabsTrigger value="list" className="h-10"><List aria-hidden />List</TabsTrigger>
-              <TabsTrigger value="map" className="h-10" disabled={!has}><MapIcon aria-hidden />Map</TabsTrigger>
+              <TabsTrigger value="map" className="h-10"><MapIcon aria-hidden />Map</TabsTrigger>
             </TabsList>
             <TabsContent value="list" className="pt-3"><ResultList /></TabsContent>
             <TabsContent value="map" className="pt-3"><div className="h-[62vh] overflow-hidden rounded-xl border v2:rounded-none">{map}</div></TabsContent>

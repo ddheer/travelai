@@ -52,12 +52,12 @@ export default function StayPage() {
   const lines = useMemo(() => (stay && searchable ? sellerLines(stay, c, s.failed, d) : []), [stay, c, d, s.failed, searchable]);
   const best = lines.find((l) => l.best);
 
-  if (!s.ready || id === null) return <><Header active="stay" /><main className="flex-1" /></>;
+  if (!s.ready || id === null) return <><Header /><main className="flex-1" /></>;
   if (!stay) {
     const waiting = live && searchable && !s.liveErr && (s.pending || s.first || !s.data);
     return (
       <>
-        <Header active="stay" />
+        <Header />
         <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-6 md:px-6">
           <Link href={"/results/" + query()} className="inline-flex h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />Results</Link>
           {waiting ? (
@@ -72,13 +72,13 @@ export default function StayPage() {
     );
   }
   const walk = d.walks[stay.id] && d.anchor ? { ...d.walks[stay.id], anchor: d.anchor.name } : null;
-  const badge = s.circle === "use" && stay.circle ? { name: stay.circle.name, how: stay.circle.how, same: c.who === stay.circle.who } : null;
+  const badge = s.circle === "use" && stay.circle ? { name: stay.circle.name, how: stay.circle.how, same: c.who.includes(stay.circle.who === "couple" ? "partner" : (stay.circle.who as "solo")) } : null;
   const mapRow = best && best.total !== null && best.room ? [{ kind: "pick" as const, row: { stay, offer: best.offer, room: best.room, total: best.total, perNight: c.datesOpen, rooms: c.rooms, checks: [], fails: [], walk, badge: null, others: 0 } as Row }] : [];
   const lowest = lines.filter((l) => l.total !== null).sort((a, b) => a.total! - b.total!)[0];
 
   return (
     <>
-      <Header active="stay" />
+      <Header />
       <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-4 md:px-6 md:py-6">
         <Link href={"/results/" + query()} className="inline-flex h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />Results</Link>
         <div className="mt-1 grid gap-6 md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] md:gap-8">
@@ -99,7 +99,7 @@ export default function StayPage() {
                   <span className={cn("ml-2 text-sm", best.offer.taxIn ? "text-muted-foreground" : "font-medium text-warn")}>{c.datesOpen ? "a night" : c.rooms > 1 && best.offer.total != null ? `total for ${c.rooms} rooms` : "total"} · {taxLabel(best.offer)}</span></p>
                 <p className="mt-1 text-sm">{roomFacts(best.room!)}</p>
                 <p className="mt-1 text-xs text-muted-foreground">{sellerName(best.offer)} · {best.room!.id === "_" ? "room not named" : best.offer.checked ? "room checked" : "room not yet checked"} · {cancelLabel(best.offer).toLowerCase()} · read {readTime}</p>
-                <Button asChild className="mt-4 h-12 w-full text-base"><Link href={"/book/" + query({ id: stay.id, seller: sellerName(best.offer) })}>Book together</Link></Button>
+                <Button asChild className="mt-4 h-12 w-full text-base"><Link href={"/book/" + query({ id: stay.id, seller: sellerName(best.offer) })}>Book this stay</Link></Button>
               </div>
             ) : searchable ? (
               <div className="rounded-xl border border-dashed p-4 text-sm v2:rounded-none">
@@ -116,6 +116,13 @@ export default function StayPage() {
             )}
             {busy && best && <p role="status" className="text-sm text-muted-foreground">Reading the rooms and asking every seller again.</p>}
             {stay.quoteNote && !busy && <p role="status" className="text-sm text-muted-foreground">{stay.quoteNote}</p>}
+            {c.more.length > 0 && (
+              <div className="rounded-xl border border-dashed p-4 text-sm">
+                <p className="font-medium">For you to check on the seller&apos;s page</p>
+                <ul className="mt-1 list-disc pl-5">{c.more.map((m) => <li key={m}>{m}</li>)}</ul>
+                <p className="mt-1 text-muted-foreground">Sellers&apos; data cannot confirm {c.more.length === 1 ? "this" : "these"} yet.</p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -123,7 +130,7 @@ export default function StayPage() {
           <TabsList className="h-11">
             <TabsTrigger value="sellers" className="h-9 px-4">Sellers</TabsTrigger>
             <TabsTrigger value="rooms" className="h-9 px-4">Rooms</TabsTrigger>
-            <TabsTrigger value="walk" className="h-9 px-4" disabled={!walk}>Walk</TabsTrigger>
+            {walk && <TabsTrigger value="walk" className="h-9 px-4">Walk</TabsTrigger>}
           </TabsList>
 
           <TabsContent value="sellers" className="pt-4">

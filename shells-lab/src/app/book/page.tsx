@@ -1,18 +1,20 @@
 "use client";
-// Book together: the hand-off to the seller, the card or member price check, and the return step.
-// Nothing on this page books or pays. The seller's site opens in a new tab, labelled, and the traveller does the rest there.
+// Booking: the path Roam's routing chose for this seller, the card or member price check, and the return step.
+// Nothing on this page books or pays. The path is chosen after the pick; it never changes which stay or seller was picked.
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { ArrowLeft, ChevronDown, ExternalLink, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CardCheck } from "@/components/roam/cards";
 import { Memberships } from "@/components/roam/memberships";
 import { Footer, Header, StayPhoto, useSearch } from "@/components/roam/shell";
 import { cancelLabel, dateLabel, guestLabel, missingOf, money, roomFacts, sellerLines, sellerName, taxLabel } from "@/lib/engine";
-import { handOff } from "@/lib/routing";
-import { dataOf, isLive, query } from "@/lib/store";
+import { PATHS, Path, approvedRequest, route } from "@/lib/routing";
+import { dataOf, isLive, query, roam } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 type Booked = { where: string; number: string; total: number | null };
@@ -43,6 +45,13 @@ export default function BookPage() {
   const [paste, setPaste] = useState(""); const [where, setWhere] = useState("");
   const [booked, setBooked] = useState<Booked | null>(null);
   const ret = useRef<HTMLElement>(null);
+  // Consent and the price checkpoint, both for this visit only.
+  const [ask, setAsk] = useState(false); const [agreed, setAgreed] = useState<string[]>([]);
+  const [base, setBase] = useState<Record<string, number>>({});
+  const [saw, setSaw] = useState("");
+  const key = line ? sellerName(line.offer) : "";
+  useEffect(() => { if (key && line?.total != null && base[key] === undefined) setBase((b) => ({ ...b, [key]: line.total! })); }, [key, line?.total, base]);
+  useEffect(() => { setAsk(false); }, [key]);
   const open = (name: string) => setOpened((o) => (o.includes(name) ? o : [...o, name]));
   useEffect(() => {
     if (!opened.length) return;
@@ -50,11 +59,11 @@ export default function BookPage() {
     document.addEventListener("visibilitychange", f); return () => document.removeEventListener("visibilitychange", f);
   }, [opened.length]);
 
-  if (!s.ready || !q) return <><Header active="book" /><main className="flex-1" /></>;
+  if (!s.ready || !q) return <><Header /><main className="flex-1" /></>;
   if (!stay)
     return (
       <>
-        <Header active="book" />
+        <Header />
         <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 md:px-6">
           <p role="status" className="text-sm text-muted-foreground">{live && searchable && !s.liveErr && (s.pending || s.first || !s.data) ? `${s.stage || "Reading prices"}. A live search takes up to a minute.` : "This stay is not in the current search."}</p>
           <Button asChild variant="outline" className="mt-3 h-11"><Link href={"/results/" + query()}>Go to the results</Link></Button>
@@ -63,6 +72,12 @@ export default function BookPage() {
       </>
     );
   const site = line ? line.offer.seller : "";
+  const r = line ? route(line.offer.seller, line.offer.via) : null;
+  const was = key ? base[key] : undefined;
+  const changed = line?.total != null && was !== undefined && was !== line.total;
+  const reading = live && (s.pending || s.first);
+  const sawN = /^\d{2,6}$/.test(saw.replace(/[$,\s]/g, "")) ? Number(saw.replace(/[$,\s]/g, "")) : null;
+  const request = line && r ? approvedRequest({ stay: stay.name, place: c.place.trim(), dates: dateLabel(c), guests: guestLabel(c), room: line.room!.id === "_" ? "the room at this price; the seller did not name it" : roomFacts(line.room!), total: `${money(line.total!)}, ${taxLabel(line.offer)}`, seller: r.seller }) : "";
   const full = line ? sellerName(line.offer) : "";
   const trip = [c.place.trim(), c.checkIn, c.checkOut].filter(Boolean).join(" ");
   const href = line?.offer.url ? `/go?u=${encodeURIComponent(line.offer.url)}&stay=${encodeURIComponent(stay.name)}&trip=${encodeURIComponent(trip)}&room=${encodeURIComponent(line.room?.name ?? "")}` : "";
@@ -71,32 +86,59 @@ export default function BookPage() {
 
   return (
     <>
-      <Header active="book" />
+      <Header />
       <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-4 md:px-6 md:py-6">
         <Link href={"/stay/" + query({ id: stay.id })} className="inline-flex h-11 items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4" aria-hidden />{stay.name}</Link>
-        <h1 className="mt-1 text-3xl md:text-4xl v2:text-5xl">Book together</h1>
+        <h1 className="mt-1 text-3xl md:text-4xl">Book this stay</h1>
 
         <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="order-2 flex min-w-0 flex-col gap-5 lg:order-1">
-            <section aria-label="Book with the seller" className="rounded-xl border bg-card p-4 md:p-5 v2:rounded-none v3:rounded-[10px]">
-              {line ? (
+            <section aria-label="Book with the seller" className="rounded-xl border bg-card p-4 md:p-5">
+              {line && r ? (
                 <>
-                  <h2 className="text-lg font-semibold">Book on {site}</h2>
-                  {line.offer.via && <p className="mt-1 text-sm text-muted-foreground">{site} passes you to {line.offer.via}, which takes the booking.</p>}
-                  {href ? (
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{r.def.name}</p>
+                  <h2 className="mt-0.5 text-lg font-semibold">Book on {r.seller}</h2>
+                  {line.offer.via && <p className="mt-1 text-sm text-muted-foreground">{site} passes you to {r.seller}, which takes the booking.</p>}
+                  <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" role="status">
+                    <span><b className="num text-base">{money(line.total!)}</b> <span className="text-muted-foreground">read at {d.readTime}{live ? "" : " · sample data"}</span></span>
+                    {live && <Button variant="outline" className="h-10" onClick={() => roam.again()}><RefreshCw aria-hidden className={cn(reading && "animate-spin")} />{reading ? "Reading the price again" : "Read the price again"}</Button>}
+                  </div>
+                  {changed ? (
+                    <div role="alert" className="mt-3 rounded-lg border border-warn/50 bg-card p-3">
+                      <p className="font-medium">The price changed: {money(was!)} is now {money(line.total!)}.</p>
+                      <p className="mt-1 text-sm text-muted-foreground">Roam stopped here. The pick was made at the earlier price, so check the results before you book.</p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Button asChild className="h-11 px-5"><Link href={"/results/" + query()}>See the results again</Link></Button>
+                        <Button variant="outline" className="h-11 px-5" onClick={() => setBase((x) => ({ ...x, [key]: line.total! }))}>Continue at {money(line.total!)}</Button>
+                      </div>
+                    </div>
+                  ) : !href ? (
+                    <p className="mt-3 w-fit rounded-md bg-muted px-3 py-2 text-sm">This is the example. It has no seller page to open. Search a place to book.</p>
+                  ) : agreed.includes(key) ? (
                     <Button asChild className="mt-3 h-12 px-6 text-base">
-                      <a href={href} target="_blank" rel="noopener" onClick={() => open(full)}>Open {site}<ExternalLink aria-hidden /><span className="sr-only">, opens in a new tab</span></a>
+                      <a href={href} target="_blank" rel="noopener" onClick={() => open(full)}>{r.button}<ExternalLink aria-hidden /><span className="sr-only">, opens in a new tab</span></a>
                     </Button>
-                  ) : <p className="mt-3 w-fit rounded-md bg-muted px-3 py-2 text-sm">This is the example. It has no seller page to open. Search a place to book.</p>}
-                  <p className="mt-3 text-sm text-muted-foreground">{handOff(site).line} You sign in and pay there. Roam never sees your password, codes or card.</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Roam may earn a commission from some sellers. It never affects ranking.</p>
+                  ) : ask ? (
+                    <div role="group" aria-label="Before you go" className="mt-3 rounded-lg border bg-muted/50 p-3">
+                      <p className="text-sm font-medium">This link tells {r.seller} the stay, your dates and the number of guests.</p>
+                      <p className="mt-1 text-sm text-muted-foreground">Nothing else about you leaves Roam. {r.tracked ? "Roam adds its own reference so a booking can be credited to it." : "It carries no reference from Roam."}</p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <Button asChild className="h-11 px-5"><a href={href} target="_blank" rel="noopener" onClick={() => { setAgreed((x) => [...x, key]); open(full); }}>Agree and {r.button.charAt(0).toLowerCase() + r.button.slice(1)}<ExternalLink aria-hidden /><span className="sr-only">, opens in a new tab</span></a></Button>
+                        <Button variant="ghost" className="h-11" onClick={() => setAsk(false)}>Not now</Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <Button className="mt-3 h-12 px-6 text-base" onClick={() => setAsk(true)}>{r.button}<ExternalLink aria-hidden /></Button>
+                  )}
+                  <p className="mt-3 text-sm text-muted-foreground">Opens in a new tab. {r.line}</p>
+                  <p className="mt-1 text-sm text-muted-foreground">You sign in and pay there. Roam never sees or stores your password, codes, card or points.</p>
                   {lines.length > 1 && (
                     <div className="mt-4 border-t pt-3">
                       <p className="text-xs uppercase tracking-wide text-muted-foreground">Other sellers for this stay</p>
                       <ul className="mt-1 divide-y">
                         {lines.filter((l) => l !== line).slice(0, 6).map((l) => (
                           <li key={sellerName(l.offer)} className="flex items-center justify-between gap-3 py-2 text-sm">
-                            <span className="min-w-0"><span className="font-medium">{sellerName(l.offer)}</span><span className={cn("block text-xs", l.verdict === "fits" ? "text-muted-foreground" : "text-warn")}>{l.note}</span></span>
+                            <span className="min-w-0"><span className="font-medium">{sellerName(l.offer)}</span><span className="block text-xs text-muted-foreground">{route(l.offer.seller, l.offer.via).def.name}</span><span className={cn("block text-xs", l.verdict === "fits" ? "text-muted-foreground" : "text-warn")}>{l.note}</span></span>
                             <span className="flex shrink-0 items-center gap-3"><span className="num font-semibold">{money(l.total!)}</span>
                               <Button variant="outline" className="h-10" onClick={() => setQ({ id: stay.id, seller: sellerName(l.offer) })}>Choose</Button></span>
                           </li>
@@ -108,9 +150,30 @@ export default function BookPage() {
               ) : <p className="text-sm text-muted-foreground">Add dates and guests in the search to see the seller, room and total here.</p>}
             </section>
 
+            {line && r && (
+              <Collapsible className="rounded-xl border bg-card">
+                <CollapsibleTrigger className="group flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-left text-sm font-medium md:px-5">
+                  <span>Three more ways to book are not open yet</span><ChevronDown className="size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <ul className="divide-y border-t">
+                    {(["api", "together", "muse"] as Path[]).map((p) => (
+                      <li key={p} className="px-4 py-3 text-sm md:px-5">
+                        <p className="font-semibold">{PATHS[p].name}</p>
+                        <p className="mt-0.5 text-muted-foreground">{PATHS[p].what}</p>
+                        <p className="mt-1">{PATHS[p].status}</p>
+                        {p === "muse" && <><p className="mt-2 text-xs uppercase tracking-wide text-muted-foreground">The request Roam would pass, after you agree</p><p className="mt-1 rounded-md bg-muted px-3 py-2 text-[13px] leading-relaxed">{request}</p></>}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="border-t px-4 py-3 text-xs text-muted-foreground md:px-5">On every path you sign in and approve the payment yourself, Roam asks before any trip detail is passed on, and it stops if the price changes.</p>
+                </CollapsibleContent>
+              </Collapsible>
+            )}
+
             {searchable && <CardCheck stayName={stay.name} cash={best?.total ?? line?.total ?? null} cashSeller={best ? sellerName(best.offer) : full} onOpen={open} />}
 
-            <section ref={ret} aria-label="Did you book" className={cn("rounded-xl border bg-card p-4 transition-shadow md:p-5 v2:rounded-none v3:rounded-[10px]", back && !answer && "ring-2 ring-roam")}>
+            <section ref={ret} aria-label="Did you book" className={cn("rounded-xl border bg-card p-4 transition-shadow md:p-5", back && !answer && "ring-2 ring-roam")}>
               <h2 className="text-lg font-semibold">Did you book?</h2>
               {!booked && (
                 <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Did you book">
@@ -118,9 +181,22 @@ export default function BookPage() {
                   <Button variant={answer === "no" ? "default" : "outline"} aria-pressed={answer === "no"} className="h-11 px-5" onClick={() => setAnswer("no")}>Not yet</Button>
                 </div>
               )}
-              {answer === "no" && !booked && <p role="status" className="mt-3 text-sm text-muted-foreground">Kept as deciding. This price was read at {d.readTime}. Roam reads it again when you search.</p>}
+              {opened.length > 0 && !booked && <p className="mt-2 text-xs text-muted-foreground">Roam recorded that you opened {opened.join(" and ")}: the time, the stay, the room and your dates. Nothing you typed there.</p>}
+              {answer === "no" && !booked && <p role="status" className="mt-3 text-sm text-muted-foreground">Kept as deciding. This price was read at {d.readTime}.</p>}
+              {answer && !booked && line && (
+                <div className="mt-3 max-w-xs">
+                  <Label htmlFor="saw" className="text-sm">The total you saw there, in US dollars. Optional</Label>
+                  <Input id="saw" inputMode="numeric" autoComplete="off" value={saw} onChange={(e) => setSaw(e.target.value)} className="num mt-1.5 h-11" />
+                  {sawN !== null && (
+                    <p role="status" className={cn("mt-1.5 text-sm", sawN === line.total ? "text-good" : "text-warn")}>
+                      {sawN === line.total ? `The same total Roam read: ${money(line.total!)}.` : `${money(Math.abs(sawN - line.total!))} ${sawN > line.total! ? "more" : "less"} than the ${money(line.total!)} Roam read at ${d.readTime}.${sawN > line.total! && answer === "no" ? " Another seller may now be lower." : ""}`}
+                    </p>
+                  )}
+                  {sawN !== null && sawN > line.total! && answer === "no" && live && <Button variant="outline" className="mt-2 h-10" onClick={() => roam.again()}><RefreshCw aria-hidden />Read the prices again</Button>}
+                </div>
+              )}
               {answer === "yes" && !booked && (
-                <form className="mt-4 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); const r = readConfirmation(paste); if (r.number) setBooked({ where, number: r.number, total: r.total ?? seenAt ?? null }); }}>
+                <form className="mt-4 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); const r = readConfirmation(paste); if (!r.number) { document.getElementById("conf")?.focus(); return; } if (r.number) setBooked({ where, number: r.number, total: r.total ?? sawN ?? seenAt ?? null }); }}>
                   {places.length > 1 && (
                     <div role="group" aria-label="Where you booked" className="flex flex-wrap gap-2">
                       {places.map((p) => <Button key={p} type="button" variant={where === p ? "default" : "outline"} aria-pressed={where === p} className="h-10" onClick={() => setWhere(p)}>{p}</Button>)}
@@ -129,11 +205,11 @@ export default function BookPage() {
                   <div><Label htmlFor="conf" className="text-sm">Paste the confirmation email, or the confirmation number</Label>
                     <Textarea id="conf" value={paste} onChange={(e) => setPaste(e.target.value)} rows={4} className="mt-1.5" /></div>
                   {paste.trim() && !readConfirmation(paste).number && <p role="alert" className="text-sm text-warn">Roam could not find a confirmation number in that text.</p>}
-                  <Button type="submit" className="h-11 w-fit px-5" disabled={!readConfirmation(paste).number}>Add confirmation</Button>
+                  <Button type="submit" className="h-11 w-fit px-5">Add confirmation</Button>
                 </form>
               )}
               {booked && (
-                <div role="status" className="mt-3 rounded-lg border border-roam bg-roam-soft p-4 v2:rounded-none">
+                <div role="status" className="mt-3 rounded-lg border border-roam bg-roam-soft p-4">
                   <p className="text-xs font-semibold uppercase tracking-wide">Booked</p>
                   <p className="mt-1 font-medium">{stay.name}</p>
                   <dl className="mt-2 grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1 text-sm">
@@ -151,9 +227,9 @@ export default function BookPage() {
 
           {/* The Roam panel: always in view beside the steps. Solid surface, no glass over a price. */}
           <aside aria-label="Roam panel" className="order-1 lg:order-2">
-            <div className="overflow-hidden rounded-xl border bg-card shadow-card lg:sticky lg:top-20 v2:rounded-none v3:rounded-[10px]">
+            <div className="overflow-hidden rounded-xl border bg-card shadow-card lg:sticky lg:top-20">
               <div className="flex gap-3 p-4">
-                <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted v2:rounded-none"><StayPhoto stay={stay} sizes="160px" eager small /></div>
+                <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted"><StayPhoto stay={stay} sizes="160px" eager small /></div>
                 <div className="min-w-0"><h2 className="text-lg leading-snug">{stay.name}</h2>
                   {searchable && <p className="mt-1 text-sm text-muted-foreground">{dateLabel(c)} · {guestLabel(c)}</p>}</div>
               </div>

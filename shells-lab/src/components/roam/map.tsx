@@ -88,7 +88,7 @@ export function StayMap({ rows, anchor, walks, className }: { rows: { row: Row; 
     let dead = false; let map: GlMap | null = null;
     (async () => {
       const gl = await import("maplibre-gl");
-      gl.setWorkerUrl("/shells/lab/maplibre-gl-worker.mjs");
+      gl.setWorkerUrl("/stays/maplibre-gl-worker.mjs");
       const st = await fetch("https://tiles.openfreemap.org/styles/positron").then((r) => r.json());
       if (dead || !box.current) return;
       map = new gl.Map({ container: box.current, style: tint(st, PALETTE[variant], variant), center: anchor ? [anchor.lng, anchor.lat] : rows[0] ? [rows[0].row.stay.lng, rows[0].row.stay.lat] : [0, 20], zoom: rows.length || anchor ? 12.4 : 1.5, attributionControl: { compact: true }, cooperativeGestures: false });

@@ -3,7 +3,7 @@
 // Order rule: fit first, then whole-stay cash total. Commission, points and cards never enter this file.
 import { ANCHORS, AnchorId, Offer, READ_TIME, ROUTES, Room, SELLERS, STAYS, Stay } from "./fixture";
 
-export type Who = "solo" | "couple" | "family" | "friends" | "undecided";
+export type Who = "solo" | "partner" | "friends" | "kids" | "elders" | "work";
 export type Want = "queen" | "bath" | "r8" | "r9" | "free";
 export type Criteria = {
   place: string;
@@ -13,9 +13,11 @@ export type Criteria = {
   adults: number;
   children: number;
   rooms: number;
-  who: Who | null;
+  who: Who[];                  // carried with the search; it does not change the order yet
   want: Want[];
-  budget: number | null;       // whole-stay total
+  more: string[];              // what the traveller added in their own words; sellers' data cannot confirm these yet
+  budget: number | null;       // US dollars: the whole stay, or one night when budgetPer is "night"
+  budgetPer: "total" | "night";
   anchor: AnchorId | null;     // the example's three places
   near: string;                // live: a landmark, area or address, as typed
   walk: number | null;         // minutes
@@ -27,6 +29,8 @@ export type Dataset = {
   anchor: { name: string; lat: number; lng: number } | null;     // what walking times are measured to
   walks: Record<string, { min: number; m: number; line?: [number, number][] }>;
   asked: string[]; failed: string[]; readTime: string; notes: string[];
+  partial?: boolean;                                              // first prices only: the slower sellers are still being read
+  counts?: Record<string, number>;                                // stays each seller returned
 };
 export function fixtureData(c: Criteria): Dataset {
   const a = c.anchor ? ANCHORS[c.anchor] : null;
@@ -36,14 +40,33 @@ export function fixtureData(c: Criteria): Dataset {
 }
 export function hasAnchor(c: Criteria) { return !!c.anchor || !!c.near.trim(); }
 export const EMPTY: Criteria = {
-  place: "", checkIn: null, checkOut: null, datesOpen: false, adults: 0, children: 0, rooms: 0,
-  who: null, want: [], budget: null, anchor: null, near: "", walk: null,
+  place: "", checkIn: null, checkOut: null, datesOpen: false, adults: 0, children: 0, rooms: 1,
+  who: [], want: [], more: [], budget: null, budgetPer: "total", anchor: null, near: "", walk: null,
 };
+// A search read from a link written before a field existed is completed with the empty values.
+export function tidy(raw: Partial<Criteria> & { who?: unknown }): Criteria {
+  const c = { ...EMPTY, ...raw } as Criteria;
+  const who = raw.who as unknown;
+  c.who = Array.isArray(who) ? (who as string[]).filter((w): w is Who => w in WHO_LABEL) : who === "couple" ? ["partner"] : who === "family" ? ["kids"] : who === "solo" || who === "friends" ? [who] : [];
+  c.more = Array.isArray(c.more) ? c.more.filter((x) => typeof x === "string" && x.trim()).slice(0, 8) : [];
+  c.want = Array.isArray(c.want) ? c.want.filter((w) => w in WANT_LABEL) : [];
+  c.budgetPer = c.budgetPer === "night" ? "night" : "total";
+  c.rooms = Math.max(1, Number(c.rooms) || 1);
+  return c;
+}
+// The budget as a whole-stay total, whichever way it was typed.
+export function budgetTotal(c: Criteria): number | null {
+  if (!c.budget) return null;
+  if (c.budgetPer !== "night") return c.budget;
+  const n = nightsOf(c); return n > 0 ? c.budget * n : null;
+}
+export function budgetText(c: Criteria) { return c.budget ? money(c.budget) + (c.budgetPer === "night" ? " a night" : " total") : ""; }
+function budgetPatch(c: Criteria, total: number): Partial<Criteria> { const n = nightsOf(c); return { budget: c.budgetPer === "night" && n > 0 ? Math.ceil(total / n) : Math.ceil(total) }; }
 export const WANT_LABEL: Record<Want, string> = {
   queen: "Queen bed", bath: "Private bathroom", r8: "Rated 8+", r9: "Rated 9+", free: "Free cancellation",
 };
 export const WHO_LABEL: Record<Who, string> = {
-  solo: "Solo", couple: "Couple", family: "Family", friends: "Friends", undecided: "Not decided yet",
+  solo: "Solo", partner: "With partner", friends: "With friends", kids: "With kids", elders: "With elders", work: "Work",
 };
 
 export type Check = { key: string; label: string; ok: boolean; unknown?: boolean };
@@ -180,8 +203,7 @@ export function missingOf(c: Criteria) {
   const m: string[] = [];
   if (!c.place.trim()) m.push("a place");
   if (!c.datesOpen && !(c.checkIn && c.checkOut)) m.push("dates");
-  if (!c.adults) m.push("guests");
-  if (c.adults && !c.rooms) m.push("rooms");
+  if (!c.adults) m.push("adults");
   return m;
 }
 
@@ -202,12 +224,12 @@ export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean
   if (pre.state === "invalid") return { ...base, state: "invalid", reason: pre.reason };
   if (d.live && !d.stays.length) return { ...base, state: "none", reason: `No seller returned a stay in ${c.place.trim()} for these dates.` };
 
-  const need = perRoomNeed(c);
+  const need = perRoomNeed(c); const cap = budgetTotal(c);
   const fits: Row[] = []; const maybe: Row[] = []; const aside: Row[] = [];
   for (const stay of d.stays) {
     const live = stay.offers.filter((o) => o.status === "ok" && (d.live || !failed.includes(o.seller)));
     const w = d.walks[stay.id]; const walk = w && d.anchor ? { min: w.min, m: w.m, anchor: d.anchor.name } : null;
-    const badge = opt.circle && stay.circle ? { name: stay.circle.name, how: stay.circle.how, same: c.who === stay.circle.who } : null;
+    const badge = opt.circle && stay.circle ? { name: stay.circle.name, how: stay.circle.how, same: c.who.includes(stay.circle.who === "couple" ? "partner" : (stay.circle.who as Who)) } : null;
     const room = (o: Offer) => stay.rooms.find((r) => r.id === o.room)!;
     const site = (o: Offer) => o.seller + "|" + (o.via ?? "");
     const mk = (o: Offer, extra: Partial<Row>): Row => {
@@ -225,9 +247,9 @@ export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean
       continue;
     }
     const best = sized.map((o) => mk(o, {})).sort((a, b) => a.fails.length - b.fails.length || a.total - b.total)[0];
-    if (c.budget && best.total > c.budget) {
-      const over = best.total - c.budget;
-      aside.push({ ...best, reasons: [`Over your budget by ${money(over)}.`, ...best.fails.map((f) => sentence(f))], bend: { label: `Raise budget to ${money(best.total)}`, patch: { budget: best.total } } });
+    if (cap && best.total > cap) {
+      const over = best.total - cap;
+      aside.push({ ...best, reasons: [`Over your budget of ${budgetText(c)} by ${money(over)}${c.budgetPer === "night" ? " for the stay" : ""}.`, ...best.fails.map((f) => sentence(f))], bend: { label: `Raise budget to ${money(budgetPatch(c, best.total).budget!)}${c.budgetPer === "night" ? " a night" : ""}`, patch: budgetPatch(c, best.total) } });
     } else if (!best.fails.length) fits.push(best);
     else if (best.fails.length === 1) maybe.push(best);
     else aside.push({ ...best, reasons: best.fails.map((f) => sentence(f)) });
@@ -255,9 +277,9 @@ export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean
     for (const r of aside) {
       const b = r.bend; if (b && !seen.has(b.label) && bends.length < 3) { seen.add(b.label); bends.push(b); }
     }
-    const near = aside.filter((r) => !r.fails.length && c.budget && r.total > c.budget).sort((a, b) => a.total - b.total)[0];
+    const near = aside.filter((r) => !r.fails.length && cap && r.total > cap).sort((a, b) => a.total - b.total)[0];
     const unread = d.live && (c.want.includes("queen") || c.want.includes("bath")) && aside.some((r) => r.fails.some((f) => f.unknown && f.subject === "room"));
-    const reason = near ? `The lowest total that fits everything is ${money(near.total)}, ${money(near.total - c.budget!)} over your budget.`
+    const reason = near ? `The lowest total that fits everything is ${money(near.total)}, ${money(near.total - cap!)} over your budget.`
       : unread ? "No room that was read has everything you asked. A price whose room the seller did not name cannot be checked for a bed or a bathroom. Each stay is listed below with its reason."
       : "No stay fits everything you asked. Each one is listed below with its reason.";
     return { ...base, state: "none", reason, bends, aside };

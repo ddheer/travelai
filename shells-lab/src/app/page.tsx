@@ -1,64 +1,87 @@
-// Index of the prototype: plain links, so each one opens with a clean state.
-const B = "/shells/lab";
-const VARIANTS: [string, string, string][] = [
-  ["1", "Warm travel", "Ivory, charcoal, deep teal, a little terracotta. Bricolage Grotesque headings."],
-  ["2", "Editorial boutique", "White and stone, black, one oxblood accent. Instrument Serif headings, larger photos."],
-  ["3", "Modern product", "White, black, one lime accent. Sora headings, crisp cards and pins."],
-];
-function A({ href, children }: { href: string; children: React.ReactNode }) {
-  return <a href={B + href} className="inline-flex h-11 items-center rounded-md border px-4 text-sm font-medium hover:bg-muted">{children}</a>;
-}
-export default function Index() {
+"use client";
+// Stays entry: the room behind, one glass search card in front. Every field starts empty.
+// Glass is used here only. Results, the stay page and booking keep solid surfaces.
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { SearchFields } from "@/components/roam/criteria";
+import { Memberships } from "@/components/roam/memberships";
+import { RoomBackdrop } from "@/components/roam/room-backdrop";
+import { FooterLinks, Header, useBoot } from "@/components/roam/shell";
+import { dateLabel, guestLabel, missingOf, precheck, tidy } from "@/lib/engine";
+import { EXAMPLE } from "@/lib/fixture";
+import { pickImage } from "@/lib/place-images";
+import { isLive, query, roam } from "@/lib/store";
+
+function Resume() {
+  const c = tidy({ ...EXAMPLE, want: [...EXAMPLE.want] });
   return (
-    <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-10">
-      <h1 className="text-4xl">Roam Stays prototype</h1>
-      <p className="mt-3 max-w-2xl text-muted-foreground">React, Next.js, Tailwind, shadcn/ui on Radix, Lucide, MapLibre, Motion and assistant-ui. Every page opens empty. Searches read live prices. Sample data sits behind Load example.</p>
-      <section className="mt-8 border-t pt-6">
-        <h2 className="text-2xl">Roam identity: modern product base, warm travel layer</h2>
-        <p className="mt-1 text-sm text-muted-foreground">White cards, black text and Sora headings from variant 3. Warm page, warm lines, deep teal accent and terracotta circle badge from variant 1. Glass on the Stays entry only.</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <A href="/stays/">Stays entry, empty</A>
-          <A href="/stays/?ex=1">Stays entry, saved trip offered</A>
-          <A href="/stays/?motion=reduce">Stays entry, reduced motion</A>
-          <A href="/results/?v=4&ex=2">Results, example</A>
-          <A href="/workspace/?v=4&ex=2">Workspace, example</A>
-          <A href="/stay/?v=4&ex=2&id=tire">Stay page</A>
-          <A href="/book/?v=4&ex=2&id=tire">Book together</A>
+    <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-dashed border-black/25 bg-white/60 p-3">
+      <div className="min-w-0 flex-1 basis-full sm:basis-0">
+        <p className="text-xs uppercase tracking-wide text-muted-foreground">Saved trip</p>
+        <p className="mt-0.5 text-sm font-medium">{c.place} · {dateLabel(c)} · {guestLabel(c)}</p>
+      </div>
+      <Button className="h-11 px-5" onClick={() => roam.resume()}>Resume</Button>
+      <Button variant="ghost" className="h-11" onClick={() => roam.dismissResume()}>Dismiss</Button>
+    </div>
+  );
+}
+const FOCUS: Record<string, string> = { "a place": "f-place", dates: "f-in", adults: "f-adults-more" };
+
+export default function Stays() {
+  const s = useBoot(); const c = s.criteria; const router = useRouter();
+  // The room follows the place a moment after typing stops, so it does not change on every key.
+  const [place, setPlace] = useState("");
+  useEffect(() => { const t = setTimeout(() => setPlace(c.place), 280); return () => clearTimeout(t); }, [c.place]);
+  useEffect(() => {
+    roam.silence(true); document.documentElement.dataset.glass = "on";
+    return () => { roam.silence(false); delete document.documentElement.dataset.glass; };
+  }, []);
+  const pick = useMemo(() => (s.ready ? pickImage(place, c.checkIn) : null), [s.ready, place, c.checkIn]);
+  const [say, setSay] = useState("");
+  useEffect(() => { setSay(""); }, [c]);
+  const go = () => {
+    const missing = missingOf(c);
+    if (missing.length) {
+      const m = missing.map((x) => (x === "adults" ? "at least one adult" : x));
+      setSay(`Add ${m.length > 1 ? m.slice(0, -1).join(", ") + " and " + m[m.length - 1] : m[0]} to see stays.`);
+      const first = missing[0]; const id = c.datesOpen || first !== "dates" ? FOCUS[first] : c.checkIn ? "f-out" : "f-in";
+      document.getElementById(id)?.focus(); return;
+    }
+    const pre = precheck(c, isLive(c));
+    if (pre.state !== "go") { setSay(pre.reason ?? "This search cannot run yet."); document.getElementById("f-in")?.focus(); return; }
+    router.push("/results/" + query());
+  };
+
+  return (
+    <div className="relative flex min-h-svh flex-col">
+      <RoomBackdrop pick={pick} />
+      <Header glass />
+      <main className="relative z-10 flex flex-1 flex-col px-3 pb-3 pt-[30svh] md:justify-center md:px-6 md:py-8">
+        <div className="mx-auto w-full max-w-[1440px]">
+          <section aria-labelledby="stays-h" className="glass w-full rounded-2xl p-3 md:w-[44rem] md:p-5">
+            <h1 id="stays-h" className="mb-3 text-2xl md:text-[1.75rem]">Where to?</h1>
+            {s.resume === "offer" && <Resume />}
+            <SearchFields entry />
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1">
+              <Button className="h-12 px-6" onClick={go} aria-describedby={say ? "stays-need" : undefined}>See stays <ArrowRight aria-hidden /></Button>
+              {say && <p id="stays-need" role="alert" className="min-w-0 flex-1 basis-48 text-sm font-medium">{say}</p>}
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 text-sm text-foreground/70">
+              <Link href={"/plans/" + query()} className="inline-flex h-11 items-center underline underline-offset-2 hover:text-foreground">Start with your plans</Link>
+              {!s.example && s.ready && (
+                <button type="button" onClick={() => roam.loadExample()} className="ml-auto h-11 rounded px-1 underline underline-offset-2 hover:text-foreground">Load example</button>
+              )}
+            </div>
+          </section>
         </div>
-      </section>
-      <section className="mt-8 border-t pt-6">
-        <h2 className="text-2xl">Main journey on live prices</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Any place, read from the sellers through the existing Roam search. The passcode is needed. Amsterdam sample data stays behind Load example.</p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <A href="/stays/">Start a search</A>
-          <A href="/results/">Results, empty</A>
-          <A href="/routing/">Booking Routing Agent: design and registry</A>
-        </div>
-      </section>
-      {VARIANTS.map(([v, name, note]) => (
-        <section key={v} className="mt-8 border-t pt-6">
-          <h2 className="text-2xl">{v}. {name}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{note}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <A href={`/results/?v=${v}`}>Results, empty</A>
-            <A href={`/results/?v=${v}&ex=2`}>Results, example</A>
-            <A href={`/workspace/?v=${v}`}>Workspace, empty</A>
-            <A href={`/workspace/?v=${v}&ex=2`}>Workspace, example</A>
-            <A href={`/stay/?v=${v}&ex=2&id=tire`}>Stay page</A>
-            <A href={`/book/?v=${v}&ex=2&id=tire`}>Book together</A>
-          </div>
-        </section>
-      ))}
-      <section className="mt-8 border-t pt-6">
-        <h2 className="text-2xl">States to test</h2>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <A href="/results/?v=1&ex=1">Saved trip offered, fields empty</A>
-          <A href="/results/?v=1&ex=2&fail=Expedia">One seller did not reply</A>
-          <A href="/results/?v=1&ex=2&circ=use">Circle recommendation in use</A>
-          <A href="/credits/?v=1">Photo credits</A>
-        </div>
-      </section>
-      <p className="mt-10 text-xs text-muted-foreground">Preview. Searches are live. The Amsterdam example behind Load example is sample data.</p>
-    </main>
+      </main>
+      <footer className="relative z-10 border-t bg-background">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-5 px-4 text-sm text-muted-foreground md:px-6"><FooterLinks /></div>
+      </footer>
+      <Memberships />
+    </div>
   );
 }

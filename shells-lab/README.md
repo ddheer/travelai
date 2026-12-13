@@ -3,8 +3,10 @@
 An isolated design prototype. It calls no Roam API and replaces no page.
 
 - Stack: Next.js (static export), React, Tailwind, shadcn/ui on Radix, Lucide, MapLibre, Motion, assistant-ui.
-- Served at `/shells/lab/` from `../public/shells/lab/`.
-- Build and copy: `./sync.sh` (runs `npm run build`, then copies `out/` to `../public/shells/lab/`).
+- Served at `/stays/` from `../public/stays/`. One app, one address: search, results, stay, booking, cards and the return step are all inside it. `/shells/lab/` only forwards to it.
+- Build and copy: `./sync.sh` (runs `npm run build`, then copies `out/` to `../public/stays/`).
+- Booking Routing is an internal skill: `BOOKING-ROUTING.md` and `src/lib/routing.ts`. It has no page.
+- The search pattern in `src/components/roam/criteria.tsx` is locked: change it only with the owner's approval.
 - All fields start empty. Fixture data sits behind "Load example". Nothing is written to the browser.
 - Photo and data record: `../PHOTO-LICENCES.md`.
 

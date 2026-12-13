@@ -1,18 +1,65 @@
-// The Booking Routing Agent: a design prototype.
+// Booking Routing: the seller registry and the path decision. The skill definition is BOOKING-ROUTING.md beside this app.
 // It runs after the pick. Ranking is fit, then whole-stay total, and never reads this file.
 // The agent decides only how the traveller reaches the seller that was already chosen, attaches tracking where a programme is live,
 // and writes the click to the log. It never types a password, a one-time code, a CAPTCHA answer or a card number.
 // The live link hand-off is the existing /go endpoint and lib/links.js. This file does not replace them. It records, seller by seller,
 // what was read on the seller's and network's public pages on 12 December 2026, and marks everything else "not known".
 
-export type Path = "api" | "hosted" | "affiliate" | "newtab" | "plain";
-export const PATH_LABEL: Record<Path, string> = {
-  api: "Booked inside Roam through the seller's booking API",
-  hosted: "Seller's site inside Roam, in a hosted browser the traveller controls",
-  affiliate: "New tab, labelled, with Roam's tracked link",
-  newtab: "New tab, labelled, no tracking",
-  plain: "Plain link",
+export type Path = "api" | "together" | "muse" | "affiliate" | "blocked" | "plain";
+// The six paved paths. A path that is not open is never drawn as a button: the traveller sees its name and why it is not open.
+export type PathDef = {
+  name: string;                // the words on the traveller's button, or the kind of link
+  what: string;                // one line for the traveller
+  open: boolean;               // whether Roam can take a traveller down this path today
+  status: string;              // when not open: the honest reason, in the traveller's words
+  needs: string;               // internal: what has to be true before it opens
+  consent: string;             // what trip data leaves Roam, and when the traveller is asked
+  known: string;               // how Roam learns that a booking was made
+  revshare: string;            // whether Roam earns
+  confidence: Confidence;      // how sure Roam can be that a booking is credited to it
 };
+export const PATHS: Record<Path, PathDef> = {
+  api: {
+    name: "Book inside Roam", what: "The room is booked on this page through a booking supplier. You pay in the supplier's payment form.",
+    open: false, status: "Not open yet. Roam's booking pilot with a supplier has not started.",
+    needs: "A sandbox key for Nuitee Connect (LiteAPI), the full terms read, and the owner's approval. Public prices must stay at or above the supplier's suggested selling price.",
+    consent: "Asked before the guest's name and email go to the supplier. The card is typed in the supplier's form; Roam never holds it.",
+    known: "Yes, at once: the supplier's answer carries the confirmation.", revshare: "Yes: the margin Roam sets on the rate, paid weekly after check-out.", confidence: "high",
+  },
+  together: {
+    name: "Book Together", what: "The seller's own site opens inside Roam, in a browser you control. You sign in and pay. Roam stays beside it with the room and total you chose.",
+    open: false, status: "Not open yet. No seller has given Roam written permission to show its site inside Roam.",
+    needs: "A seller's written permission, and a hosted browser service under contract. Neither exists. The registry marks every seller 'not permitted' today.",
+    consent: "Asked before the session starts: the stay, dates, guests and room open on the seller's site. Sign-in, codes and payment are typed by the traveller and are not recorded.",
+    known: "Yes, when the traveller reaches the confirmation page in the session and agrees to share it.", revshare: "Only where the seller's programme is live for Roam.", confidence: "medium",
+  },
+  muse: {
+    name: "Book with Muse", what: "Muse opens inside Roam with one approved request: this stay, these dates, guests, room and total. You sign in and approve the payment.",
+    open: false, status: "Not open yet. Muse has no published way to open inside another product, and no seller has permitted an assistant to book on its site.",
+    needs: "A published way to open Muse with a request from another product (none found on 12 December 2026), and a seller whose terms permit an assistant to book.",
+    consent: "Asked before the request is passed: the stay, dates, guests, room and total. Nothing else about the traveller. Muse stops and asks if the price is different.",
+    known: "Only if Muse or the traveller brings the confirmation back.", revshare: "Not known. None unless the seller's programme credits the booking to Roam.", confidence: "low",
+  },
+  affiliate: {
+    name: "Tracked link", what: "Opens the seller in a new tab through Roam's tracked link.",
+    open: true, status: "", needs: "A live programme and a link format on file. Today: Expedia.",
+    consent: "The link carries the stay and Roam's reference. Nothing about the traveller.",
+    known: "Later, in the programme's report after the stay. Sooner if the traveller answers Did you book.", revshare: "Yes, where the programme is live: Expedia hotels 4%, vacation rentals 2%.", confidence: "medium",
+  },
+  blocked: {
+    name: "New tab, seller keeps Roam out", what: "Opens the seller's own site in a new tab. Its terms keep it outside Roam, so you bring back the price you saw.",
+    open: true, status: "", needs: "Nothing. Used for card and bank travel sites and for Agoda.",
+    consent: "Nothing leaves Roam. The traveller searches the seller's site themselves.",
+    known: "Only if the traveller answers Did you book.", revshare: "No.", confidence: "none",
+  },
+  plain: {
+    name: "Plain link", what: "Opens the seller's page for this stay in a new tab. No tracking.",
+    open: true, status: "", needs: "Nothing. Used for Airbnb, a hotel's own site and any seller without a live programme.",
+    consent: "The link carries the stay, dates and guests, as the seller's own search returned it.",
+    known: "Only if the traveller answers Did you book.", revshare: "No.", confidence: "none",
+  },
+};
+export const PATH_ORDER: Path[] = ["api", "together", "muse", "affiliate", "blocked", "plain"];
 export type Confidence = "high" | "medium" | "low" | "none";
 export type Rule = {
   seller: string;
@@ -61,7 +108,7 @@ export const RULES: Rule[] = [
     hostedBrowser: "Not permitted without a contract.", terms: "Expedia Group site terms: robots and scrapers banned.",
     deepLink: "Not known for this brand.", subId: "Not known.", window: "7 days, last click, same device.", postback: "Dashboard.",
     commission: "Up to 4%, on completed stays.", clawback: "Rejected if cancelled.",
-    ...STOP, confidence: "none", path: "newtab",
+    ...STOP, confidence: "none", path: "plain",
     why: "No link format has been supplied for this brand, so the link carries no tracking. Roam does not invent one.",
     booking: "On Hotels.com.", revshare: "None today. Up to 4% once a link format is on file.",
     sources: ["help.creator.expediagroup.com/hc/en-us/articles/13164005434519"],
@@ -72,7 +119,7 @@ export const RULES: Rule[] = [
     hostedBrowser: "Not permitted without a contract.", terms: "Expedia Group site terms: robots and scrapers banned.",
     deepLink: "Not known for this brand.", subId: "Not known.", window: "7 days, last click, same device.", postback: "Dashboard.",
     commission: "Vacation rentals 2%, on completed stays.", clawback: "Rejected if cancelled.",
-    ...STOP, signIn: "Traveller. Vrbo asks for an account at booking.", confidence: "none", path: "newtab",
+    ...STOP, signIn: "Traveller. Vrbo asks for an account at booking.", confidence: "none", path: "plain",
     why: "No link format has been supplied for this brand, so the link carries no tracking.",
     booking: "On Vrbo.", revshare: "None today. 2% once a link format is on file.",
     sources: ["developers.expediagroup.com/rapid/setup/launch-requirements/vrbo-launch-requirements", "help.vrbo.com/articles/What-is-a-traveler-account"],
@@ -86,7 +133,7 @@ export const RULES: Rule[] = [
     deepLink: "Yes once approved (aid and label on the link).", subId: "label, returned by the Demand API order details. Not available to Roam yet.",
     window: "Two readings: 2 days (network profile) and in-session only (2023 article). Not confirmed.", postback: "Through the network once approved. Delay not publicly stated.",
     commission: "4%, approved on completed stays.", clawback: "Cancelled stays and no-shows are unpaid.",
-    ...STOP, confidence: "none", path: "newtab",
+    ...STOP, confidence: "none", path: "plain",
     why: "The programme is pending, so the link carries no tracking. The terms do not allow the site to be operated inside Roam.",
     booking: "On Booking.com, which takes the payment or passes it to the property.", revshare: "None today. 4% once approved.",
     sources: ["developers.booking.com/demand/docs/getting-started/prerequisites", "booking.com/content/terms.html", "ui.awin.com/merchant-profile/6776"],
@@ -100,7 +147,7 @@ export const RULES: Rule[] = [
     deepLink: "Yes for partners (cid in the link).", subId: "Not known.", window: "Not publicly stated by Agoda.", postback: "Partner Center shows bookings within 24 hours.",
     commission: "4% for 1 to 50 departed stays a month, 4.5% for 51 to 300, 5% for 301 or more. The FAQ says up to 7%; which is current is not confirmed.",
     clawback: "Paid only on stays that took place. Later adjustments are netted the next month. US$200 minimum payout.",
-    ...STOP, confidence: "none", path: "newtab",
+    ...STOP, confidence: "none", path: "blocked",
     why: "Agoda's terms block its site inside Roam, and Roam is not a partner. It opens in a new tab, labelled, with no tracking.",
     booking: "On Agoda.", revshare: "None today. 4% to 5% as a partner, after Agoda's written consent.",
     sources: ["agoda.com/info/termsofuse.html", "partners.agoda.com/Content/pdf/Agoda_OnlineAffiliateAgreement.pdf", "developer.agoda.com/demand/docs/getting-started"],
@@ -111,7 +158,7 @@ export const RULES: Rule[] = [
     hostedBrowser: "Not permitted.", terms: "Network terms bar bots, iframes and hidden frames.",
     deepLink: "Roam uses the link Trivago's own search returns.", subId: "None.", window: "30 days (network profile).", postback: "Awin, not joined.",
     commission: "Rate not publicly stated.", clawback: "Not known.",
-    ...STOP, confidence: "none", path: "newtab",
+    ...STOP, confidence: "none", path: "plain",
     why: "Trivago passes the traveller to the seller it named. Roam has no programme with Trivago.",
     booking: "On the seller Trivago names.", revshare: "Not known",
     sources: ["ui.awin.com/merchant-profile/66034", "trivago.com/en-US/st/terms-of-service"],
@@ -122,7 +169,7 @@ export const RULES: Rule[] = [
     hostedBrowser: "Not permitted.", terms: "US terms ban robots, scrapers, AI systems, framing, mirroring and deep-links.",
     deepLink: "Roam uses the link Tripadvisor's own search returns.", subId: "None.", window: "14 days (third-party source).", postback: "Network, not joined.",
     commission: "At least 50% of click-out revenue (third-party source).", clawback: "Not known.",
-    ...STOP, confidence: "none", path: "newtab",
+    ...STOP, confidence: "none", path: "plain",
     why: "Tripadvisor passes the traveller to the seller. Roam has no programme with Tripadvisor.",
     booking: "On the seller Tripadvisor names.", revshare: "Not known",
     sources: ["tripadvisor-content-api.readme.io/reference/faq", "tripadvisor.mediaroom.com/us-terms-of-use"],
@@ -132,7 +179,7 @@ export const RULES: Rule[] = [
     api: "Partner-only, and not accepting new requests (third-party source quoting Airbnb).", partner: "None found.",
     hostedBrowser: "Not permitted.", terms: "Terms 11.1 ban bots, scrapers, and mirroring or framing.",
     deepLink: "Listing link.", subId: "None.", window: "None.", postback: "None.", commission: "None.", clawback: "None.",
-    ...STOP, signIn: "Traveller. An Airbnb account is needed to book.", confidence: "none", path: "newtab",
+    ...STOP, signIn: "Traveller. An Airbnb account is needed to book.", confidence: "none", path: "plain",
     why: "No programme exists and the terms block the site inside Roam.",
     booking: "On Airbnb.", revshare: "None",
     sources: ["airbnb.com/terms"],
@@ -165,7 +212,7 @@ export const RULES: Rule[] = [
     hostedBrowser: "Not permitted.",
     terms: "Site terms bar robots, scripts and AI agents, and framing without written consent. The Digital Services Agreement prohibits sharing sign-in details with third parties, including AI tools.",
     deepLink: "No. A stay cannot be reached without sign-in.", subId: "None.", window: "None.", postback: "None.", commission: "None.", clawback: "None.",
-    ...STOP, signIn: "Traveller, on Chase's own site. Roam never sees it.", confidence: "none", path: "newtab",
+    ...STOP, signIn: "Traveller, on Chase's own site. Roam never sees it.", confidence: "none", path: "blocked",
     why: "Chase's terms block its site inside Roam and bar sharing the sign-in. It opens in a new tab. The traveller brings back the total they saw.",
     booking: "On Chase Travel, with cash or points.", revshare: "None",
     sources: ["chase.com/digital/resources/terms-of-use", "chase.com/travel"],
@@ -175,7 +222,7 @@ export const RULES: Rule[] = [
     api: "None found.", partner: "None found.", hostedBrowser: "Not permitted.",
     terms: "Personal, non-commercial use by eligible cardholders. The user confirms they are not acting for a third party.",
     deepLink: "No. The hotels page redirects to sign-in.", subId: "None.", window: "None.", postback: "None.", commission: "None.", clawback: "None.",
-    ...STOP, signIn: "Traveller, on Capital One's own site.", confidence: "none", path: "newtab",
+    ...STOP, signIn: "Traveller, on Capital One's own site.", confidence: "none", path: "blocked",
     why: "The portal is for the cardholder alone. It opens in a new tab and the traveller brings back the total.",
     booking: "On Capital One Travel.", revshare: "None",
     sources: ["travel.capitalone.com/terms-of-service/"],
@@ -185,7 +232,7 @@ export const RULES: Rule[] = [
     api: "None found.", partner: "Not confirmed. One aggregator lists an affiliate programme as closed.", hostedBrowser: "Not permitted.",
     terms: "Travel terms section 3 bars commercial use, robots, scraping and framing.",
     deepLink: "The hotel search page loads without sign-in. A link to one stay was not tested.", subId: "None.", window: "None.", postback: "None.", commission: "None.", clawback: "None.",
-    ...STOP, signIn: "Traveller, on American Express's own site.", confidence: "none", path: "newtab",
+    ...STOP, signIn: "Traveller, on American Express's own site.", confidence: "none", path: "blocked",
     why: "The terms block the site inside Roam. It opens in a new tab and the traveller brings back the total.",
     booking: "On Amex Travel.", revshare: "None",
     sources: ["americanexpress.com/en-us/company/notice/travel/terms-and-conditions/"],
@@ -195,23 +242,31 @@ export const RULES: Rule[] = [
     api: "None found.", partner: "No travel programme found.", hostedBrowser: "Not permitted.",
     terms: "Terms bar data mining, scraping tools, framing and sharing sign-in details. Software that interacts with the site needs written consent.",
     deepLink: "The hotels page loads without sign-in. Purchase is limited to members.", subId: "None.", window: "None.", postback: "None.", commission: "None.", clawback: "None.",
-    ...STOP, signIn: "Traveller, on Costco's own site.", confidence: "none", path: "newtab",
+    ...STOP, signIn: "Traveller, on Costco's own site.", confidence: "none", path: "blocked",
     why: "The terms block the site inside Roam. It opens in a new tab and the traveller brings back the total.",
     booking: "On Costco Travel.", revshare: "None",
     sources: ["costcotravel.com/Info/Terms-and-Conditions", "costco.com/terms-and-conditions-of-use.html"],
   },
   {
-    seller: "LiteAPI (Nuitee)", kind: "supplier", hosts: [],
+    seller: "Nuitee Connect (LiteAPI)", kind: "supplier", hosts: [],
     api: "Self-serve booking API. Sandbox key is free with no card. A production key needs a card and a payout method. Nuitee takes the payment through its payment component, or Roam does on net rates.",
     partner: "Not joined. This is the pilot candidate: the one route read that permits booking inside another product without a negotiated contract.",
-    hostedBrowser: "Not needed.", terms: "Not publicly stated beyond the developer documents.",
+    hostedBrowser: "Not needed.", terms: "Developer documents read on 12 December 2026. The full terms page (nuitee.com/terms-and-conditions) did not load and has not been read. Display rule read: public prices must be at or above the supplier's suggested selling price; lower rates only for signed-in or bundled offers.",
     deepLink: "Not needed.", subId: "Roam's own booking reference.", window: "None: the booking is made inside Roam.", postback: "Booking confirmation in the API answer.",
-    commission: "Roam's own margin on the rate. Confirmed at checkout, paid weekly.", clawback: "The effect of a cancellation is not publicly stated.",
+    commission: "The margin Roam sets per booking. Confirmed after check-out, paid weekly. Minimum payout not stated.", clawback: "The effect of a cancellation is not stated on the pages read.",
     signIn: "None at the seller.", otp: "Card issuer's check, by the traveller.", captcha: "None.", payment: "Traveller, in Nuitee's payment component. Roam never holds the card.",
     confidence: "high", path: "api",
     why: "Not live. Proposed pilot only, in the sandbox, after the terms are read in full and the owner approves.",
     booking: "Inside Roam. Nuitee is the merchant of record.", revshare: "Roam's own margin",
     sources: ["docs.nuitee.com/docs/revenue-management-and-commission", "docs.nuitee.com/docs/getting-a-sandbox-key"],
+  },
+  {
+    seller: "Hotel's own site", kind: "seller", hosts: [],
+    api: "None.", partner: "None.", hostedBrowser: "Not known. Each hotel has its own terms; none has been read.", terms: "Not read, hotel by hotel.",
+    deepLink: "The link the comparison site returns.", subId: "None.", window: "None.", postback: "None.", commission: "None.", clawback: "None.",
+    ...STOP, confidence: "none", path: "plain",
+    why: "No programme. The hotel's own page opens in a new tab.", booking: "On the hotel's own site.", revshare: "None",
+    sources: [],
   },
 ];
 
@@ -220,13 +275,33 @@ export function ruleFor(name: string): Rule | null {
   const n = ALIAS[name] ?? name;
   return RULES.find((r) => r.seller.toLowerCase() === n.toLowerCase()) ?? null;
 }
-// What the traveller is told at the hand-off, in plain words.
+// The routing decision. It runs after the pick and reads only the seller: fit and total were settled before it.
+// "site" is where the price was read; "via" is the seller a comparison site passes the traveller to, which is where the booking happens.
+export type Route = { path: Path; def: PathDef; seller: string; tracked: boolean; button: string; line: string; pay: string };
+export function route(site: string, via?: string | null): Route {
+  const own = !!via && /own site/i.test(via);
+  const seller = own ? "the stay's own site" : via || (ALIAS[site] ?? site);
+  const r = own ? ruleFor("Hotel's own site") : ruleFor(via || site);
+  // A rule's path is used only while that path is open. Otherwise the traveller gets the plain link the search returned.
+  let path: Path = r && PATHS[r.path].open ? r.path : "plain";
+  // A tracked link exists only for a price read at the seller itself. A comparison site's link is that site's own.
+  if (path === "affiliate" && via) path = "plain";
+  const def = PATHS[path];
+  const line = path === "affiliate" ? `Roam's tracked link. If you book, ${seller} may pay Roam a commission. It never affects ranking.`
+    : path === "blocked" ? `${cap(seller)} keeps its site outside Roam. You sign in there, then bring back the price you saw.`
+    : "A plain link. Roam earns nothing from it.";
+  return { path, def, seller, tracked: path === "affiliate", button: `Open ${via ? site : seller}`, line, pay: r?.booking ?? `On ${seller}.` };
+}
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+// One line for a card or member site, which is always opened in a new tab by the traveller.
 export function handOff(name: string): { path: Path; line: string } {
   const r = ruleFor(name);
-  if (!r) return { path: "newtab", line: `${name} opens in a new tab.` };
-  if (r.kind === "card portal") return { path: r.path, line: `${r.seller} opens in a new tab. Its terms do not allow it to run inside Roam. You sign in on its own site.` };
-  if (/blocks? its site|block the site|do not allow/i.test(r.why)) return { path: r.path, line: `${r.seller} opens in a new tab. Its terms do not allow it to run inside Roam.` };
-  return { path: r.path, line: `${r.seller} opens in a new tab.` };
+  if (r?.kind === "card portal") return { path: "blocked", line: `${r.seller} opens in a new tab. Its terms keep it outside Roam. You sign in on its own site.` };
+  return { path: r?.path ?? "plain", line: `${name} opens in a new tab.` };
+}
+// The request Roam would pass to an assistant, built only from what the traveller approved. Shown to the traveller before anything is passed.
+export function approvedRequest(x: { stay: string; place: string; dates: string; guests: string; room: string; total: string; seller: string }) {
+  return `Book this stay for me on ${x.seller}. Stay: ${x.stay}, ${x.place}. Dates: ${x.dates}. Guests: ${x.guests}. Room: ${x.room}. Total I approved: ${x.total}. If the total or the room is different, stop and tell me. Do not sign in for me and do not pay: ask me to sign in and to approve the payment.`;
 }
 
 // Where a member or card price is checked. Plain addresses of each site's own front page: no tracking, no deep link.
@@ -244,7 +319,7 @@ export const PORTALS: Record<string, { url: string; points: boolean; short: stri
 
 // The attribution contract: every event the agent writes, and what may never be in it.
 export const EVENTS: { event: string; when: string; fields: string; state: string }[] = [
-  { event: "roam_click", when: "The traveller opens a seller from Roam.", fields: "time, seller, network, programme status, affiliate yes or no, sub-ID, stay, room, trip", state: "Live today in /go" },
+  { event: "roam_click", when: "The traveller opens a seller from Roam.", fields: "time, seller, path, network, programme status, affiliate yes or no, sub-ID, stay, room, trip", state: "Live today in /go" },
   { event: "roam_return", when: "The traveller comes back and answers Did you book.", fields: "time, sub-ID, answer (booked, not yet, booked elsewhere)", state: "Designed, shown on the booking page" },
   { event: "roam_confirmation", when: "The traveller adds a confirmation.", fields: "time, sub-ID, seller, total, currency, check-in, check-out. The confirmation number stays with the traveller's trip, not in this log.", state: "Designed" },
   { event: "network_postback", when: "The network reports a booking against the sub-ID.", fields: "time, network, sub-ID, booking value, commission, status (pending, approved, rejected)", state: "Designed. Needs a network that sends postbacks or a report Roam reads daily." },
