@@ -6,6 +6,8 @@ import { StayMap } from "@/components/roam/map";
 import { Memberships } from "@/components/roam/memberships";
 import { Progress, ResultList, mapRows } from "@/components/roam/results";
 import { StayCard } from "@/components/roam/stay-card";
+import { PlaceWash } from "@/components/roam/room-backdrop";
+import { pickImage } from "@/lib/place-images";
 import { Footer, Header, useSearch, useWide } from "@/components/roam/shell";
 import { dataOf } from "@/lib/store";
 
@@ -18,6 +20,7 @@ export default function ResultsPage() {
     : <div className="grid h-full place-items-center bg-muted px-6 text-center text-sm text-muted-foreground">Stays appear here after a search.</div>;
   return (
     <>
+      <PlaceWash pick={s.ready ? pickImage(s.criteria.place, s.criteria.checkIn) : null} />
       <Header />
       <CriteriaBar />
       <Progress on={s.pending} />

@@ -57,3 +57,32 @@ export function RoomBackdrop({ pick }: { pick: Pick | null }) {
     </figure>
   );
 }
+
+// The same place and season carried behind the results and the stay page, far quieter: blurred, washed with the page colour, and
+// never under a price, because every card keeps its solid surface. No image for the place means no wash, only the plain page.
+export function PlaceWash({ pick }: { pick: Pick | null }) {
+  const still = useStill();
+  const [shown, setShown] = useState<Pick | null>(null);
+  const want = pick?.image.id ?? null;
+  useEffect(() => {
+    if (!pick) { setShown(null); return; }
+    let live = true;
+    const im = new Image(); im.src = pick.image.files[960];
+    const done = () => { if (live) setShown(pick); }; const fail = () => { if (live) setShown(null); };
+    if (im.decode) im.decode().then(done, fail); else { im.onload = done; im.onerror = fail; }
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [want]);
+  return (
+    <AnimatePresence>
+      {shown && (
+        <motion.figure key={shown.image.id} data-wash={shown.image.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={still ? { duration: 0 } : { duration: 0.9 }}
+          className="pointer-events-none fixed inset-0 -z-10 m-0 hidden overflow-hidden md:block">
+          <img src={shown.image.files[960]} alt="" decoding="async" style={{ filter: "blur(22px) saturate(0.85)" }} className="absolute inset-0 h-full w-full scale-110 object-cover object-[50%_40%]" />
+          <div aria-hidden className="absolute inset-0 bg-background/[0.78]" />
+          <figcaption className="absolute bottom-10 left-4 rounded bg-black/55 px-2 py-1 text-[11px] font-medium leading-none tracking-wide text-white">{shown.caption}</figcaption>
+        </motion.figure>
+      )}
+    </AnimatePresence>
+  );
+}
