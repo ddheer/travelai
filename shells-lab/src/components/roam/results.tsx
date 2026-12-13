@@ -151,6 +151,8 @@ export function ResultList({ compact }: { compact?: boolean }) {
   if (s.liveErr) return <LiveProblem />;
   if (s.first) return <div aria-busy="true"><p className="mb-3 text-sm text-muted-foreground" role="status">{s.stage ? `${s.stage}. A live search takes up to a minute.` : "Reading prices"}</p><SkeletonCards /></div>;
   if (!r || r.state === "need") return <Start missing={r?.missing.length ? r.missing : missingText(s)} />;
+  if (r.state === "none" && r.live && s.stage)
+    return <div aria-busy="true"><p className="mb-3 text-sm text-muted-foreground" role="status">{s.stage}. Reading the rooms of the lowest-priced stays takes up to a minute.</p><SkeletonCards /></div>;
   if (r.state === "invalid" || r.state === "none")
     return <div className={cn("flex flex-col gap-4 transition-opacity", s.pending && "opacity-60")} aria-busy={s.pending}><Calm r={r} /><Aside rows={r.aside} open /></div>;
   return (

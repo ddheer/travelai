@@ -240,7 +240,10 @@ export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean
     if (pick && r.total < pick.total) {
       const saving = pick.total - r.total;
       tradeoffs.push({ ...r, saving, head: `Cheaper if you accept ${f.accept}`,
-        body: `You asked ${f.asked}. This ${f.subject} ${f.actual} and saves ${r.offer.checked ? "" : "up to "}${money(saving)}${r.perNight ? " a night" : ""}. ${r.offer.checked ? "Room checked." : "Room not yet checked."}` });
+        body: `You asked ${f.asked}. This ${f.subject} ${f.actual}. It saves ${r.offer.checked ? "" : "up to "}${money(saving)}${r.perNight ? " a night" : ""}. ${r.offer.checked ? "Room checked."
+          : r.stay.quoted === "failed" ? "Booking.com did not return the rooms of this stay."
+          : r.stay.quoted ? "The rooms Booking.com names were read. None has everything you asked."
+          : "Room not yet checked."}` });
     } else aside.push({ ...r, reasons: [sentence(f)], bend: f.bend });
   }
   tradeoffs.sort((a, b) => a.total - b.total);

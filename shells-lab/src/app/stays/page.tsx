@@ -124,7 +124,7 @@ export default function Stays() {
       <footer className="relative z-10 border-t bg-background">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center gap-x-5 px-4 text-sm text-muted-foreground md:px-6">
           <FooterLinks />
-          <span className="py-2 text-xs md:ml-auto">Prototype with fixture data. The room is a generated illustration, not a real room or place. <Link className="inline-flex h-11 items-center underline underline-offset-2" href={"/credits/" + query()}>Image credits</Link></span>
+          <span className="py-2 text-xs md:ml-auto">Preview. Prices are read live from the sellers. The room is a generated illustration, not a real room or place. <Link className="inline-flex h-11 items-center underline underline-offset-2" href={"/credits/" + query()}>Image credits</Link></span>
         </div>
       </footer>
       <Memberships />

@@ -53,7 +53,7 @@ function understand(text: string): { patch?: Partial<Criteria>; label?: string; 
     const t = res.tradeoffs[0];
     return { reply: t ? `${t.stay.name} is the cheaper option. ${t.body}` : `Nothing cheaper fits or nearly fits. ${res.pick!.stay.name} at ${money(res.pick!.total)} is the lowest total.` };
   }
-  if (!said.length) return { reply: "I can change the place, dates, guests, rooms, budget, what matters and the walk. This prototype answers from fixture data for Amsterdam." };
+  if (!said.length) return { reply: "I can change the place, dates, guests, rooms, budget, what matters and the walk. This page answers from the Amsterdam example only." };
   return { patch, label: said.join(" ") };
 }
 

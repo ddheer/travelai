@@ -67,7 +67,7 @@ export default function WorkspacePage() {
         </Tabs>
       )}
       <div className="flex flex-wrap items-center justify-center gap-x-4 border-t px-4 text-xs text-muted-foreground md:px-6">
-        <FooterLinks /><span>Prototype with fixture data</span><Link className="underline underline-offset-2" href={"/credits/" + query()}>Photo credits</Link>
+        <FooterLinks /><span>Preview. This page answers from the Amsterdam example only.</span><Link className="underline underline-offset-2" href={"/credits/" + query()}>Photo credits</Link>
       </div>
       <Memberships />
     </div>

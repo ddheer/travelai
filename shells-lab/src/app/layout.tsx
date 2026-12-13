@@ -11,7 +11,7 @@ const sora = Sora({ variable: "--font-sora", subsets: ["latin"], weight: ["500",
 
 export const metadata: Metadata = {
   title: "Roam Stays prototype",
-  description: "Prototype with fixture data.",
+  description: "Roam Stays preview.",
   robots: { index: false, follow: false },
 };
 
