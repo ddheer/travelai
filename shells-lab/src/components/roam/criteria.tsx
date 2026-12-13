@@ -33,14 +33,14 @@ function Field({ label, htmlFor, className, children }: { label: string; htmlFor
 }
 
 // A text field with a list under it. The list never chooses for the traveller.
-function Suggest({ id, list, hi, onPick, onHover }: { id: string; list: string[]; hi: number; onPick: (l: string) => void; onHover: (i: number) => void }) {
+function Suggest({ id, list, hi, onPick, onHover, note }: { id: string; list: string[]; hi: number; onPick: (l: string) => void; onHover: (i: number) => void; note?: string }) {
   if (!list.length) return null;
   return (
     <ul id={id} role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-md border bg-popover p-1 shadow-pop">
       {list.map((l, i) => (
         <li key={l} id={`${id}-${i}`} role="option" aria-selected={i === hi} onMouseEnter={() => onHover(i)} onMouseDown={(e) => { e.preventDefault(); onPick(l); }}
           className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm", i === hi && "bg-muted")}>
-          <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden />{l}
+          <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden /><span className="min-w-0 flex-1">{l}</span>{note && <span className="shrink-0 text-xs text-muted-foreground">{note}</span>}
         </li>
       ))}
     </ul>
@@ -146,7 +146,7 @@ function WalkField({ c }: { c: Criteria }) {
     return () => { dead = true; clearTimeout(t); };
   }, [text, open, live, c.place, shown]);
   const sample = (Object.keys(ANCHORS) as AnchorId[]).map((a) => ANCHORS[a].name);
-  const list = !open ? [] : live ? found.filter((f) => f.toLowerCase() !== text.trim().toLowerCase()) : sample.filter((n) => n.toLowerCase() !== text.trim().toLowerCase() && n.toLowerCase().includes(text.trim().toLowerCase()));
+  const list = !open ? [] : live ? found : sample.filter((n) => n.toLowerCase() !== text.trim().toLowerCase() && n.toLowerCase().includes(text.trim().toLowerCase()));
   const commit = (v: string) => {
     const t = v.replace(/\s+/g, " ").trim(); if (t.toLowerCase() === shown.trim().toLowerCase()) return;
     const id = live ? null : (Object.keys(ANCHORS) as AnchorId[]).find((a) => ANCHORS[a].name.toLowerCase() === t.toLowerCase()) ?? null;
@@ -161,7 +161,7 @@ function WalkField({ c }: { c: Criteria }) {
         onChange={(e) => { setText(e.target.value); setOpen(true); setHi(-1); }} onFocus={() => setOpen(true)} onBlur={() => { setTimeout(() => setOpen(false), 120); commit(text); }}
         onKeyDown={keys(list, hi, setHi, pick, () => setOpen(false), () => { setOpen(false); commit(text); })}
         className={cn(box, "pl-9")} />
-      <Suggest id="walk-list" list={list} hi={hi} onPick={pick} onHover={setHi} />
+      <Suggest id="walk-list" list={list} hi={hi} onPick={pick} onHover={setHi} note={live ? "found on the map" : undefined} />
     </div>
   );
 }

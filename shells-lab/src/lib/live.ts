@@ -173,6 +173,8 @@ export async function liveLocate(city: string, near: string): Promise<string[]> 
   try {
     const j = await api("locate", { city: city.trim(), near: near.trim() }, 15000);
     const out: string[] = [];
+    // A place the map found outright comes back as one label with no list; it is offered so the traveller sees it was understood.
+    if (["exact", "chosen", "part"].includes(j?.anchor_state) && String(j?.anchor_label ?? "").trim()) out.push(String(j.anchor_label).trim());
     for (const x of (j?.candidates ?? []) as any[]) { const l = String(x?.label ?? "").trim(); if (l && !out.includes(l)) out.push(l); }
     return out.slice(0, 4);
   } catch { return []; }
