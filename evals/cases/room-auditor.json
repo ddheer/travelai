@@ -10,20 +10,20 @@
  },
  "questions": [
   {
-   "title": "Booking.com room prices are too high in 6 of 16 rooms.",
-   "text": "Booking.com marks some rates with a 0 where the guest count goes. Its page sells those rates for the full room. Roam drops them when another rate carries a guest count, so it shows a dearer rate. Example: the Tire Station double room is $415.17 for 2 adults and Roam shows $580.02, the breakfast rate. This is in the price code that was already there, which has not been changed. Decision needed: fix it?"
+   "title": "Fixed on 13 December: Booking.com room prices were too high in 6 of 16 rooms.",
+   "text": "Booking.com marks some rates with a 0 where the guest count goes. Its page sells those rates for as many guests as the room holds. Roam now keeps them when the room holds the whole party. This reading comes from the pages of three hotels (20 rates), not from Booking.com documentation. Tax labels were not changed."
   },
   {
    "title": "Booking.com never sends the bed, so 13 of 16 beds are missed.",
    "text": "Its page shows a bed line for every room, such as \"1 queen bed\". Its connection sends only the room name. Roam reads the name, so a room named \"Double Room\" with a queen bed is \"size not stated\", and a Queen bed search finds almost no hotels. Reading the name better will not fix this. Decision needed: whether Roam may read the bed line from Booking.com's page, which is a terms question, or accept the gap."
   },
   {
-   "title": "Airbnb private rooms and hotel rooms: the bathroom is missed in 5 of 9 listings.",
-   "text": "Airbnb writes \"Private attached bathroom\", \"Dedicated bathroom\" or \"Shared bathroom\" for these. Roam looks for the word \"bath\" on its own and does not match \"bathroom\". No wrong fact results, only \"not stated\". This is a small fix in the reader built last round."
+   "title": "Fixed on 13 December: Airbnb bathrooms were missed in 5 of 9 listings.",
+   "text": "Roam now reads \"Private attached bathroom\", \"Dedicated bathroom\" and \"Shared bathroom\", including where Airbnb states it beside the calendar and not in the summary line."
   },
   {
-   "title": "A dormitory bed is shown with a private bathroom.",
-   "text": "Booking.com lists \"Private bathroom\" for one bed in a room shared with other guests. Roam repeats it. A solo traveller asking for a private bathroom would be offered a dormitory bed. Proposed answer: shared."
+   "title": "Fixed on 13 December: a dormitory bed was shown with a private bathroom.",
+   "text": "A room sold as one bed in a dormitory now shows a shared bathroom, whatever the facility list says."
   },
   {
    "title": "Rules that are judgements, for you to confirm.",
