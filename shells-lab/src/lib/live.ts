@@ -152,7 +152,7 @@ export function applyQuote(stay: Stay, q: any, full: boolean): Stay {
           free: x.free_cancellation === true ? true : x.free_cancellation === false ? false : null, pricedFor: num(x.priced_for_guests), url: String(x.url ?? ""), status: "ok" });
     });
     if (rooms.length > 1) offers = offers.filter((o) => !(o.seller === "Booking.com" && !o.via && o.room === "_"));   // the room prices replace the headline price
-  } else note = src && src.ok === false ? "Booking.com did not reply, so the rooms were not read." : IDENTITY[state] ?? "No room details came back for this stay.";
+  } else note = src && src.ok === false ? `Roam lists a stay's rooms from Booking.com. ${src.error?.code === "timeout" ? "It took too long to answer" : "It could not be reached"} this time, so no rooms are listed. The price above is not affected.` : IDENTITY[state] ?? "No room details came back for this stay.";
   if (full && Array.isArray(q?.offers)) {
     const again = (q.offers as any[]).filter((o) => o.level === "stay" && typeof o.total_usd === "number" && o.total_usd > 0);
     for (const from of ["Trivago", "Expedia"]) {

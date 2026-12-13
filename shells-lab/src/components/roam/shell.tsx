@@ -1,8 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CreditCard } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { PHOTOS, IMG, Stay } from "@/lib/fixture";
 import { query, roam, useRoam } from "@/lib/store";
@@ -20,12 +18,6 @@ export function Header({ glass }: { glass?: boolean }) {
         <Link href={"/" + query()} className="font-heading flex h-11 items-center text-xl leading-none tracking-tight" aria-label="Roam Stays, search">
           <span>Roam</span><span className="ml-[0.28em] text-roam">Stays</span>
         </Link>
-        <div className="ml-auto flex items-center gap-1">
-          <Button variant="ghost" className="h-11 px-3" onClick={() => roam.members({ membersOpen: true })}>
-            <CreditCard aria-hidden /> <span className="hidden sm:inline">Cards and memberships</span><span className="sm:hidden">Cards</span>
-            {s.members.length > 0 && <span className="num ml-1 rounded-full bg-foreground px-1.5 text-xs text-background">{s.members.length}</span>}
-          </Button>
-        </div>
       </div>
     </header>
   );

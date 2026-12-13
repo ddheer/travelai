@@ -9,9 +9,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CardCheck } from "@/components/roam/cards";
 import { StayMap } from "@/components/roam/map";
-import { Memberships } from "@/components/roam/memberships";
 import { Footer, Header, Photo, StayPhoto, useSearch, useWide } from "@/components/roam/shell";
 import { CircleBadge } from "@/components/roam/stay-card";
 import { Row, SellerLine, sameTrip, cancelLabel, dateLabel, fitsParty, guestLabel, holds, judge, missingOf, money, partyLabel, partyReason, perRoomNeed, priceOf, ratingText, roomFacts, roomsNeeded, sellerLines, sellerName, taxLabel } from "@/lib/engine";
@@ -115,7 +113,6 @@ export default function StayPage() {
               </div>
             )}
             {busy && best && <p role="status" className="text-sm text-muted-foreground">Reading the rooms and asking every seller again.</p>}
-            {stay.quoteNote && !busy && <p role="status" className="text-sm text-muted-foreground">{stay.quoteNote}</p>}
             {c.more.length > 0 && (
               <div className="rounded-xl border border-dashed p-4 text-sm">
                 <p className="font-medium">For you to check on the seller&apos;s page</p>
@@ -213,10 +210,8 @@ export default function StayPage() {
           </TabsContent>
         </Tabs>
 
-        {searchable && <CardCheck className="mt-8" stayName={stay.name} cash={best?.total ?? null} cashSeller={best ? sellerName(best.offer) : "No room that fits yet"} />}
       </main>
       <Footer />
-      <Memberships />
     </>
   );
 }
