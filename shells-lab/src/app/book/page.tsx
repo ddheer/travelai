@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, ExternalLink, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,7 +12,7 @@ import { CardCheck } from "@/components/roam/cards";
 import { Memberships } from "@/components/roam/memberships";
 import { Footer, Header, StayPhoto, useSearch } from "@/components/roam/shell";
 import { cancelLabel, dateLabel, guestLabel, missingOf, money, roomFacts, sellerLines, sellerName, taxLabel } from "@/lib/engine";
-import { PATHS, Path, approvedRequest, route } from "@/lib/routing";
+import { PATHS, approvedRequest, route } from "@/lib/routing";
 import { dataOf, isLive, query, roam } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +48,7 @@ export default function BookPage() {
   const [ask, setAsk] = useState(false); const [agreed, setAgreed] = useState<string[]>([]);
   const [base, setBase] = useState<Record<string, number>>({});
   const [saw, setSaw] = useState("");
+  const [way, setWay] = useState(1);   // which way to book is open: 1 seller, 2 inside Roam, 3 Muse, 4 membership or card
   const key = line ? sellerName(line.offer) : "";
   useEffect(() => { if (key && line?.total != null && base[key] === undefined) setBase((b) => ({ ...b, [key]: line.total! })); }, [key, line?.total, base]);
   useEffect(() => { setAsk(false); }, [key]);
@@ -93,11 +93,12 @@ export default function BookPage() {
 
         <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <div className="order-2 flex min-w-0 flex-col gap-5 lg:order-1">
-            <section aria-label="Book with the seller" className="rounded-xl border bg-card p-4 md:p-5">
+            <section aria-label="Ways to book" className="rounded-xl border bg-card">
+              <h2 className="px-4 pt-4 text-lg font-semibold md:px-5 md:pt-5">How would you like to book?</h2>
               {line && r ? (
-                <>
+                <div className="mt-2 divide-y">
+                  <Way n={1} title={`Book on ${r.seller}`} side={<span className="num font-semibold">{money(line.total!)}</span>} open={way === 1} onToggle={() => setWay(way === 1 ? 0 : 1)}>
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{r.def.name}</p>
-                  <h2 className="mt-0.5 text-lg font-semibold">Book on {r.seller}</h2>
                   {line.offer.via && <p className="mt-1 text-sm text-muted-foreground">{site} passes you to {r.seller}, which takes the booking.</p>}
                   <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" role="status">
                     <span><b className="num text-base">{money(line.total!)}</b> <span className="text-muted-foreground">read at {d.readTime}{live ? "" : " · sample data"}</span></span>
@@ -146,32 +147,25 @@ export default function BookPage() {
                       </ul>
                     </div>
                   )}
-                </>
-              ) : <p className="text-sm text-muted-foreground">Add dates and guests in the search to see the seller, room and total here.</p>}
+                  </Way>
+                  <Way n={2} title={PATHS.api.name} side={<span className="text-sm text-muted-foreground">Not open yet</span>} open={way === 2} onToggle={() => setWay(way === 2 ? 0 : 2)}>
+                    <p className="text-sm text-muted-foreground">{PATHS.api.what}</p>
+                    <p className="mt-1 text-sm">{PATHS.api.status}</p>
+                  </Way>
+                  <Way n={3} title={PATHS.muse.name} side={<span className="text-sm text-muted-foreground">Not open yet</span>} open={way === 3} onToggle={() => setWay(way === 3 ? 0 : 3)}>
+                    <p className="text-sm text-muted-foreground">{PATHS.muse.what}</p>
+                    <p className="mt-1 text-sm">{PATHS.muse.status}</p>
+                    <p className="mt-2 text-xs uppercase tracking-wide text-muted-foreground">The request Roam would pass, after you agree</p>
+                    <p className="mt-1 rounded-md bg-muted px-3 py-2 text-[13px] leading-relaxed">{request}</p>
+                  </Way>
+                  <Way n={4} title="Book with your membership or card" side={<span className="text-sm text-muted-foreground">Check your price</span>} open={way === 4} onToggle={() => setWay(way === 4 ? 0 : 4)}>
+                    <CardCheck bare stayName={stay.name} cash={best?.total ?? line?.total ?? null} cashSeller={best ? sellerName(best.offer) : full} onOpen={open} />
+                  </Way>
+                </div>
+              ) : <p className="px-4 pb-4 pt-2 text-sm text-muted-foreground md:px-5">Add dates and guests in the search to see the seller, room and total here.</p>}
+              {line && r && <p className="border-t px-4 py-3 text-xs text-muted-foreground md:px-5">Whichever you choose, you sign in and approve the payment yourself. Roam asks before any trip detail is passed on, and it stops if the price changes.</p>}
             </section>
 
-            {line && r && (
-              <Collapsible className="rounded-xl border bg-card">
-                <CollapsibleTrigger className="group flex min-h-12 w-full items-center justify-between gap-3 px-4 py-2 text-left text-sm font-medium md:px-5">
-                  <span>Three more ways to book are not open yet</span><ChevronDown className="size-4 shrink-0 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
-                </CollapsibleTrigger>
-                <CollapsibleContent>
-                  <ul className="divide-y border-t">
-                    {(["api", "together", "muse"] as Path[]).map((p) => (
-                      <li key={p} className="px-4 py-3 text-sm md:px-5">
-                        <p className="font-semibold">{PATHS[p].name}</p>
-                        <p className="mt-0.5 text-muted-foreground">{PATHS[p].what}</p>
-                        <p className="mt-1">{PATHS[p].status}</p>
-                        {p === "muse" && <><p className="mt-2 text-xs uppercase tracking-wide text-muted-foreground">The request Roam would pass, after you agree</p><p className="mt-1 rounded-md bg-muted px-3 py-2 text-[13px] leading-relaxed">{request}</p></>}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="border-t px-4 py-3 text-xs text-muted-foreground md:px-5">On every path you sign in and approve the payment yourself, Roam asks before any trip detail is passed on, and it stops if the price changes.</p>
-                </CollapsibleContent>
-              </Collapsible>
-            )}
-
-            {searchable && <CardCheck stayName={stay.name} cash={best?.total ?? line?.total ?? null} cashSeller={best ? sellerName(best.offer) : full} onOpen={open} />}
 
             <section ref={ret} aria-label="Did you book" className={cn("rounded-xl border bg-card p-4 transition-shadow md:p-5", back && !answer && "ring-2 ring-roam")}>
               <h2 className="text-lg font-semibold">Did you book?</h2>
@@ -254,6 +248,20 @@ export default function BookPage() {
       <Footer />
       <Memberships />
     </>
+  );
+}
+// One way to book: a numbered row that opens in place. All four sit in one box.
+function Way({ n, title, side, open, onToggle, children }: { n: number; title: string; side: React.ReactNode; open: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <div>
+      <button type="button" aria-expanded={open} aria-controls={`way-${n}`} onClick={onToggle} className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left md:px-5">
+        <span className="num grid size-7 shrink-0 place-items-center rounded-full border text-sm font-medium" aria-hidden>{n}</span>
+        <span className="min-w-0 flex-1 font-semibold">{title}</span>
+        <span className="shrink-0">{side}</span>
+        <ChevronDown className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")} aria-hidden />
+      </button>
+      {open && <div id={`way-${n}`} className="px-4 pb-4 md:px-5 md:pb-5">{children}</div>}
+    </div>
   );
 }
 function Item({ k, v }: { k: string; v: React.ReactNode }) {

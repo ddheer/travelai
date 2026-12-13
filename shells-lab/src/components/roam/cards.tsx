@@ -31,7 +31,7 @@ function Amount({ id, label, value, prefix, onChange }: { id: string; label: str
   );
 }
 
-export function CardCheck({ stayName, cash, cashSeller, onOpen, className }: { stayName: string; cash: number | null; cashSeller: string; onOpen?: (name: string) => void; className?: string }) {
+export function CardCheck({ stayName, cash, cashSeller, onOpen, className, bare }: { stayName: string; cash: number | null; cashSeller: string; onOpen?: (name: string) => void; className?: string; bare?: boolean }) {
   const s = useRoam(); const c = s.criteria;
   const list = s.members.length ? s.members : MEMBERSHIPS;
   const card = list.includes(s.card) ? s.card : "";
@@ -41,9 +41,9 @@ export function CardCheck({ stayName, cash, cashSeller, onOpen, className }: { s
   const cpp = seen?.points && cash != null ? (cash / seen.points) * 100 : null;
   const left = seen?.points && seen.balance != null ? seen.balance - seen.points : null;
   return (
-    <section aria-label="Card or member price" className={cn("rounded-xl border bg-card p-4 md:p-5 v2:rounded-none v3:rounded-[10px]", className)}>
+    <section aria-label="Card or member price" className={cn(!bare && "rounded-xl border bg-card p-4 md:p-5 v2:rounded-none v3:rounded-[10px]", className)}>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Card or member price</h2>
+        {bare ? <p className="text-sm text-muted-foreground">Choose one to check its price for this stay.</p> : <h2 className="text-lg font-semibold">Card or member price</h2>}
         <Button variant="ghost" className="h-10 px-3 text-sm text-muted-foreground" onClick={() => roam.members({ membersOpen: true })}>{s.members.length ? "Edit" : "Choose yours"}</Button>
       </div>
       <ToggleGroup type="single" variant="outline" spacing={2} className="mt-2 flex-wrap justify-start" aria-label="Card or membership to check" value={card} onValueChange={(v) => roam.card(v)}>
