@@ -160,7 +160,7 @@ function LiveProblem() {
           <Input id="live-pass" type="password" autoComplete="off" aria-label="Passcode" placeholder="Passcode" value={p} onChange={(ev) => setP(ev.target.value)} className="h-11" />
           <Button type="submit" className="h-11 px-5">Continue</Button>
         </div>
-        <p className="mt-3 text-xs text-muted-foreground">Kept for this visit only. It is not saved by this page.</p>
+        <p className="mt-3 text-[13px] text-foreground/70">Kept for this visit only. It is not saved by this page.</p>
       </form>
     );
   return (

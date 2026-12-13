@@ -29,6 +29,7 @@ module.exports = async function (req, res) {
     res.setHeader('Content-Type', 'image/webp');
     res.setHeader('Cache-Control', 'public, max-age=2592000, s-maxage=31536000');
     res.setHeader('X-Roam-Place', encodeURIComponent(place.name));
+    res.setHeader('X-Roam-Season', scene.seasonOf(place, scene.spanOf(month)));
     res.end(bytes);
   } catch (e) {
     if (e.detail) return send(res, 502, { error: { code: e.code || 'failed', message: e.message, detail: e.detail } });

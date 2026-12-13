@@ -139,7 +139,7 @@ export default function BookPage() {
                       <ul className="mt-1 divide-y">
                         {lines.filter((l) => l !== line).slice(0, 6).map((l) => (
                           <li key={sellerName(l.offer)} className="flex items-center justify-between gap-3 py-2 text-sm">
-                            <span className="min-w-0"><span className="font-medium">{sellerName(l.offer)}</span><span className="block text-xs text-muted-foreground">{route(l.offer.seller, l.offer.via).def.name}</span><span className={cn("block text-xs", l.verdict === "fits" ? "text-muted-foreground" : "text-warn")}>{l.note}</span></span>
+                            <span className="min-w-0"><span className="font-medium">{sellerName(l.offer)}</span><span className="block text-[13px] text-foreground/70">{route(l.offer.seller, l.offer.via).def.name}</span><span className={cn("block text-[13px]", l.verdict === "fits" ? "text-muted-foreground" : "text-warn")}>{l.note}</span></span>
                             <span className="flex shrink-0 items-center gap-3"><span className="num font-semibold">{money(l.total!)}</span>
                               <Button variant="outline" className="h-10" onClick={() => setQ({ id: stay.id, seller: sellerName(l.offer) })}>Choose</Button></span>
                           </li>
@@ -163,7 +163,7 @@ export default function BookPage() {
                   </Way>
                 </div>
               ) : <p className="px-4 pb-4 pt-2 text-sm text-muted-foreground md:px-5">Add dates and guests in the search to see the seller, room and total here.</p>}
-              {line && r && <p className="border-t px-4 py-3 text-xs text-muted-foreground md:px-5">Whichever you choose, you sign in and approve the payment yourself. Roam asks before any trip detail is passed on, and it stops if the price changes.</p>}
+              {line && r && <p className="border-t px-4 py-3 text-[13px] text-foreground/70 md:px-5">Whichever you choose, you sign in and approve the payment yourself. Roam asks before any trip detail is passed on, and it stops if the price changes.</p>}
             </section>
 
 
@@ -175,7 +175,7 @@ export default function BookPage() {
                   <Button variant={answer === "no" ? "default" : "outline"} aria-pressed={answer === "no"} className="h-11 px-5" onClick={() => setAnswer("no")}>Not yet</Button>
                 </div>
               )}
-              {opened.length > 0 && !booked && <p className="mt-2 text-xs text-muted-foreground">Roam recorded that you opened {opened.join(" and ")}: the time, the stay, the room and your dates. Nothing you typed there.</p>}
+              {opened.length > 0 && !booked && <p className="mt-2 text-[13px] text-foreground/70">Roam recorded that you opened {opened.join(" and ")}: the time, the stay, the room and your dates. Nothing you typed there.</p>}
               {answer === "no" && !booked && <p role="status" className="mt-3 text-sm text-muted-foreground">Kept as deciding. This price was read at {d.readTime}.</p>}
               {answer && !booked && line && (
                 <div className="mt-3 max-w-xs">
@@ -212,7 +212,7 @@ export default function BookPage() {
                     <dt className="text-muted-foreground">Confirmation</dt><dd className="num">{booked.number}</dd>
                     <dt className="text-muted-foreground">Total</dt><dd className="num">{booked.total != null ? money(booked.total) : "Not in the text"}</dd>
                   </dl>
-                  <p className="mt-3 text-xs text-muted-foreground">Read from what you pasted. Check it against the seller&apos;s email. This preview keeps it on this page only.</p>
+                  <p className="mt-3 text-[13px] text-foreground/70">Read from what you pasted. Check it against the seller&apos;s email. This preview keeps it on this page only.</p>
                   <Button variant="ghost" className="mt-1 h-10 px-2 text-sm" onClick={() => { setBooked(null); setPaste(""); }}>Remove</Button>
                 </div>
               )}
@@ -229,10 +229,10 @@ export default function BookPage() {
               </div>
               {line ? (
                 <dl className="divide-y border-t text-sm">
-                  <Item k="Room" v={<>{roomFacts(line.room!)}<span className={cn("block text-xs", line.offer.checked ? "text-good" : "text-warn")}>{line.room!.id === "_" ? "The seller did not name the room" : line.offer.checked ? "Room checked on the seller's page" : "Room not yet checked"}</span></>} />
-                  <Item k="Cash total" v={<><b className="num text-base">{money(line.total!)}</b> <span className={cn("text-xs", line.offer.taxIn ? "text-muted-foreground" : "text-warn")}>{taxLabel(line.offer)}</span></>} />
+                  <Item k="Room" v={<>{roomFacts(line.room!)}<span className={cn("block text-[13px]", line.offer.checked ? "text-good" : "text-warn")}>{line.room!.id === "_" ? "The seller did not name the room" : line.offer.checked ? "Room checked on the seller's page" : "Room not yet checked"}</span></>} />
+                  <Item k="Cash total" v={<><b className="num text-base">{money(line.total!)}</b> <span className={cn("text-[13px]", line.offer.taxIn ? "text-muted-foreground" : "text-warn")}>{taxLabel(line.offer)}</span></>} />
                   {Object.entries(s.seen).filter(([, v]) => v.cash != null || v.points != null).map(([name, v]) => (
-                    <Item key={name} k={name} v={<><span className="num">{[v.cash != null ? money(v.cash) : "", v.points != null ? `${v.points.toLocaleString("en-US")} points` : ""].filter(Boolean).join(" or ")}</span><span className="block text-xs text-muted-foreground">Price you saw</span></>} />
+                    <Item key={name} k={name} v={<><span className="num">{[v.cash != null ? money(v.cash) : "", v.points != null ? `${v.points.toLocaleString("en-US")} points` : ""].filter(Boolean).join(" or ")}</span><span className="block text-[13px] text-foreground/70">Price you saw</span></>} />
                   ))}
                   <Item k="Cancellation" v={cancelLabel(line.offer)} />
                   <Item k="Seller" v={full} />

@@ -4,12 +4,12 @@
 // Until the image arrives, and whenever it cannot be made, the neutral room stays.
 import { useEffect, useState } from "react";
 import { passHeader } from "@/lib/live";
-import { ImageRec, Pick, PlaceRec, pickImage } from "@/lib/place-images";
+import { ImageRec, Pick, PlaceRec, SEASON_LABEL, Season, pickImage } from "@/lib/place-images";
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // One request address for each span of the year, so the same image serves every date inside it.
 const SPAN_MONTH = [1, 1, 4, 4, 4, 7, 7, 7, 10, 10, 10, 1];
-const made = new Map<string, Promise<{ url: string; name: string } | null>>();
+const made = new Map<string, Promise<{ url: string; name: string; season: string } | null>>();
 
 function ask(place: string, month: number) {
   const q = place.toLowerCase().replace(/\s+/g, " ").trim(); const m = SPAN_MONTH[month - 1];
@@ -18,7 +18,7 @@ function ask(place: string, month: number) {
   if (!p) {
     p = fetch(`/api/scene?place=${encodeURIComponent(q)}&m=${m}`, { headers: passHeader() })
       .then(async (r) => (r.ok && (r.headers.get("content-type") ?? "").startsWith("image/")
-        ? { url: URL.createObjectURL(await r.blob()), name: decodeURIComponent(r.headers.get("x-roam-place") ?? "") } : null))
+        ? { url: URL.createObjectURL(await r.blob()), name: decodeURIComponent(r.headers.get("x-roam-place") ?? ""), season: r.headers.get("x-roam-season") ?? "" } : null))
       .catch(() => null);
     made.set(key, p);
     // A request that brought no image is not remembered, so the next look at this place asks again.
@@ -64,7 +64,9 @@ export function usePlaceScene(place: string, checkIn: string | null, on = true, 
         if (!r) return;
         const name = r.name || typed;
         const id = "made-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + SPAN_MONTH[month - 1];
-        setGen({ ...record(id, r.url, name, MONTHS[month - 1]), season: "winter", caption: `${name} · ${MONTHS[month - 1]} · Illustration` });
+        // The caption names the season where the place has one, and the month where it does not.
+        const season = (["winter", "spring", "summer", "autumn"] as Season[]).find((x) => x === r.season);
+        setGen({ ...record(id, r.url, name, MONTHS[month - 1]), season: season ?? "winter", caption: `${name} · ${season ? SEASON_LABEL[season] : MONTHS[month - 1]} · Illustration` });
       });
     }, 300);
     return () => { live = false; clearTimeout(t); clearTimeout(note); };

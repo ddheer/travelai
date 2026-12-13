@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { Check, CircleHelp, Clock, Footprints, Home, Star, X, CalendarCheck, CalendarX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Row, cancelLabel, money, ratingText, sellerName, taxLabel } from "@/lib/engine";
+import { Row, cancelLabel, dateLabel, guestLabel, money, nightsOf, ratingText, sellerName, taxLabel } from "@/lib/engine";
 import { query, roam, useRoam } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { StayPhoto } from "./shell";
@@ -33,18 +33,25 @@ export function Ticks({ row, className }: { row: Row; className?: string }) {
 }
 
 export function Price({ row, className }: { row: Row; className?: string }) {
+  const c = useRoam().criteria; const n = nightsOf(c);
   return (
-    <p className={cn("num leading-tight", className)}>
-      <span className="font-heading text-2xl v2:text-3xl">{money(row.total)}</span>
-      <span className={cn("ml-1.5 text-xs", row.offer.taxIn ? "text-muted-foreground" : "font-medium text-warn")}>{row.perNight ? "a night" : row.rooms > 1 && row.offer.total != null ? `total for ${row.rooms} rooms` : "total"} · {taxLabel(row.offer)}</span>
-    </p>
+    <div className={cn("num leading-tight", className)}>
+      <p>
+        <span className="font-heading text-2xl v2:text-3xl">{money(row.total)}</span>
+        <span className={cn("ml-1.5 text-[13px]", row.offer.taxIn ? "text-muted-foreground" : "font-medium text-warn")}>{row.perNight ? "a night" : row.rooms > 1 && row.offer.total != null ? `total for ${row.rooms} rooms` : "total"} · {taxLabel(row.offer)}</span>
+      </p>
+      {/* The same price by the night, with the dates and guests it was read for. */}
+      {!row.perNight && n > 0 && (
+        <p data-price-for className="mt-1 text-[13px] text-foreground/75">{n > 1 && <>{money(row.total / n)} a night · </>}{dateLabel(c)} · {n} night{n === 1 ? "" : "s"} · {guestLabel(c)}</p>
+      )}
+    </div>
   );
 }
 
 export function SourceLine({ row, className }: { row: Row; className?: string }) {
   const READ_TIME = useRoam().result?.readTime ?? "";
   return (
-    <p className={cn("flex items-center gap-1.5 text-xs text-muted-foreground", className)}>
+    <p className={cn("flex items-center gap-1.5 text-[13px] text-foreground/75", className)}>
       <Clock className="size-3.5" aria-hidden />
       <span>{sellerName(row.offer)} · read {READ_TIME}{row.others > 0 && ` · ${row.others} more seller${row.others === 1 ? "" : "s"}`}</span>
     </p>

@@ -75,7 +75,7 @@ export function StayPhoto({ stay, sizes, className, eager, small }: { stay: Stay
         {small ? <span className="sr-only">Seller photo</span> : <span className="absolute bottom-2 right-2 rounded bg-black/60 px-1.5 py-0.5 text-[11px] text-white">Seller photo</span>}
       </>
     );
-  return <span className="grid h-full w-full place-items-center px-3 text-center text-xs text-muted-foreground">{small ? "No photo" : "No photo from the seller"}</span>;
+  return <span className="grid h-full w-full place-items-center px-3 text-center text-[13px] text-foreground/70">{small ? "No photo" : "No photo from the seller"}</span>;
 }
 
 export function Photo({ id, sizes, className, eager }: { id: string; sizes: string; className?: string; eager?: boolean }) {

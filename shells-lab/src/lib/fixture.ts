@@ -25,6 +25,7 @@ export type Room = {
   bath: "private" | "shared" | null; // null: not stated
   sleeps: number | null;       // null: not stated
   m2: number | null;
+  from?: string;               // live: the seller whose page stated these facts, when it is not Booking.com
 };
 export type Offer = {
   seller: string;              // the site
@@ -52,7 +53,7 @@ export type Stay = {
   type?: "hotel" | "rental";   // live: from the seller's own word for the property; a hotel when the seller gave none
   quoted?: "rooms" | "full" | "failed";      // live: whether the rooms were read at the seller
   quoteNote?: string;
-  ref?: { bid: number | null; bbt: number | null };
+  ref?: { bid: number | null; bbt: number | null; aid?: string };   // the sellers' own numbers for this stay: Booking.com property, its search price, Airbnb listing
 };
 
 export const SELLERS = ["Booking.com", "Expedia", "Hotels.com", "Agoda", "Trivago", "Airbnb"];

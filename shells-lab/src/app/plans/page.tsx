@@ -73,7 +73,7 @@ export default function Plans() {
         <Textarea id="plans" rows={7} maxLength={6000} value={text} onChange={(e) => setText(e.target.value)} placeholder="For example: four nights in Lisbon in early March, two of us, near Rossio, a queen bed and free cancellation, about $900." className="mt-4 text-base" />
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <Button className="h-12 px-6" onClick={read} aria-busy={busy}>{busy && <Loader2 className="animate-spin" aria-hidden />}{busy ? "Reading your plans" : "Read my plans"}</Button>
-          <p className="text-xs text-muted-foreground">Read once to find the place, dates and travellers. Not stored.</p>
+          <p className="text-[13px] text-foreground/70">Read once to find the place, dates and travellers. Not stored.</p>
         </div>
         {needPass && (
           <form className="mt-4 rounded-xl border p-4" onSubmit={(e) => { e.preventDefault(); if (!p.trim()) { document.getElementById("plans-pass")?.focus(); return; } setPass(p); setNeedPass(false); setP(""); read(); }}>

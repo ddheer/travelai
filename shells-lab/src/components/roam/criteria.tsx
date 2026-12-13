@@ -39,7 +39,7 @@ function Suggest({ id, list, hi, onPick, onHover, note }: { id: string; list: st
       {list.map((l, i) => (
         <li key={l} id={`${id}-${i}`} role="option" aria-selected={i === hi} onMouseEnter={() => onHover(i)} onMouseDown={(e) => { e.preventDefault(); onPick(l); }}
           className={cn("flex min-h-11 cursor-pointer items-center gap-2 rounded px-2 py-1.5 text-sm", i === hi && "bg-muted")}>
-          <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden /><span className="min-w-0 flex-1">{l}</span>{note && <span className="shrink-0 text-xs text-muted-foreground">{note}</span>}
+          <MapPin className="size-4 shrink-0 text-muted-foreground" aria-hidden /><span className="min-w-0 flex-1">{l}</span>{note && <span className="shrink-0 text-[13px] text-foreground/70">{note}</span>}
         </li>
       ))}
     </ul>
@@ -301,7 +301,7 @@ export function CriteriaBar() {
         {open ? (
           <div id="edit-search" className="mt-3 max-w-3xl rounded-xl border bg-card p-3 md:p-4">
             <SearchFields />
-            <p className="mt-3 text-xs text-muted-foreground">Results follow each change. Place, dates, guests and the walk-to place ask the sellers again. Everything else re-orders the stays already read.</p>
+            <p className="mt-3 text-[13px] text-foreground/70">Results follow each change. Place, dates, guests and the walk-to place ask the sellers again. Everything else re-orders the stays already read.</p>
           </div>
         ) : (
           <div className="-mx-4 mt-3 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0"><WantChips /></div>

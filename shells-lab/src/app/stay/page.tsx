@@ -14,12 +14,12 @@ import { PlaceWash } from "@/components/roam/room-backdrop";
 import { usePlaceScene } from "@/lib/scene";
 import { Footer, Header, Photo, StayPhoto, useSearch, useWide } from "@/components/roam/shell";
 import { CircleBadge } from "@/components/roam/stay-card";
-import { Row, SellerLine, sameTrip, cancelLabel, dateLabel, fitsParty, guestLabel, holds, judge, missingOf, money, partyLabel, partyReason, perRoomNeed, priceOf, ratingText, roomFacts, roomsNeeded, sellerLines, sellerName, taxLabel } from "@/lib/engine";
-import { ANCHORS } from "@/lib/fixture";
+import { Row, SellerLine, sameTrip, cancelLabel, dateLabel, fitsParty, guestLabel, holds, judge, missingOf, money, partyLabel, partyReason, perRoomNeed, priceOf, ratingText, roomCheck, roomFacts, roomsNeeded, sellerLines, sellerName, taxLabel } from "@/lib/engine";
+import { ANCHORS, type Stay } from "@/lib/fixture";
 import { dataOf, isLive, query, roam } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
-const checkedText = (l: SellerLine) => (!l.room ? "—" : l.room.id === "_" ? "Room not named" : l.offer.checked ? "Checked" : "Not yet checked");
+const checkedText = (stay: Stay, l: SellerLine) => roomCheck(stay, l.offer, l.room).label;
 
 export default function StayPage() {
   const s = useSearch(); const wide = useWide();
@@ -100,7 +100,7 @@ export default function StayPage() {
                 <p className="num mt-1"><span className="font-heading text-4xl">{money(best.total!)}</span>
                   <span className={cn("ml-2 text-sm", best.offer.taxIn ? "text-muted-foreground" : "font-medium text-warn")}>{c.datesOpen ? "a night" : c.rooms > 1 && best.offer.total != null ? `total for ${c.rooms} rooms` : "total"} · {taxLabel(best.offer)}</span></p>
                 <p className="mt-1 text-sm">{roomFacts(best.room!)}</p>
-                <p className="mt-1 text-xs text-muted-foreground">{sellerName(best.offer)} · {best.room!.id === "_" ? "room not named" : best.offer.checked ? "room checked" : "room not yet checked"} · {cancelLabel(best.offer).toLowerCase()} · read {readTime}</p>
+                <p className="mt-1 text-[13px] text-foreground/70">{sellerName(best.offer)} · {best.room!.id === "_" ? "room not named" : best.offer.checked ? "room checked" : "room not yet checked"} · {cancelLabel(best.offer).toLowerCase()} · read {readTime}</p>
                 <Button asChild className="mt-4 h-12 w-full text-base"><Link href={"/book/" + query({ id: stay.id, seller: sellerName(best.offer) })}>Book this stay</Link></Button>
               </div>
             ) : searchable ? (
@@ -143,9 +143,9 @@ export default function StayPage() {
                   {lines.map((l) => (
                     <TableRow key={sellerName(l.offer)} data-best={l.best || undefined} className={cn("h-14", l.best && "bg-roam-soft hover:bg-roam-soft", !l.room && "text-muted-foreground")}>
                       <TableCell className="font-medium">{sellerName(l.offer)}{l.best && <Badge className="ml-2 bg-roam text-roam-ink">{l.room!.id === "_" ? "Lowest price" : "Lowest that fits"}</Badge>}</TableCell>
-                      <TableCell className="whitespace-normal">{l.room ? <><span>{roomFacts(l.room)}</span><span className={cn("block text-xs", l.verdict === "fits" ? "text-muted-foreground" : "text-warn")}>{l.note}</span></> : l.note}</TableCell>
-                      <TableCell className="num text-right">{l.total !== null ? <><span className="font-semibold">{money(l.total)}</span><span className={cn("block text-xs", l.offer.taxIn ? "text-muted-foreground" : "text-warn")}>{taxLabel(l.offer)}</span></> : "—"}</TableCell>
-                      <TableCell>{checkedText(l)}</TableCell>
+                      <TableCell className="whitespace-normal">{l.room ? <><span>{roomFacts(l.room)}</span><span className={cn("block text-[13px]", l.verdict === "fits" ? "text-muted-foreground" : "text-warn")}>{l.note}</span></> : l.note}</TableCell>
+                      <TableCell className="num text-right">{l.total !== null ? <><span className="font-semibold">{money(l.total)}</span><span className={cn("block text-[13px]", l.offer.taxIn ? "text-muted-foreground" : "text-warn")}>{taxLabel(l.offer)}</span></> : "—"}</TableCell>
+                      <TableCell className="max-w-56 whitespace-normal" data-room-check={checkedText(stay, l)}>{checkedText(stay, l)}{roomCheck(stay, l.offer, l.room).why && <span className="block text-[13px] text-foreground/70">{roomCheck(stay, l.offer, l.room).why}</span>}</TableCell>
                       <TableCell>{l.room ? cancelLabel(l.offer) : "—"}</TableCell>
                       <TableCell className="num">{l.room ? readTime : "—"}</TableCell>
                     </TableRow>
@@ -159,9 +159,10 @@ export default function StayPage() {
                   {lines.map((l) => (
                     <li key={sellerName(l.offer)} data-best={l.best || undefined} className={cn("rounded-lg border p-3 v2:rounded-none", l.best && "border-roam bg-roam-soft", !l.room && "text-muted-foreground")}>
                       <div className="flex items-baseline justify-between gap-3"><span className="font-medium">{sellerName(l.offer)}</span>
-                        <span className="num text-right">{l.total !== null ? <><b>{money(l.total)}</b> <span className={cn("text-xs", l.offer.taxIn ? "text-muted-foreground" : "text-warn")}>{taxLabel(l.offer)}</span></> : l.note}</span></div>
+                        <span className="num text-right">{l.total !== null ? <><b>{money(l.total)}</b> <span className={cn("text-[13px]", l.offer.taxIn ? "text-muted-foreground" : "text-warn")}>{taxLabel(l.offer)}</span></> : l.note}</span></div>
                       {l.room && <p className="mt-1 text-sm">{roomFacts(l.room)}</p>}
-                      {l.room && <p className={cn("text-xs", l.verdict === "fits" ? "text-muted-foreground" : "text-warn")}>{l.best ? (l.room.id === "_" ? "Lowest price" : "Lowest price that fits") : l.note} · {checkedText(l).toLowerCase()} · {cancelLabel(l.offer).toLowerCase()} · read {readTime}</p>}
+                      {l.room && <p className={cn("text-[13px]", l.verdict === "fits" ? "text-muted-foreground" : "text-warn")}>{l.best ? (l.room.id === "_" ? "Lowest price" : "Lowest price that fits") : l.note} · {checkedText(stay, l).toLowerCase()} · {cancelLabel(l.offer).toLowerCase()} · read {readTime}</p>}
+                      {roomCheck(stay, l.offer, l.room).why && <p className="text-[13px] text-foreground/70">{roomCheck(stay, l.offer, l.room).why}</p>}
                     </li>
                   ))}
                 </ul>
@@ -189,10 +190,10 @@ export default function StayPage() {
                           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
                             {r.checks.map((k) => <li key={k.key} className={cn("flex items-center gap-1.5", !k.ok && "text-warn")}>{k.ok ? <Check className="size-4 text-good" aria-hidden /> : k.unknown ? <CircleHelp className="size-4" aria-hidden /> : <X className="size-4" aria-hidden />}{k.ok ? k.label : k.unknown ? `${k.label}: cannot count as a match` : `${k.label}: not what you asked`}</li>)}
                           </ul>
-                          {r.total !== null && <p className="num mt-2"><b className="text-lg">{money(r.total)}</b> <span className="text-xs text-muted-foreground">{c.datesOpen ? "a night" : `total for ${partyLabel(c)}`} · {taxLabel(r.offer!)}</span></p>}
+                          {r.total !== null && <p className="num mt-2"><b className="text-lg">{money(r.total)}</b> <span className="text-[13px] text-foreground/70">{c.datesOpen ? "a night" : `total for ${partyLabel(c)}`} · {taxLabel(r.offer!)}</span></p>}
                         </>
                       )}
-                      <p className="mt-2 text-xs text-muted-foreground">{r.offer!.seller} lists it as “{r.offer!.sellerRoom}”{r.sellers > 1 ? ` · ${r.sellers} sellers` : ""}</p>
+                      <p className="mt-2 text-[13px] text-foreground/70">{r.offer!.seller} lists it as “{r.offer!.sellerRoom}”{r.sellers > 1 ? ` · ${r.sellers} sellers` : ""}</p>
                     </div>
                   </div>
                 );

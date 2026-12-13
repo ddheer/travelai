@@ -331,6 +331,24 @@ export function diffText(a: Result | null, b: Result) {
   return p.join(", ") + ".";
 }
 
+// How far one seller's room has been checked, and the reason where it has not. The reasons are limits of what each
+// seller answers, so the traveller can tell "not checked yet" from "this seller never says".
+export function roomCheck(stay: Stay, o: Offer, room: Room | null): { label: string; why: string } {
+  if (!room) return { label: "—", why: "" };
+  if (room.id !== "_") {
+    if (room.from === "Airbnb") return o.checked ? { label: "Checked", why: "Read on the Airbnb listing page." } : { label: "Partly checked", why: "From Airbnb's search page. The listing page has not been read yet." };
+    return { label: o.checked ? "Checked" : "Not yet checked", why: o.checked && stay.live ? `Read on ${o.seller}'s room page.` : "" };
+  }
+  if (!stay.live) return { label: "Room not named", why: "" };
+  const s = o.seller;
+  return { label: "Room not named", why: s === "Expedia" ? "Expedia gives one total for the stay and does not say which room."
+    : s === "Trivago" ? "Trivago names the seller and its terms, not the room."
+    : s === "Tripadvisor" ? "Tripadvisor gives one price and does not say which room."
+    : s === "Booking.com" ? (stay.quoted ? "Booking.com named no room for this price." : "Booking.com's rooms have not been read yet.")
+    : s === "Airbnb" ? "Airbnb gave no listing number with this price, so its page cannot be opened."
+    : `${s} does not name the room.` };
+}
+
 // Every site selling one stay, for the same dates, guests and rooms. The cheapest room that fits is marked, not the cheapest headline.
 export type SellerLine = {
   offer: Offer; room: Room | null; total: number | null;

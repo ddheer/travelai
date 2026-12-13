@@ -33,6 +33,19 @@ async function api(path: string, body: unknown, ms = 100000): Promise<any> {
 }
 
 const UNNAMED: Room = { id: "_", bed: "", queen: null, bath: null, sleeps: null, m2: null };
+// An Airbnb listing is one place, so the listing is the room. Its facts are Airbnb's own words: from the search page first,
+// then from the listing page once that has been read. Nothing is filled in that Airbnb did not state.
+const AB = "ab";
+function airbnbRoom(a: any): Room {
+  const beds = (Array.isArray(a?.beds) ? a.beds : []).map(String).filter(Boolean);
+  const q = a?.queen_or_larger === true ? true : a?.queen_or_larger === false ? false : null;
+  const named = Array.isArray(a?.bed_kinds) ? a.bed_kinds.length > 0 : q !== null;
+  const bedrooms = typeof a?.bedrooms === "number" ? (a.bedrooms === 0 ? "Studio" : `${a.bedrooms} bedroom${a.bedrooms === 1 ? "" : "s"}`) : "";
+  const bedLine = beds.length ? beds.join(" and ") + (named ? "" : ", size not stated") : "";
+  return { id: AB, name: String(a?.title || a?.kind || "Airbnb listing"), bed: [bedrooms, bedLine].filter(Boolean).join(", "), queen: q,
+    bath: a?.private_bathroom === true ? "private" : a?.private_bathroom === false ? "shared" : null,
+    sleeps: typeof a?.max_guests === "number" && a.max_guests > 0 ? a.max_guests : null, m2: null, from: "Airbnb" };
+}
 const num = (v: unknown) => (typeof v === "number" && isFinite(v) && v > 0 ? v : null);
 function slug(s: string) { return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 48) || "stay"; }
 function site(source: string): { seller: string; via?: string } {
@@ -66,13 +79,15 @@ export async function liveSearch(c: Criteria, stage: (text: string) => void, sou
   const j = await api("search", { city: c.place.trim(), check_in: c.checkIn, check_out: c.checkOut, guests: Math.min(16, perRoomNeed(c)), ...(near ? { near } : {}), ...(sources ? { sources } : {}) });
   const seen = new Set<string>(); const stays: Stay[] = []; let dropped = 0;
   for (const x of (j.stays ?? []) as any[]) {
-    const offers: Offer[] = []; const sites = new Set<string>();
+    const offers: Offer[] = []; const sites = new Set<string>(); let ab: Room | null = null; let aid = "";
     for (const p of [...(x.prices ?? [])].sort((a: any, b: any) => a.total_usd - b.total_usd)) {
       if (!(typeof p.total_usd === "number" && p.total_usd > 0)) continue;
       const s = site(String(p.source ?? "")); const k = s.seller + "|" + (s.via ?? "");
       if (!s.seller || sites.has(k)) continue; sites.add(k);
       const notes = Array.isArray(p.notes) ? p.notes.map(String) : [];
-      offers.push({ ...s, room: "_", total: p.total_usd, taxIn: p.tax_included === true ? true : p.tax_included === false ? false : null, checked: false, free: freeOf(notes), url: String(p.url ?? ""), notes, status: "ok" });
+      const mine = s.seller === "Airbnb" && !s.via && p.airbnb && /^\d{1,24}$/.test(String(p.airbnb.listing_id ?? "")) ? p.airbnb : null;
+      if (mine) { ab = airbnbRoom(mine); aid = String(mine.listing_id); }
+      offers.push({ ...s, room: mine ? AB : "_", total: p.total_usd, taxIn: p.tax_included === true ? true : p.tax_included === false ? false : null, checked: false, free: mine?.free_cancellation === true ? true : freeOf(notes), url: String(p.url ?? ""), notes, status: "ok" });
     }
     if (!offers.length || typeof x.latitude !== "number" || typeof x.longitude !== "number") { dropped++; continue; }
     let id = slug(String(x.name ?? "")); for (let n = 2; seen.has(id); n++) id = slug(String(x.name ?? "")) + "-" + n; seen.add(id);
@@ -81,7 +96,7 @@ export async function liveSearch(c: Criteria, stage: (text: string) => void, sou
       rating: num(x.guest_rating), scale: x.rating_scale === 5 ? 5 : 10, reviews: num(x.reviews),
       image: /^https:\/\//.test(String(x.image ?? "")) ? String(x.image) : undefined,
       type: rentalWord(String(x.type ?? "")) ? "rental" : "hotel",
-      rooms: [UNNAMED], offers, live: true, ref: { bid: num(x.booking_property_id), bbt: num(x.booking_search_usd) },
+      rooms: ab ? [UNNAMED, ab] : [UNNAMED], offers, live: true, ref: { bid: num(x.booking_property_id), bbt: num(x.booking_search_usd), ...(aid ? { aid } : {}) },
     });
   }
   const P = j.place ?? {}; const notes: string[] = [];
@@ -131,12 +146,21 @@ export async function liveQuote(d: Dataset, stay: Stay, c: Criteria, full: boole
   const body: Record<string, unknown> = { name: stay.name, city: c.place.trim(), check_in: c.checkIn, check_out: c.checkOut, guests: Math.min(16, perRoomNeed(c)), latitude: stay.lat, longitude: stay.lng };
   if (stay.ref?.bid) { body.booking_property_id = stay.ref.bid; if (stay.ref.bbt) body.booking_search_usd = stay.ref.bbt; }
   if (d.at) { body.anchor_latitude = d.at.lat; body.anchor_longitude = d.at.lng; }
-  if (!full) body.sellers = ["Booking.com"];
+  const aid = stay.ref?.aid;
+  if (aid) body.airbnb_listing_id = aid;
+  // A stay that only Airbnb sells is one listing: only its own page is read. The other sellers do not carry it under this name.
+  const onlyAirbnb = !!aid && stay.offers.every((o) => o.seller === "Airbnb" && !o.via);
+  if (onlyAirbnb) body.sellers = ["Airbnb"];
+  else if (!full) body.sellers = aid ? ["Booking.com", "Airbnb"] : ["Booking.com"];
   return applyQuote(stay, await api("quote", body), full);
 }
 export function applyQuote(stay: Stay, q: any, full: boolean): Stay {
-  const rooms: Room[] = [UNNAMED];
-  let offers = stay.offers.filter((o) => o.room === "_");
+  // The Airbnb listing keeps what the search page said about it until its own page has been read.
+  const listed = q?.airbnb && typeof q.airbnb === "object" ? airbnbRoom(q.airbnb) : null;
+  const ab = listed ?? stay.rooms.find((r) => r.id === AB) ?? null;
+  const rooms: Room[] = ab ? [UNNAMED, ab] : [UNNAMED];
+  const base = rooms.length;
+  let offers = stay.offers.filter((o) => o.room === "_" || o.room === AB).map((o) => (o.room === AB && listed ? { ...o, checked: true, sellerRoom: listed.name } : o));
   const state = String(q?.identity?.state ?? "");
   const src = ((q?.sources ?? []) as any[]).find((s) => s.name === "Booking.com");
   let note = "";
@@ -152,8 +176,9 @@ export function applyQuote(stay: Stay, q: any, full: boolean): Stay {
         offers.push({ seller: "Booking.com", sellerRoom: String(r.room ?? ""), room: id, total: x.total_usd, taxIn: x.tax_included === true ? true : null, checked: true,
           free: x.free_cancellation === true ? true : x.free_cancellation === false ? false : null, pricedFor: num(x.priced_for_guests), url: String(x.url ?? ""), status: "ok" });
     });
-    if (rooms.length > 1) offers = offers.filter((o) => !(o.seller === "Booking.com" && !o.via && o.room === "_"));   // the room prices replace the headline price
-  } else note = src && src.ok === false ? `Roam lists a stay's rooms from Booking.com. ${src.error?.code === "timeout" ? "It took too long to answer" : "It could not be reached"} this time, so no rooms are listed. The price above is not affected.` : IDENTITY[state] ?? "No room details came back for this stay.";
+    if (rooms.length > base) offers = offers.filter((o) => !(o.seller === "Booking.com" && !o.via && o.room === "_"));   // the room prices replace the headline price
+  } else if (!src) note = "";   // Booking.com was not asked: this stay is one Airbnb listing
+  else note = src.ok === false ? `Roam lists a stay's rooms from Booking.com. ${src.error?.code === "timeout" ? "It took too long to answer" : "It could not be reached"} this time, so no rooms are listed. The price above is not affected.` : IDENTITY[state] ?? "No room details came back for this stay.";
   if (full && Array.isArray(q?.offers)) {
     const again = (q.offers as any[]).filter((o) => o.level === "stay" && typeof o.total_usd === "number" && o.total_usd > 0);
     for (const from of ["Trivago", "Expedia"]) {
@@ -167,6 +192,8 @@ export function applyQuote(stay: Stay, q: any, full: boolean): Stay {
       }
     }
   }
+  const abSrc = ((q?.sources ?? []) as any[]).find((s) => s.name === "Airbnb");
+  if (ab && !listed && abSrc) note = [note, "The Airbnb listing page could not be read this time, so its beds are as Airbnb's search page gave them and its guest limit is not known."].filter(Boolean).join(" ");
   return { ...stay, rooms, offers, quoted: full ? "full" : "rooms", quoteNote: note || undefined };
 }
 // City suggestions for the place field. No price is read.

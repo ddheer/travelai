@@ -21,7 +21,7 @@ function Amount({ id, label, value, prefix, onChange }: { id: string; label: str
   const [t, setT] = useState(value ? String(value) : "");
   return (
     <div className="min-w-0 flex-1">
-      <Label htmlFor={id} className="text-xs text-muted-foreground">{label}</Label>
+      <Label htmlFor={id} className="text-[13px] text-foreground/70">{label}</Label>
       <div className="relative mt-1">
         {prefix && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">{prefix}</span>}
         <Input id={id} inputMode="numeric" autoComplete="off" value={t} className={cn("num h-11", prefix && "pl-7")}
@@ -78,16 +78,16 @@ export function CardCheck({ stayName, cash, cashSeller, onOpen, className, bare 
           {(seen?.cash != null || seen?.points != null) && (
             <div role="status" className="overflow-hidden rounded-lg border v2:rounded-none">
               <dl className="divide-y text-sm">
-                <div className="grid grid-cols-[1fr_auto] gap-3 px-3 py-2.5"><dt>Cash, lowest room that fits<span className="block text-xs text-muted-foreground">{cashSeller}</span></dt><dd className="num text-right text-base font-semibold">{cash != null ? money(cash) : "Not read"}</dd></div>
+                <div className="grid grid-cols-[1fr_auto] gap-3 px-3 py-2.5"><dt>Cash, lowest room that fits<span className="block text-[13px] text-foreground/70">{cashSeller}</span></dt><dd className="num text-right text-base font-semibold">{cash != null ? money(cash) : "Not read"}</dd></div>
                 {seen?.cash != null && (
-                  <div className="grid grid-cols-[1fr_auto] gap-3 px-3 py-2.5"><dt>{card}, cash<span className="block text-xs text-muted-foreground">Price you saw</span></dt>
+                  <div className="grid grid-cols-[1fr_auto] gap-3 px-3 py-2.5"><dt>{card}, cash<span className="block text-[13px] text-foreground/70">Price you saw</span></dt>
                     <dd className="num text-right"><span className="text-base font-semibold">{money(seen.cash)}</span>
                       {diff !== null && <span className={cn("block text-xs", diff < 0 ? "text-good" : "text-muted-foreground")}>{diff === 0 ? "Same total" : diff < 0 ? `${money(-diff)} less` : `${money(diff)} more`}</span>}</dd></div>
                 )}
                 {seen?.points != null && (
-                  <div className="grid grid-cols-[1fr_auto] gap-3 px-3 py-2.5"><dt>{card}, points<span className="block text-xs text-muted-foreground">Price you saw</span></dt>
+                  <div className="grid grid-cols-[1fr_auto] gap-3 px-3 py-2.5"><dt>{card}, points<span className="block text-[13px] text-foreground/70">Price you saw</span></dt>
                     <dd className="num text-right"><span className="text-base font-semibold">{seen.points.toLocaleString("en-US")} points</span>
-                      {cpp !== null && <span className="block text-xs text-muted-foreground">{cpp.toFixed(1)} cents a point against the cash total</span>}</dd></div>
+                      {cpp !== null && <span className="block text-[13px] text-foreground/70">{cpp.toFixed(1)} cents a point against the cash total</span>}</dd></div>
                 )}
               </dl>
             </div>
@@ -99,7 +99,7 @@ export function CardCheck({ stayName, cash, cashSeller, onOpen, className, bare 
               <CollapsibleContent className="pt-1">
                 <div className="flex max-w-xs gap-3"><Amount id="seen-balance" label="Your balance" value={seen.balance} onChange={(n) => roam.seen(card, { balance: n })} /></div>
                 {left !== null && <p role="status" className={cn("mt-2 text-sm", left >= 0 ? "text-good" : "text-warn")}>{left >= 0 ? `Enough. ${left.toLocaleString("en-US")} points left over.` : `Short by ${(-left).toLocaleString("en-US")} points.`}</p>}
-                <p className="mt-1 text-xs text-muted-foreground">Used for this answer only. Not saved.</p>
+                <p className="mt-1 text-[13px] text-foreground/70">Used for this answer only. Not saved.</p>
               </CollapsibleContent>
             </Collapsible>
           )}
