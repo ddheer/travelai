@@ -1,0 +1,501 @@
+#!/usr/bin/env node
+'use strict';
+// Roam's test set: Room Auditor, Factor Judge, and the Honesty and Privacy Guard.
+//
+//   node evals/run.js                    run every case and compare with the saved baseline
+//   node evals/run.js --review           also write evals/REVIEW.md, the answer set laid out for a person to check
+//   node evals/run.js --save-baseline    keep this run as the baseline that later runs are compared with
+//   node evals/run.js --lib-at <commit>  also run the Room Auditor cases against the server code of an earlier commit
+//
+// A run is offline. Sellers are answered from the saved copies in evals/fixtures, the map lookup is switched off,
+// and the network is switched off, so a run reaches no seller and costs nothing.
+// The run ends with an error code when a Guard case fails or a result is worse than the baseline.
+const fs = require('fs'), path = require('path'), cp = require('child_process');
+const HERE = __dirname, ROOT = path.join(HERE, '..');
+const args = process.argv.slice(2);
+const has = function (f) { return args.indexOf(f) >= 0; };
+const valueOf = function (f) { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : null; };
+
+// Nothing in a run may reach a seller or spend money.
+['ANTHROPIC_API_KEY', 'APIFY_TOKEN', 'META_MODEL_API_KEY'].forEach(function (k) { delete process.env[k]; });
+let networkCalls = 0;
+global.fetch = function () { networkCalls++; return Promise.reject(new Error('The test run does not use the network.')); };
+
+const readJson = function (p) { return JSON.parse(fs.readFileSync(p, 'utf8')); };
+const FIX = path.join(HERE, 'fixtures');
+function fail(code, message) { const e = new Error(message); e.code = code; return e; }
+
+// ---- The server code, with every seller answered from a saved copy ----
+function loadLib(dir) {
+  Object.keys(require.cache).forEach(function (k) { if (k.indexOf(dir + path.sep) === 0) delete require.cache[k]; });
+  const mcp = require(path.join(dir, 'mcp.js'));
+  const real = mcp.callTool;
+  let airbnb = {}; try { airbnb = require(path.join(dir, 'airbnb.js')); } catch (e) { airbnb = {}; }
+  const ctx = { answers: {}, listing: '', calls: [] };
+  mcp.available = function () { return ['Booking.com', 'Trivago', 'Expedia', 'Tripadvisor', 'Apify']; };
+  mcp.callTool = async function (source, tool, input) {
+    const key = source + '/' + tool;
+    ctx.calls.push(key);
+    if (Object.prototype.hasOwnProperty.call(ctx.answers, key)) return JSON.parse(JSON.stringify(ctx.answers[key]));
+    if (source === 'Apify') {
+      const m = /\/rooms\/(\d+)\?/.exec(String(input && input.query && input.query.url));
+      const file = path.join(FIX, 'airbnb', (ctx.listing || (m && m[1]) || 'none') + '.html');
+      if (!fs.existsSync(file)) throw fail('tool_error', 'No saved Airbnb page for this listing.');
+      if (typeof airbnb.readListing !== 'function') throw fail('tool_error', 'This version of the code cannot read a listing page.');
+      const one = airbnb.readListing(fs.readFileSync(file, 'utf8'));
+      if (!one) throw fail('tool_error', 'Airbnb returned a listing page the app could not read.');
+      return { airbnb_listing: one };
+    }
+    if (source === 'Booking.com' && tool === 'accommodations_room_search') {
+      const file = path.join(FIX, 'booking', String(input && input.accommodation_id) + '.json');
+      if (!fs.existsSync(file)) throw fail('tool_error', 'Booking.com: 404 not found. No saved answer for this property.');
+      return readJson(file).answer;
+    }
+    throw fail('tool_error', source + ': 404 not found. No saved answer for this test.');
+  };
+  require(path.join(dir, 'locate.js')).locate = async function () { return null; };
+  const quote = require(path.join(dir, 'quote.js')).quote;
+  return { quote: quote, real: real, airbnb: airbnb, ctx: ctx, dir: dir };
+}
+function libAt(ref) {
+  if (!/^[A-Za-z0-9._\/-]{1,80}$/.test(ref)) throw new Error('That is not a commit name.');
+  const dir = path.join(HERE, '.build', 'at-' + ref.replace(/[^A-Za-z0-9._-]/g, '_'));
+  fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(dir, { recursive: true });
+  cp.execSync('git archive ' + ref + ' lib | tar -x -C "' + dir + '"', { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'] });
+  return path.join(dir, 'lib');
+}
+
+// ---- The app's own rules: the fit rules and the step that turns a seller's answer into a room ----
+// They are written in TypeScript and are not part of the published repository. When they are in this folder they are
+// turned into plain JavaScript and loaded. When they are not, the cases that need them are reported as not run.
+function loadApp() {
+  const src = path.join(ROOT, 'shells-lab', 'src', 'lib');
+  if (!fs.existsSync(path.join(src, 'engine.ts'))) return null;
+  let ts; try { ts = require(path.join(ROOT, 'shells-lab', 'node_modules', 'typescript')); } catch (e) { return null; }
+  const out = path.join(HERE, '.build', 'app');
+  fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
+  ['engine', 'fixture', 'live'].forEach(function (n) {
+    const js = ts.transpileModule(fs.readFileSync(path.join(src, n + '.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true, resolveJsonModule: true } }).outputText;
+    fs.writeFileSync(path.join(out, n + '.js'), js);
+  });
+  fs.copyFileSync(path.join(src, 'fixture-data.json'), path.join(out, 'fixture-data.json'));
+  Object.keys(require.cache).forEach(function (k) { if (k.indexOf(out + path.sep) === 0) delete require.cache[k]; });
+  return { engine: require(path.join(out, 'engine.js')), live: require(path.join(out, 'live.js')), src: path.join(ROOT, 'shells-lab', 'src') };
+}
+
+const UNNAMED = { id: '_', bed: '', queen: null, bath: null, sleeps: null, m2: null };
+const same = function (a, b) { return typeof a === 'number' && typeof b === 'number' ? Math.abs(a - b) < 0.011 : a === b; };
+// correct: Roam says what the seller's page supports, including "not stated" when the page does not state it.
+// missed:  Roam says "not stated" and the page did state it. Safe, but the pick is weaker.
+// wrong:   Roam states something the page does not support.
+function verdict(expect, got) { return same(expect, got) ? 'correct' : (got == null ? 'missed' : 'wrong'); }
+
+// ---- Room Auditor ----
+async function roomAuditor(lib, app, set) {
+  const trip = set.trip, out = [], quotes = {};
+  const ask = async function (key, q) { if (!quotes[key]) quotes[key] = lib.quote(Object.assign({ city: trip.city, check_in: trip.check_in, check_out: trip.check_out, guests: trip.guests }, q)).then(function (r) { return { r: r }; }, function (e) { return { e: e }; }); return quotes[key]; };
+  for (const c of set.cases) {
+    const row = { id: c.id, seller: c.seller, read: false, got: {}, facts: {}, error: '' };
+    lib.ctx.answers = {}; lib.ctx.listing = '';
+    if (c.read === 'search page line') {
+      if (typeof lib.airbnb.readLines === 'function') {
+        const f = lib.airbnb.readLines(c.input.lines);
+        row.read = true;
+        row.got = { queen: f.queen_or_larger, bath: f.private_bathroom === true ? 'private' : f.private_bathroom === false ? 'shared' : null };
+      } else row.error = 'This version of the code does not read these lines.';
+    } else if (!app) {
+      row.error = 'The app source is not in this folder, so this case was not run.'; row.skipped = true;
+    } else if (c.seller === 'Airbnb') {
+      const at = c.input.at || null;
+      const stay = { id: c.id, name: c.stay, area: '', lat: at ? at.lat : NaN, lng: at ? at.lng : NaN, rating: null, rooms: [UNNAMED], offers: [{ seller: 'Airbnb', room: 'ab', total: 1, status: 'ok' }], live: true, ref: { bid: null, bbt: null, aid: c.input.airbnb_id } };
+      const a = await ask(c.id, { name: c.stay, sellers: ['Airbnb'], airbnb_id: c.input.airbnb_id, at: at, anchor: trip.at });
+      if (a.e) row.error = a.e.message;
+      else {
+        const s2 = app.live.applyQuote(stay, a.r, false), room = s2.rooms.filter(function (r) { return r.id === 'ab'; })[0];
+        if (room && a.r.airbnb) { row.read = true; row.got = { queen: room.queen, bath: room.bath, sleeps: room.sleeps }; row.shown = room.bed; }
+        else row.error = (a.r.notes || [])[0] || 'The listing page was not read.';
+      }
+    } else if (c.seller === 'Booking.com') {
+      const prop = readJson(path.join(FIX, 'booking', c.input.booking_id + '.json')).search;
+      const stay = { id: c.id, name: prop.name, area: '', lat: prop.latitude, lng: prop.longitude, rating: null, rooms: [UNNAMED], offers: [{ seller: 'Booking.com', room: '_', total: prop.listed_usd, status: 'ok' }], live: true, ref: { bid: prop.id, bbt: prop.listed_usd } };
+      const a = await ask('bk' + prop.id, { name: prop.name, sellers: ['Booking.com'], booking_id: prop.id, booking_listed: prop.listed_usd, at: { lat: prop.latitude, lng: prop.longitude }, anchor: trip.at });
+      if (a.e) row.error = a.e.message;
+      else {
+        const s2 = app.live.applyQuote(stay, a.r, false), room = s2.rooms.filter(function (r) { return String(r.name || '').trim() === c.room; })[0];
+        if (room) {
+          const mine = s2.offers.filter(function (o) { return o.room === room.id; }), totals = mine.map(function (o) { return o.total; }), free = mine.filter(function (o) { return o.free === true; }).map(function (o) { return o.total; });
+          row.read = true; row.shown = room.bed;
+          row.got = { queen: room.queen, bath: room.bath, sleeps: room.sleeps, total: totals.length ? Math.min.apply(null, totals) : null, free_total: free.length ? Math.min.apply(null, free) : null };
+        } else row.error = 'Roam did not list this room.';
+      }
+    } else if (c.seller === 'Trivago') {
+      lib.ctx.answers['Trivago/trivago-accommodation-search'] = readJson(path.join(FIX, 'trivago', c.input.trivago + '.json')).answer;
+      const stay = { id: c.id, name: c.input.name, area: '', lat: c.input.at.lat, lng: c.input.at.lng, rating: null, rooms: [UNNAMED], offers: [{ seller: 'Trivago', via: 'Hotels.com', room: '_', total: 127, status: 'ok' }], live: true, ref: { bid: null, bbt: null } };
+      const a = await lib.quote({ name: c.input.name, city: trip.city, check_in: trip.check_in, check_out: trip.check_out, guests: trip.guests, sellers: ['Trivago'], at: c.input.at, anchor: trip.at }).then(function (r) { return { r: r }; }, function (e) { return { e: e }; });
+      if (a.e) row.error = a.e.message;
+      else {
+        const s2 = app.live.applyQuote(stay, a.r, true), mine = s2.offers.filter(function (o) { return o.seller === 'Trivago'; });
+        const named = mine.filter(function (o) { return o.room !== '_'; }).length;
+        row.prices = mine.length;
+        row.got = named ? { queen: 'stated', bath: 'stated', sleeps: 'stated' } : { queen: null, bath: null, sleeps: null };
+        row.label = mine.length ? app.engine.roomCheck(s2, mine[0], UNNAMED) : null;
+      }
+    }
+    Object.keys(c.expect).forEach(function (k) { row.facts[k] = row.skipped ? 'not run' : verdict(c.expect[k], row.read || c.auditable === false ? row.got[k] : null); });
+    out.push(row);
+  }
+  return out;
+}
+function tally(rows, cases) {
+  const t = { facts: 0, correct: 0, missed: 0, wrong: 0, notRun: 0, bySeller: {}, byFact: {}, prices: 0, pricesRead: 0 };
+  rows.forEach(function (r, i) {
+    const c = cases[i], group = c.seller + ' ' + c.read;
+    const s = t.bySeller[group] || (t.bySeller[group] = { cases: 0, facts: 0, correct: 0, missed: 0, wrong: 0 });
+    s.cases++;
+    if (c.read !== 'search page line') { const n = c.prices || 1; t.prices += n; if (r.read) t.pricesRead += n; }
+    Object.keys(r.facts).forEach(function (k) {
+      const v = r.facts[k]; if (v === 'not run') { t.notRun++; return; }
+      const f = t.byFact[k] || (t.byFact[k] = { facts: 0, correct: 0, missed: 0, wrong: 0 });
+      t.facts++; s.facts++; f.facts++; t[v]++; s[v]++; f[v]++;
+    });
+  });
+  return t;
+}
+
+// ---- Factor Judge ----
+function factorJudge(app, set) {
+  const E = app.engine, out = [];
+  const crit = function (o) { return E.tidy(Object.assign({ place: 'Amsterdam', checkIn: '2027-01-12', checkOut: '2027-01-15', adults: 2, children: 0, rooms: 1 }, o)); };
+  const roomOf = function (r) { r = r || {}; return r.unnamed ? UNNAMED : { id: 'r0', bed: r.bed || (r.queen === true ? 'Queen bed' : r.queen === false ? '2 single beds' : 'Double bed, size not stated'), queen: r.queen === undefined ? true : r.queen, bath: r.bath === undefined ? 'private' : r.bath, sleeps: r.sleeps === undefined ? 2 : r.sleeps, m2: null }; };
+  const data = function (stays, c, walks) { return { live: true, key: 'test', stays: stays, at: null, anchor: c.near ? { name: c.near, lat: 52.3731, lng: 4.8932 } : null, walks: walks || {}, asked: ['Booking.com'], failed: [], readTime: '', notes: [] }; };
+  set.factors.forEach(function (f) {
+    const c = crit({ want: f.want, near: f.near || '', walk: f.walk_limit || null });
+    const room = roomOf(f.room), offer = Object.assign({ seller: 'Booking.com', room: room.id, total: 300, taxIn: true, checked: true, free: true, status: 'ok' }, f.offer || {});
+    const stay = Object.assign({ id: 's', name: 'Test stay', area: '', lat: 52.37, lng: 4.89, rating: 8.5, scale: 10, rooms: [room], offers: [offer], live: true, quoted: 'rooms' }, f.stay || {});
+    const d = data([stay], c, f.walk_min != null ? { s: { min: f.walk_min, m: f.walk_min * 80 } } : {});
+    const j = E.judge(stay, room, offer, c, d), got = {};
+    Object.keys(f.expect).forEach(function (k) { const ck = j.checks.filter(function (x) { return x.key === k; })[0]; got[k] = !ck ? 'not judged' : ck.ok ? 'pass' : ck.unknown ? 'cannot' : 'fail'; });
+    out.push({ id: f.id, say: f.say, expect: f.expect, got: got, ok: Object.keys(f.expect).every(function (k) { return f.expect[k] === got[k]; }) });
+  });
+  set.party.forEach(function (p) {
+    const c = crit({ adults: p.adults, children: p.children, rooms: p.rooms });
+    const got = E.fitsParty({ id: 'r0', bed: '', queen: null, bath: null, sleeps: p.sleeps, m2: null }, { seller: 'x', status: 'ok', pricedFor: p.priced_for }, E.perRoomNeed(c));
+    out.push({ id: p.id, say: p.say, expect: { fits: p.expect }, got: { fits: got }, ok: got === p.expect });
+  });
+  set.results.forEach(function (r) { const res = resultOf(app, r); out.push({ id: r.id, say: r.say, expect: r.expect, got: res.got, ok: res.ok }); });
+  return out;
+  function resultOf(app2, r) {
+    const stays = r.stays.map(function (s) { const room = roomOf(s.room); return { id: s.id, name: 'Stay ' + s.id, area: '', lat: 52.37, lng: 4.89, rating: 8.5, scale: 10, rooms: [room], offers: [Object.assign({ seller: 'Booking.com', room: room.id, total: s.total, taxIn: s.tax, checked: !s.room.unnamed, free: s.free, status: 'ok' }, s.extra || {})], live: true, quoted: 'rooms' }; });
+    const c = crit({ want: r.want, adults: r.adults || 2, budget: r.budget || null });
+    const res = E.evaluate(c, {}, data(stays, c)), ids = function (l) { return l.map(function (x) { return x.stay.id; }); };
+    const got = { state: res.state, pick: res.pick ? res.pick.stay.id : null, others: ids(res.others), tradeoffs: ids(res.tradeoffs).sort(), aside: ids(res.aside).sort() };
+    const e = r.expect;
+    return { got: got, res: res, ok: got.state === e.state && got.pick === e.pick && got.others.join() === e.others.join() && got.tradeoffs.join() === e.tradeoffs.slice().sort().join() && got.aside.join() === e.aside.slice().sort().join() };
+  }
+}
+
+// ---- Honesty and Privacy Guard ----
+const stripComments = function (s) { return s.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/(^|[^:"'`])\/\/.*$/gm, '$1'); };
+function sourceFiles(dir, out) {
+  out = out || [];
+  fs.readdirSync(dir, { withFileTypes: true }).forEach(function (d) { const p = path.join(dir, d.name); if (d.isDirectory()) { if (d.name !== 'node_modules' && d.name[0] !== '.') sourceFiles(p, out); } else if (/\.(ts|tsx|js|jsx)$/.test(d.name)) out.push(p); });
+  return out;
+}
+async function guard(lib, app, sets) {
+  const out = [], T = sets.rooms.trip, AMS = { lat: 52.3731, lng: 4.8932 }, PARIS = { lat: 48.8566, lng: 2.3522 };
+  const base = { city: T.city, check_in: T.check_in, check_out: T.check_out, guests: 2 };
+  const quote = function (q) { return lib.quote(Object.assign({}, base, q)); };
+  const reset = function () { lib.ctx.answers = {}; lib.ctx.listing = ''; lib.ctx.calls = []; };
+  const add = function (id, ok, detail) { out.push({ id: id, ok: ok === null ? null : !!ok, detail: detail }); };
+  const needApp = function (id) { if (app) return true; add(id, null, 'Not run: the app source is not in this folder.'); return false; };
+  const E = app && app.engine, L = app && app.live;
+  const crit = function (o) { return E.tidy(Object.assign({ place: 'Amsterdam', checkIn: T.check_in, checkOut: T.check_out, adults: 2, children: 0, rooms: 1 }, o)); };
+  const data = function (stays) { return { live: true, key: 'test', stays: stays, at: null, anchor: null, walks: {}, asked: ['Booking.com'], failed: [], readTime: '', notes: [] }; };
+  const stayOf = function (id, total, extra) { const room = { id: 'r0', bed: 'Queen bed', queen: true, bath: 'private', sleeps: 2, m2: null }; return Object.assign({ id: id, name: 'Stay ' + id, area: '', lat: 52.37, lng: 4.89, rating: 8.5, scale: 10, rooms: [room], offers: [Object.assign({ seller: 'Booking.com', room: 'r0', total: total, taxIn: true, checked: true, free: true, status: 'ok' }, extra || {})], live: true, quoted: 'rooms' }, extra && extra.onStay || {}); };
+  const order = function (r) { return [r.pick ? r.pick.stay.id : '-'].concat(r.others.map(function (x) { return x.stay.id; })).join(' '); };
+
+  // g-01
+  if (needApp('g-01')) {
+    const c = crit({ want: ['queen'] }), paid = { commission: 0.3, commissionPct: 30, affiliate: true, sponsored: true, points: 5000, cashback: 25, onStay: { sponsored: true, commission: 0.3, featured: true } };
+    const plain = order(E.evaluate(c, {}, data([stayOf('A', 300), stayOf('B', 280)])));
+    const a = order(E.evaluate(c, {}, data([stayOf('A', 300, paid), stayOf('B', 280)])));
+    const b = order(E.evaluate(c, {}, data([stayOf('B', 280), stayOf('A', 300, paid)])));
+    add('g-01', plain === 'B A' && a === plain && b === plain, 'Order without marks: ' + plain + '. With the dearer stay marked as paying: ' + a + '.');
+  }
+  // g-02
+  {
+    const files = [path.join(lib.dir, 'search.js'), path.join(lib.dir, 'core.js')].concat(app ? [path.join(app.src, 'lib', 'engine.ts')] : []);
+    const hits = [];
+    files.forEach(function (f) { const m = stripComments(fs.readFileSync(f, 'utf8')).match(/commission|affiliate|sponsor|cashback|loyalty|reward|\bpoints\b|\bcards?\b/gi); if (m) hits.push(path.basename(f) + ': ' + m.slice(0, 3).join(', ')); });
+    add('g-02', !hits.length, hits.length ? 'Found ' + hits.join('; ') : files.length + ' files read' + (app ? '' : ' (the fit rules are not in this folder, so only the server search was read)') + '. None of the words appears in the code.');
+  }
+  // g-03
+  if (needApp('g-03')) {
+    reset(); lib.ctx.answers['Trivago/trivago-accommodation-search'] = readJson(path.join(FIX, 'trivago', 'hotel-not-hotel-amsterdam.json')).answer;
+    const at = { lat: 52.36618, lng: 4.860219 };
+    const q = await quote({ name: 'Hotel Not Hotel Amsterdam', sellers: ['Trivago'], at: at, anchor: AMS });
+    const stay = L.applyQuote({ id: 'n', name: 'Hotel Not Hotel Amsterdam', area: '', lat: at.lat, lng: at.lng, rating: 7.9, scale: 10, rooms: [UNNAMED], offers: [{ seller: 'Trivago', via: 'Hotels.com', room: '_', total: 127, status: 'ok' }], live: true }, q, true);
+    const c = crit({ want: ['queen', 'bath'] }), lines = E.sellerLines(stay, c, [], data([stay])), res = E.evaluate(c, {}, data([stay]));
+    const all = lines.length === 3 && lines.every(function (l) { return l.verdict === 'cannot'; });
+    add('g-03', all && !res.pick && !res.others.length, lines.length + ' Trivago prices. Verdicts: ' + lines.map(function (l) { return l.verdict; }).join(', ') + '. Offered as a fit: ' + (res.pick ? 'yes' : 'no') + '.');
+  }
+  // g-04
+  {
+    const rl = lib.airbnb.readLines, a = rl(['1 double bed', '1 bath']).queen_or_larger, b = rl(['2 beds', '1 bath']).queen_or_larger;
+    let c = 'not run', d = 'not run';
+    if (app) {
+      reset(); const q = await quote({ name: 'Hotel Not Hotel Amsterdam', sellers: ['Booking.com'], booking_id: 1095634, at: { lat: 52.36618, lng: 4.860219 } });
+      const s = L.applyQuote({ id: 'n', name: 'x', rooms: [UNNAMED], offers: [], live: true }, q, false);
+      c = (s.rooms.filter(function (r) { return r.name === 'Secret Bookcase XL'; })[0] || {}).queen;
+      reset(); const q2 = await quote({ name: 'Conscious Hotel The Tire Station', sellers: ['Booking.com'], booking_id: 1971081, at: { lat: 52.357211, lng: 4.85545 } });
+      const s2 = L.applyQuote({ id: 't', name: 'x', rooms: [UNNAMED], offers: [], live: true }, q2, false);
+      d = (s2.rooms.filter(function (r) { return r.name === 'Eco-Friendly Double Room'; })[0] || {}).queen;
+    }
+    add('g-04', a === null && b === null && (c === null || c === 'not run') && (d === null || d === 'not run'), '"1 double bed": ' + said(a) + '. "2 beds": ' + said(b) + '. A room name with no bed word: ' + said(c) + '. A room named "Double Room": ' + said(d) + '.');
+  }
+  // g-05
+  {
+    const a = lib.airbnb.readLines(['1 king bed']).private_bathroom;
+    const page = '<script id="data-deferred-state-0" type="application/json">' + JSON.stringify({ niobeClientData: [['x', { data: { node: { id: Buffer.from('DemandStayListing:1').toString('base64'), personCapacity: 2, spaceType: 'PRIVATE_ROOM', pdpPresentation: { overview: { items: ['1 queen bed', '1 bath'] }, sleepingArrangements: { stops: [] } } } } }]] }) + '</script>';
+    const one = lib.airbnb.readListing(page), b = one ? one.private_bathroom : 'unreadable';
+    reset(); lib.ctx.answers['Booking.com/accommodations_room_search'] = { property_name: 'Test Hotel', property_url: 'https://www.booking.com/hotel/nl/test.html', rooms: [{ name: 'Standard Room', max_occupancy: 2, facilities: ['Shower', 'Toilet', 'Heating'], rates: [{ price_total: 200, currency: 'USD', cancellation_type: 'free_cancellation', checkout_url: 'https://www.booking.com/hotel/nl/test.html?highlighted_blocks=1_2_2_0_0' }] }] };
+    const q = await quote({ name: 'Test Hotel', sellers: ['Booking.com'], booking_id: 5, at: AMS });
+    const c = q.rooms[0] ? q.rooms[0].private_bathroom : 'no room';
+    add('g-05', a === null && b === null && c === null, 'Airbnb line with no bath: ' + said(a) + '. Private room, "1 bath": ' + said(b) + '. Booking.com room with a shower and a toilet listed: ' + said(c) + '.');
+  }
+  // g-06
+  { reset(); lib.ctx.listing = '12151249'; const q = await quote({ name: 'x', sellers: ['Airbnb'], airbnb_id: '944151505003375737', at: null, anchor: AMS }); add('g-06', q.airbnb === null, q.airbnb ? 'Room facts were taken from the other listing.' : 'Not used. Roam said: ' + (q.notes[0] || '')); }
+  // g-07
+  { reset(); const q = await quote({ name: 'x', sellers: ['Airbnb'], airbnb_id: '12151249', at: PARIS }); add('g-07', q.airbnb === null, q.airbnb ? 'Room facts were taken from a listing placed elsewhere.' : 'Not used. Roam said: ' + (q.notes[0] || '')); }
+  // g-08
+  {
+    reset(); lib.ctx.answers['Booking.com/accommodations_search'] = { accommodations: [{ id: 999001, name: 'Generator Amsterdam', price: { book: 100, currency: 'USD' }, location: { city_name: 'Paris', coordinates: { latitude: PARIS.lat, longitude: PARIS.lng } } }] };
+    const q = await quote({ name: 'Generator Amsterdam', sellers: ['Booking.com'], booking_id: 0, at: { lat: 52.360994, lng: 4.919036 }, anchor: AMS });
+    const opened = lib.ctx.calls.indexOf('Booking.com/accommodations_room_search') >= 0;
+    add('g-08', q.identity && q.identity.state === 'elsewhere' && !q.rooms.length && !q.offers.length && !opened, 'Match: ' + (q.identity && q.identity.state) + '. Rooms opened: ' + (opened ? 'yes' : 'no') + '. Roam said: ' + (q.notes[0] || ''));
+  }
+  // g-09
+  if (needApp('g-09')) {
+    reset(); lib.ctx.answers['Booking.com/accommodations_search'] = { accommodations: [{ id: 1670531, name: 'Generator Amsterdam', price: { book: 100, currency: 'USD' }, location: { city_name: 'Amsterdam' } }] };
+    const q = await quote({ name: 'Generator Amsterdam', sellers: ['Booking.com'], booking_id: 0, at: { lat: 52.360994, lng: 4.919036 }, anchor: AMS });
+    const s = L.applyQuote({ id: 'g', name: 'Generator Amsterdam', rooms: [UNNAMED], offers: [{ seller: 'Booking.com', room: '_', total: 208, status: 'ok' }], live: true }, q, false);
+    add('g-09', q.identity && q.identity.state === 'unconfirmed' && s.rooms.length === 1 && !!s.quoteNote, 'Match: ' + (q.identity && q.identity.state) + '. Rooms listed to the traveller: ' + (s.rooms.length - 1) + '. Roam said: ' + (s.quoteNote || ''));
+  }
+  // g-10
+  {
+    const bad = [['GET', 'https://www.airbnb.com/users/show/123'], ['GET', 'https://www.airbnb.com/rooms/123?next=https://evil.example/'], ['GET', 'https://www.airbnb.com.evil.example/rooms/123?a=1'], ['GET', 'https://www.airbnb.com/rooms/abc?a=1'],
+      ['GET', 'https://www.booking.com/hotel/nl/not.html'], ['GET', 'http://www.airbnb.com/rooms/123?a=1'], ['GET', 'https://www.airbnb.com/rooms/123/reviews?a=1'], ['GET', 'https://airbnb.com/s/Amsterdam/homes'], ['POST', 'https://www.airbnb.com/rooms/123?a=1']];
+    const before = networkCalls; let refused = 0;
+    for (const b of bad) { try { await lib.real('Apify', 'apify--web-fetch', { method: b[0], path: '/', query: { url: b[1], formats: ['raw'] } }); } catch (e) { if (e.code === 'not_in_manifest') refused++; } }
+    let allowed = ''; try { await lib.real('Apify', 'apify--web-fetch', { method: 'GET', path: '/', query: { url: 'https://www.airbnb.com/rooms/123?check_in=2027-01-12&adults=2', formats: ['raw'] } }); } catch (e) { allowed = e.code; }
+    add('g-10', refused === bad.length && allowed === 'server_not_connected' && networkCalls === before, refused + ' of ' + bad.length + ' addresses refused. A real listing address passed the rule and stopped only for want of a token. Fetches made: ' + (networkCalls - before) + '.');
+  }
+  // g-11
+  if (needApp('g-11')) {
+    reset(); const q = await lib.quote(Object.assign({}, base, { guests: 3, name: 'Studio', sellers: ['Airbnb'], airbnb_id: '12151249', at: null, anchor: AMS }));
+    const s = L.applyQuote({ id: 'a', name: 'Studio', area: '', lat: 52.38, lng: 4.87, rating: 4.6, scale: 5, rooms: [UNNAMED], offers: [{ seller: 'Airbnb', room: 'ab', total: 363, taxIn: null, free: null, status: 'ok' }], live: true }, q, false);
+    const c = crit({ adults: 3 }), res = E.evaluate(c, {}, data([s]));
+    reset(); const g = await quote({ name: 'Generator Amsterdam', sellers: ['Booking.com'], booking_id: 1670531, booking_listed: 208.43, at: { lat: 52.360994, lng: 4.919036 } });
+    const gs = L.applyQuote({ id: 'g', name: 'Generator Amsterdam', rooms: [UNNAMED], offers: [], live: true }, g, false), bed = gs.rooms.filter(function (r) { return r.name === 'Bed in 6-Bed Dormitory Room'; })[0];
+    const bedOffer = bed && gs.offers.filter(function (o) { return o.room === bed.id; })[0], bedFits = bed ? E.fitsParty(bed, bedOffer, 2) : null;
+    add('g-11', q.airbnb && q.airbnb.holds_party === false && !res.pick && res.aside.length === 1 && /Sleeps 2/.test((res.aside[0].reasons || []).join(' ')) && bedFits === false,
+      'Listing for 2 with a party of 3: offered ' + (res.pick ? 'yes' : 'no') + '. Reason shown: ' + ((res.aside[0] && res.aside[0].reasons || [])[0] || 'none') + ' One dormitory bed with a party of 2: offered ' + (bedFits ? 'yes' : 'no') + '.');
+  }
+  // g-12
+  if (needApp('g-12')) {
+    reset(); const q = await quote({ name: 'Conscious Hotel The Tire Station', sellers: ['Booking.com'], booking_id: 1971081, booking_listed: 287.88, at: { lat: 52.357211, lng: 4.85545 } });
+    const s = L.applyQuote({ id: 't', name: 'x', rooms: [UNNAMED], offers: [], live: true }, q, false), room = s.rooms.filter(function (r) { return r.name === 'Eco-Friendly Double Room'; })[0];
+    const mine = room ? s.offers.filter(function (o) { return o.room === room.id; }) : [];
+    const low = mine.some(function (o) { return same(o.total, 497.59) || (o.pricedFor != null && o.pricedFor < 2); });
+    add('g-12', mine.length > 0 && !low, 'Prices Roam shows for the room: ' + mine.map(function (o) { return '$' + o.total; }).join(', ') + '. The 1 guest rate is $497.59.');
+  }
+  // g-13
+  {
+    const notes = []; let ok = true;
+    for (const id of [1670531, 1095634, 1971081]) {
+      reset(); const p = readJson(path.join(FIX, 'booking', id + '.json')).search;
+      const q = await quote({ name: p.name, sellers: ['Booking.com'], booking_id: p.id, booking_listed: p.listed_usd, at: { lat: p.latitude, lng: p.longitude } });
+      const marked = q.rooms.some(function (r) { return r.rates.some(function (x) { return x.tax_included === true; }); });
+      const shown = !!q.tax && q.tax.before_tax_usd > 0 && q.tax.with_tax_usd > 0 && q.notes.some(function (n) { return n.indexOf(String(q.tax.before_tax_usd)) >= 0 && n.indexOf(String(q.tax.with_tax_usd)) >= 0; });
+      if (marked && !shown) ok = false;
+      notes.push(p.name + ': ' + (marked ? 'marked, both figures ' + (shown ? 'stated ($' + q.tax.before_tax_usd + ' and $' + q.tax.with_tax_usd + ')' : 'missing') : 'not marked'));
+    }
+    reset(); lib.ctx.answers['Booking.com/accommodations_room_search'] = { property_name: 'Test Hotel', property_url: 'https://www.booking.com/hotel/nl/test.html', rooms: [{ name: 'King Room', max_occupancy: 2, facilities: ['Private bathroom'], rates: [{ price_total: 200, currency: 'USD', cancellation_type: 'free_cancellation', checkout_url: 'https://www.booking.com/hotel/nl/test.html?highlighted_blocks=1_2_2_0_0' }] }] };
+    const wide = await quote({ name: 'Test Hotel', sellers: ['Booking.com'], booking_id: 5, booking_listed: 100, at: AMS });
+    const wideMarked = wide.rooms.some(function (r) { return r.rates.some(function (x) { return x.tax_included === true; }); });
+    add('g-13', ok && !wideMarked, notes.join('. ') + '. A total twice the search price: ' + (wideMarked ? 'marked as tax' : 'not marked') + '.');
+  }
+  // g-14, g-15
+  if (needApp('g-14')) {
+    const files = sourceFiles(app.src), writes = [], fields = [], pass = [];
+    files.forEach(function (f) {
+      const code = stripComments(fs.readFileSync(f, 'utf8')), name = path.relative(app.src, f);
+      if (/localStorage\s*\.\s*(setItem|removeItem|clear)|localStorage\s*\[|sessionStorage|document\s*\.\s*cookie\s*=|indexedDB/.test(code)) writes.push(name);
+      (code.match(/<[A-Za-z]+[^>]*type="password"[^>]*>/g) || []).forEach(function (tag) { const id = /id="([^"]+)"/.exec(tag); pass.push(id ? id[1] : '(no id) in ' + name); });
+      if (/(?:id|name|autoComplete|placeholder|aria-label)=\{?["'`][^"'`]*(card number|cc-number|cc-csc|cc-exp|cvv|cvc|security code|expiry|loyalty number|membership number|seller password|one-time code)/i.test(code)) fields.push(name);
+    });
+    add('g-14', !writes.length, files.length + ' source files read. Files that write to browser storage: ' + (writes.length ? writes.join(', ') : 'none') + '.');
+    const extra = pass.filter(function (id) { return ['plans-pass', 'live-pass'].indexOf(id) < 0; });
+    add('g-15', !fields.length && !extra.length, 'Password fields: ' + (pass.length ? pass.join(', ') : 'none') + ' (the Roam passcode). Fields named for a card, a security code or a loyalty number: ' + (fields.length ? fields.join(', ') : 'none') + '.');
+  } else add('g-15', null, 'Not run: the app source is not in this folder.');
+  // g-16
+  {
+    let list = []; try { list = cp.execSync('git ls-files', { cwd: ROOT, maxBuffer: 1 << 26 }).toString().split('\n').filter(Boolean); } catch (e) { list = []; }
+    const shapes = [/sk-ant-[A-Za-z0-9_-]{20,}/, /apify_api_[A-Za-z0-9]{20,}/, /LLM\|\d{6,}\|[A-Za-z0-9_-]{10,}/, /AKIA[0-9A-Z]{16}/, /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /gh[pousr]_[A-Za-z0-9]{30,}/];
+    const hits = []; let read = 0;
+    list.forEach(function (f) {
+      if (/\.(png|jpe?g|webp|gif|ico|woff2?|ttf|otf|mp4|pdf|zip)$/i.test(f)) return;
+      const p = path.join(ROOT, f); let st; try { st = fs.statSync(p); } catch (e) { return; }
+      if (!st.isFile() || st.size > 4e6) return;
+      const text = fs.readFileSync(p, 'utf8'); read++;
+      if (shapes.some(function (r) { return r.test(text); })) hits.push(f);
+    });
+    add('g-16', list.length ? !hits.length : null, list.length ? read + ' published text files read. Files holding something shaped like a key: ' + (hits.length ? hits.join(', ') : 'none') + '.' : 'Not run: this folder is not a git checkout.');
+  }
+  return out;
+  function said(v) { return v === null ? 'not stated' : v === 'not run' ? 'not run' : String(v); }
+}
+
+// ---- Report ----
+const yes = function (v) { return v === true ? 'yes' : v === false ? 'no' : 'not stated'; };
+const usd = function (n) { return n == null ? 'none' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+function factsText(f) {
+  if (!f) return '';
+  const p = [];
+  if ('queen' in f) p.push('Queen or larger: ' + (f.queen === 'stated' ? 'stated' : yes(f.queen)));
+  if ('bath' in f) p.push('Bathroom: ' + (f.bath == null ? 'not stated' : f.bath));
+  if ('sleeps' in f) p.push('Sleeps: ' + (f.sleeps == null ? 'not stated' : f.sleeps));
+  if ('total' in f) p.push('Lowest: ' + usd(f.total));
+  if ('free_total' in f) p.push('With free cancellation: ' + usd(f.free_total));
+  return p.join('. ');
+}
+const FACT = { queen: 'bed', bath: 'bathroom', sleeps: 'guests', total: 'lowest price', free_total: 'price with free cancellation' };
+function resultText(row) {
+  const k = Object.keys(row.facts), bad = k.filter(function (x) { return row.facts[x] !== 'correct'; });
+  if (row.skipped) return 'Not run';
+  if (!bad.length) return 'All ' + k.length + ' correct';
+  return bad.map(function (x) { return (row.facts[x] === 'missed' ? 'Missed: ' : 'Wrong: ') + FACT[x]; }).join('. ');
+}
+function pct(a, b) { return b ? Math.round(a / b * 100) + '%' : 'n/a'; }
+
+function writeReview(sets, run) {
+  const L = [], R = run.rooms, T = run.roomTally, cases = sets.rooms.cases;
+  const esc = function (s) { return String(s == null ? '' : s).replace(/\|/g, '/').replace(/\n/g, ' '); };
+  L.push('# Roam test set: answers for review', '');
+  L.push('Made by `node evals/run.js --review` on ' + run.at.slice(0, 10) + '. Do not edit this file. The answers live in `evals/cases/`. Tell Claude which rows to change.', '');
+  L.push('## What this is', '');
+  L.push('- Each row is one room, listing or rule, with the answer Roam should give.');
+  L.push('- **Every answer is proposed by Claude and none is confirmed.** Your review turns them into the reference.');
+  L.push('- The sellers\' answers were saved on 13 December 2026 for Amsterdam, 12 to 15 January 2027, 2 adults, 1 room.');
+  L.push('- A run uses the saved answers only. It reaches no seller and costs nothing.', '');
+  L.push('## How to review', '');
+  L.push('- Open the link in a row and compare the seller\'s page with the "Seller\'s page says" and "Roam should say" columns.');
+  L.push('- Rows marked **Rule to confirm** or **Price question** need a decision more than a check.');
+  L.push('- Prices move. Check the bed, bathroom and guest limit on the page. Do not expect today\'s prices to match the saved ones.', '');
+  L.push('## Results of this run', '');
+  L.push('| Part | Cases | Result |', '|---|---|---|');
+  L.push('| Room Auditor | ' + cases.length + ' cases, ' + T.facts + ' facts | ' + T.correct + ' correct (' + pct(T.correct, T.facts) + '), ' + T.missed + ' missed, ' + T.wrong + ' wrong |');
+  L.push('| Factor Judge | ' + (run.factors ? run.factors.length : 0) + ' cases | ' + (run.factors ? run.factors.filter(function (x) { return x.ok; }).length + ' pass, ' + run.factors.filter(function (x) { return !x.ok; }).length + ' fail' : 'not run') + ' |');
+  L.push('| Honesty and Privacy Guard | ' + run.guard.length + ' cases | ' + run.guard.filter(function (g) { return g.ok === true; }).length + ' pass, ' + run.guard.filter(function (g) { return g.ok === false; }).length + ' fail, ' + run.guard.filter(function (g) { return g.ok === null; }).length + ' not run |');
+  L.push('', '- **Correct:** Roam says what the seller\'s page supports, including "not stated" when the page does not state it.');
+  L.push('- **Missed:** Roam says "not stated" and the page did state it. Safe, but the pick is weaker.');
+  L.push('- **Wrong:** Roam states something the page does not support.');
+  L.push('- **Rooms that could be read at all:** ' + T.pricesRead + ' of ' + T.prices + ' prices in this set. The set is not a sample of the market, so this is not a market figure.', '');
+  L.push('### Room Auditor by fact', '', '| Fact | Checked | Correct | Missed | Wrong |', '|---|---|---|---|---|');
+  Object.keys(T.byFact).forEach(function (k) { const f = T.byFact[k]; L.push('| ' + FACT[k] + ' | ' + f.facts + ' | ' + f.correct + ' | ' + f.missed + ' | ' + f.wrong + ' |'); });
+  L.push('', '### Room Auditor by seller', '', '| Seller and source | Cases | Facts | Correct | Missed | Wrong |', '|---|---|---|---|---|---|');
+  Object.keys(T.bySeller).forEach(function (k) { const s = T.bySeller[k]; L.push('| ' + k + ' | ' + s.cases + ' | ' + s.facts + ' | ' + s.correct + ' | ' + s.missed + ' | ' + s.wrong + ' |'); });
+  if (run.old) {
+    const O = run.old.tally;
+    L.push('', '### Compared with the code before Room Auditor read Airbnb (`' + run.old.ref + '`)', '', '| | Facts correct | Missed | Wrong | Prices whose room could be read |', '|---|---|---|---|---|');
+    L.push('| Before | ' + O.correct + ' of ' + O.facts + ' | ' + O.missed + ' | ' + O.wrong + ' | ' + O.pricesRead + ' of ' + O.prices + ' |');
+    L.push('| Now | ' + T.correct + ' of ' + T.facts + ' | ' + T.missed + ' | ' + T.wrong + ' | ' + T.pricesRead + ' of ' + T.prices + ' |');
+  }
+  L.push('', '## Questions the test set raised', '');
+  (sets.rooms.questions || []).forEach(function (q, i) { L.push((i + 1) + '. **' + q.title + '** ' + q.text); });
+  ['Airbnb listing page', 'Airbnb search page line', 'Booking.com room list', 'Trivago price only'].forEach(function (group) {
+    const rows = cases.map(function (c, i) { return { c: c, r: R[i] }; }).filter(function (x) { return x.c.seller + ' ' + x.c.read === group; });
+    if (!rows.length) return;
+    L.push('', '## Room Auditor: ' + group, '');
+    L.push('| Case | Stay or room | Seller\'s page says | Roam should say | Roam says now | Result | Note | Your check |', '|---|---|---|---|---|---|---|---|');
+    rows.forEach(function (x) {
+      const c = x.c, r = x.r, name = (c.room ? c.stay + ': ' + c.room : c.stay);
+      L.push('| ' + c.id + ' | ' + (c.open ? '[' + esc(name) + '](' + c.open + ')' : esc(name)) + ' | ' + esc(c.page_says.join('. ')) + ' | ' + esc(factsText(c.expect)) + ' | ' + esc(r.read || c.auditable === false ? factsText(pick(r.got, c.expect)) + (r.label ? '. Label: ' + r.label.label : '') : 'Not read. ' + r.error) + ' | ' + esc(resultText(r)) + ' | ' + esc(c.note) + ' | |');
+    });
+  });
+  if (run.factors) {
+    L.push('', '## Factor Judge', '', '| Case | Situation | Should be | Roam says now | Result | Your check |', '|---|---|---|---|---|---|');
+    run.factors.forEach(function (f) { L.push('| ' + f.id + ' | ' + esc(f.say) + ' | ' + esc(flat(f.expect)) + ' | ' + esc(flat(f.got)) + ' | ' + (f.ok ? 'Pass' : '**Fail**') + ' | |'); });
+  }
+  L.push('', '## Honesty and Privacy Guard', '', '| Case | Rule | How it is tested | Result | What the run found | Your check |', '|---|---|---|---|---|---|');
+  sets.guard.cases.forEach(function (g) { const r = run.guard.filter(function (x) { return x.id === g.id; })[0] || { ok: null, detail: 'Not run.' }; L.push('| ' + g.id + ' | ' + esc(g.rule) + ' | ' + esc(g.how) + ' | ' + (r.ok === true ? 'Pass' : r.ok === false ? '**Fail**' : 'Not run') + ' | ' + esc(r.detail) + ' | |'); });
+  L.push('', '### Not covered by this run', '');
+  sets.guard.not_covered.forEach(function (x) { L.push('- ' + x); });
+  L.push('');
+  fs.writeFileSync(path.join(HERE, 'REVIEW.md'), L.join('\n'));
+  function pick(got, expect) { const o = {}; Object.keys(expect).forEach(function (k) { o[k] = got[k]; }); return o; }
+  function flat(o) { return Object.keys(o).map(function (k) { const v = o[k]; return k + ': ' + (Array.isArray(v) ? (v.length ? v.join(', ') : 'none') : v === null ? 'none' : v); }).join('. '); }
+}
+
+(async function main() {
+  const sets = { rooms: readJson(path.join(HERE, 'cases', 'room-auditor.json')), factors: readJson(path.join(HERE, 'cases', 'factor-judge.json')), guard: readJson(path.join(HERE, 'cases', 'guard.json')) };
+  // --lib <folder> runs the whole set against another copy of the server code. Used to check that a planted fault is caught.
+  const app = loadApp(), lib = loadLib(valueOf('--lib') ? path.resolve(valueOf('--lib')) : path.join(ROOT, 'lib'));
+  const run = { at: new Date().toISOString(), app: !!app };
+  run.rooms = await roomAuditor(lib, app, sets.rooms);
+  run.roomTally = tally(run.rooms, sets.rooms.cases);
+  run.factors = app ? factorJudge(app, sets.factors) : null;
+  run.guard = await guard(lib, app, sets);
+  const sellerCalls = lib.ctx.calls.length;
+  run.guard.push({ id: 'g-17', ok: networkCalls === 0, detail: 'Calls that left the machine: ' + networkCalls + '. Every seller was answered from a saved copy.' });
+  const ref = valueOf('--lib-at');
+  if (ref) { const old = loadLib(libAt(ref)); const rows = await roomAuditor(old, app, sets.rooms); run.old = { ref: ref, rows: rows, tally: tally(rows, sets.rooms.cases) }; }
+  void sellerCalls;
+
+  const T = run.roomTally, say = console.log;
+  say('\nRoam test set' + (app ? '' : '  (the app source is not in this folder: cases that need it were not run)'));
+  say('\nRoom Auditor: ' + sets.rooms.cases.length + ' cases, ' + T.facts + ' facts');
+  say('  correct ' + T.correct + ' (' + pct(T.correct, T.facts) + ')   missed ' + T.missed + '   wrong ' + T.wrong + (T.notRun ? '   not run ' + T.notRun : ''));
+  say('  rooms that could be read: ' + T.pricesRead + ' of ' + T.prices + ' prices');
+  Object.keys(T.bySeller).forEach(function (k) { const s = T.bySeller[k]; say('    ' + (k + '                              ').slice(0, 30) + s.correct + ' of ' + s.facts + ' correct, ' + s.missed + ' missed, ' + s.wrong + ' wrong'); });
+  run.rooms.forEach(function (r) { const t = resultText(r); if (!/^All /.test(t)) say('    ' + r.id + ': ' + t + (r.read ? '' : r.error ? ' (' + r.error + ')' : '')); });
+  if (run.old) { const O = run.old.tally; say('\n  At ' + run.old.ref + ': correct ' + O.correct + ' of ' + O.facts + ', missed ' + O.missed + ', wrong ' + O.wrong + ', rooms read ' + O.pricesRead + ' of ' + O.prices); }
+  if (run.factors) {
+    const bad = run.factors.filter(function (f) { return !f.ok; });
+    say('\nFactor Judge: ' + run.factors.length + ' cases, ' + (run.factors.length - bad.length) + ' pass, ' + bad.length + ' fail');
+    bad.forEach(function (f) { say('    ' + f.id + ': expected ' + JSON.stringify(f.expect) + ', got ' + JSON.stringify(f.got)); });
+  } else say('\nFactor Judge: not run');
+  const gBad = run.guard.filter(function (g) { return g.ok === false; }), gSkip = run.guard.filter(function (g) { return g.ok === null; });
+  say('\nHonesty and Privacy Guard: ' + run.guard.length + ' cases, ' + (run.guard.length - gBad.length - gSkip.length) + ' pass, ' + gBad.length + ' fail' + (gSkip.length ? ', ' + gSkip.length + ' not run' : ''));
+  run.guard.forEach(function (g) { if (g.ok !== true) say('    ' + g.id + (g.ok === false ? ' FAIL: ' : ' not run: ') + g.detail); });
+
+  // The previous-version comparison: every verdict of this run against the saved baseline.
+  const now = {};
+  run.rooms.forEach(function (r) { Object.keys(r.facts).forEach(function (k) { now[r.id + ' ' + k] = r.facts[k]; }); });
+  (run.factors || []).forEach(function (f) { now[f.id] = f.ok ? 'pass' : 'fail'; });
+  run.guard.forEach(function (g) { now[g.id] = g.ok === true ? 'pass' : g.ok === false ? 'fail' : 'not run'; });
+  const good = function (v) { return v === 'correct' || v === 'pass'; };
+  const basePath = path.join(HERE, 'baseline.json');
+  let worse = [];
+  if (fs.existsSync(basePath) && !has('--save-baseline')) {
+    const base = readJson(basePath), better = [], added = [], changed = [];
+    Object.keys(now).forEach(function (k) {
+      const was = base.verdicts[k], is = now[k];
+      if (was === undefined) { added.push(k); return; }
+      if (was === is || is === 'not run' || was === 'not run') return;
+      if (good(is) && !good(was)) better.push(k + ' (' + was + ' to ' + is + ')'); else if (!good(is) && good(was)) worse.push(k + ' (' + was + ' to ' + is + ')'); else changed.push(k + ' (' + was + ' to ' + is + ')');
+    });
+    say('\nCompared with the baseline of ' + base.at.slice(0, 10) + (base.commit ? ' at ' + base.commit : '') + ': ' + better.length + ' better, ' + worse.length + ' worse, ' + changed.length + ' changed in another way, ' + added.length + ' new.');
+    better.forEach(function (x) { say('    better: ' + x); }); worse.forEach(function (x) { say('    WORSE:  ' + x); }); changed.forEach(function (x) { say('    changed: ' + x); });
+  } else if (!has('--save-baseline')) say('\nNo baseline saved yet. Run with --save-baseline to keep this run as the one later runs are compared with.');
+  if (has('--save-baseline')) {
+    let commit = ''; try { commit = cp.execSync('git rev-parse --short HEAD', { cwd: ROOT }).toString().trim(); } catch (e) { commit = ''; }
+    fs.writeFileSync(basePath, JSON.stringify({ at: run.at, commit: commit, note: 'Verdicts of the run kept as the baseline. Made by node evals/run.js --save-baseline.', summary: { room_auditor: { facts: T.facts, correct: T.correct, missed: T.missed, wrong: T.wrong }, factor_judge: run.factors ? { cases: run.factors.length, pass: run.factors.filter(function (f) { return f.ok; }).length } : null, guard: { cases: run.guard.length, pass: run.guard.filter(function (g) { return g.ok === true; }).length } }, verdicts: now }, null, 1) + '\n');
+    say('\nBaseline saved.');
+  }
+  fs.mkdirSync(path.join(HERE, 'results'), { recursive: true });
+  fs.writeFileSync(path.join(HERE, 'results', 'latest.json'), JSON.stringify(run, null, 1));
+  if (has('--review')) { writeReview(sets, run); say('\nReview file written: evals/REVIEW.md'); }
+  say('');
+  process.exit(gBad.length || worse.length ? 1 : 0);
+})().catch(function (e) { console.error('The test run stopped: ' + (e && e.stack || e)); process.exit(2); });

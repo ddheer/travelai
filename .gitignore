@@ -12,3 +12,7 @@ roam-context-for-claude-code.md
 *-brief.md
 roam-fix-list.md
 roam-fix-list*.md
+# Test set: full saved seller pages, build output and run output stay on this machine
+evals/raw/
+evals/.build/
+evals/results/

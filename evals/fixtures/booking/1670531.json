@@ -1,0 +1,704 @@
+{
+ "about": "Booking.com's answer for one property: 2 adults, 1 room, 12 to 15 January 2027, US dollars. Read through the Booking.com connection on 2026-12-13.",
+ "reduced": "Links are shortened to the page and the rate's block code. Facility lists are complete. Everything else is as the seller gave it.",
+ "search": {
+  "id": 1670531,
+  "name": "Generator Amsterdam",
+  "listed_usd": 208.43,
+  "latitude": 52.360994,
+  "longitude": 4.919036
+ },
+ "answer": {
+  "property_name": "Generator Amsterdam",
+  "property_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html",
+  "rooms": [
+   {
+    "name": "Family Room for 4",
+    "size_sqm": 16,
+    "max_occupancy": 4,
+    "facilities": [
+     "Shower",
+     "Air conditioning",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Hardwood or parquet floors",
+     "Towels/sheets (extra fee)",
+     "Linens",
+     "Upper floors accessible by elevator",
+     "Clothes rack",
+     "Toilet paper",
+     "Walk-in shower",
+     "Trash cans",
+     "Shampoo",
+     "Body soap",
+     "Socket near the bed",
+     "Accessible by elevator",
+     "Quiet street view",
+     "Lockers",
+     "Smoke alarm",
+     "Fire extinguisher",
+     "Reading light",
+     "Carbon monoxide detector"
+    ],
+    "rates": [
+     {
+      "price_total": 285.54,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053105_139595415_4_2_0"
+     },
+     {
+      "price_total": 541.07,
+      "currency": "USD",
+      "cancellation_type": "non_refundable",
+      "meal_plan": "Breakfast included",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053105_139595415_4_1_0"
+     },
+     {
+      "price_total": 395.93,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053105_402216500_0_2_0"
+     },
+     {
+      "price_total": 601.08,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "meal_plan": "Breakfast included",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053105_402216500_4_1_0"
+     }
+    ]
+   },
+   {
+    "name": "Bed in a 4 bed Deluxe Dorm",
+    "size_sqm": 22,
+    "max_occupancy": 1,
+    "facilities": [
+     "Shower",
+     "Air conditioning",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Hardwood or parquet floors",
+     "Towels/sheets (extra fee)",
+     "Linens",
+     "Upper floors accessible by elevator",
+     "Clothes rack",
+     "Toilet paper",
+     "Walk-in shower",
+     "Trash cans",
+     "Shampoo",
+     "Body soap",
+     "Socket near the bed",
+     "Accessible by elevator",
+     "Quiet street view",
+     "Lockers",
+     "Smoke alarm",
+     "Fire extinguisher",
+     "Reading light",
+     "Carbon monoxide detector"
+    ],
+    "rates": [
+     {
+      "price_total": 88.27,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053108_139595415_0_2_0"
+     },
+     {
+      "price_total": 106.36,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053108_402216500_0_2_0"
+     }
+    ]
+   },
+   {
+    "name": "6-Bed Mixed Dormitory Room",
+    "size_sqm": 16,
+    "max_occupancy": 6,
+    "facilities": [
+     "Shower",
+     "Air conditioning",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Hardwood or parquet floors",
+     "Towels/sheets (extra fee)",
+     "Linens",
+     "Upper floors accessible by elevator",
+     "Clothes rack",
+     "Toilet paper",
+     "Walk-in shower",
+     "Trash cans",
+     "Shampoo",
+     "Body soap",
+     "Socket near the bed",
+     "Accessible by elevator",
+     "Quiet street view",
+     "Lockers",
+     "Smoke alarm",
+     "Fire extinguisher",
+     "Reading light",
+     "Carbon monoxide detector"
+    ],
+    "rates": [
+     {
+      "price_total": 478.28,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053135_402216500_6_2_0"
+     },
+     {
+      "price_total": 345.57,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053135_139595415_0_2_0"
+     }
+    ]
+   },
+   {
+    "name": "Bed in 6-Bed Female Dormitory Room",
+    "size_sqm": 16,
+    "max_occupancy": 1,
+    "facilities": [
+     "Shower",
+     "Air conditioning",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Hardwood or parquet floors",
+     "Towels/sheets (extra fee)",
+     "Linens",
+     "Upper floors accessible by elevator",
+     "Clothes rack",
+     "Toilet paper",
+     "Walk-in shower",
+     "Trash cans",
+     "Shampoo",
+     "Body soap",
+     "Socket near the bed",
+     "Accessible by elevator",
+     "Quiet street view",
+     "Lockers",
+     "Smoke alarm",
+     "Fire extinguisher",
+     "Reading light",
+     "Carbon monoxide detector"
+    ],
+    "rates": [
+     {
+      "price_total": 74.6,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053137_139595415_0_2_0"
+     },
+     {
+      "price_total": 89.87,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053137_402216500_1_2_0"
+     }
+    ]
+   },
+   {
+    "name": "Superior Suite",
+    "size_sqm": 63,
+    "max_occupancy": 6,
+    "facilities": [
+     "Tea/Coffee maker",
+     "Shower",
+     "TV",
+     "Air conditioning",
+     "Hairdryer",
+     "Kitchenette",
+     "Refrigerator",
+     "Desk",
+     "Seating area",
+     "Toilet",
+     "Microwave",
+     "Dishwasher",
+     "Private bathroom",
+     "Heating",
+     "Sofa",
+     "View",
+     "Hardwood or parquet floors",
+     "Dining area",
+     "Electric kettle",
+     "Kitchenware",
+     "Towels/sheets (extra fee)",
+     "Wardrobe or closet",
+     "Garden view",
+     "Coffee machine",
+     "Towels",
+     "Linens",
+     "Dining table",
+     "Upper floors accessible by elevator",
+     "Clothes rack",
+     "Toilet paper",
+     "Sofa bed",
+     "Walk-in shower",
+     "Trash cans",
+     "Shampoo",
+     "Body soap",
+     "Socket near the bed",
+     "Accessible by elevator",
+     "Quiet street view",
+     "Smoke alarm",
+     "Fire extinguisher",
+     "Reading light",
+     "Carbon monoxide detector"
+    ],
+    "rates": [
+     {
+      "price_total": 3663.33,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 1,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053109_402216500_0_2_0"
+     },
+     {
+      "price_total": 3113.83,
+      "currency": "USD",
+      "cancellation_type": "non_refundable",
+      "availability_count": 1,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053109_139595415_0_2_0"
+     }
+    ]
+   },
+   {
+    "name": "Bed in 4 bed Dorm",
+    "size_sqm": 16,
+    "max_occupancy": 1,
+    "facilities": [
+     "Shower",
+     "Air conditioning",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Bath or shower",
+     "Hardwood or parquet floors",
+     "Towels/sheets (extra fee)",
+     "Linens",
+     "Upper floors accessible by elevator",
+     "Clothes rack",
+     "Toilet paper",
+     "Walk-in shower",
+     "Trash cans",
+     "Shampoo",
+     "Body soap",
+     "Socket near the bed",
+     "Accessible by elevator",
+     "Quiet street view",
+     "Lockers",
+     "Smoke alarm",
+     "Fire extinguisher",
+     "Reading light",
+     "Carbon monoxide detector"
+    ],
+    "rates": [
+     {
+      "price_total": 94.27,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053106_402216500_0_2_0"
+     },
+     {
+      "price_total": 78.25,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053106_139595415_1_2_0"
+     }
+    ]
+   },
+   {
+    "name": "Bed in 6-Bed Dormitory Room",
+    "size_sqm": 16,
+    "max_occupancy": 1,
+    "facilities": [
+     "Shower",
+     "Air conditioning",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Hardwood or parquet floors",
+     "Towels/sheets (extra fee)",
+     "Linens",
+     "Upper floors accessible by elevator",
+     "Clothes rack",
+     "Toilet paper",
+     "Walk-in shower",
+     "Trash cans",
+     "Shampoo",
+     "Body soap",
+     "Socket near the bed",
+     "Accessible by elevator",
+     "Quiet street view",
+     "Lockers",
+     "Smoke alarm",
+     "Fire extinguisher",
+     "Reading light",
+     "Carbon monoxide detector"
+    ],
+    "rates": [
+     {
+      "price_total": 64.87,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053134_139595415_0_2_0"
+     },
+     {
+      "price_total": 78.15,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053134_402216500_1_2_0"
+     }
+    ]
+   },
+   {
+    "name": "Deluxe King Room",
+    "size_sqm": 16,
+    "max_occupancy": 2,
+    "facilities": [
+     "Shower",
+     "Air conditioning",
+     "Hairdryer",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "View",
+     "Hardwood or parquet floors",
+     "Towels/sheets (extra fee)",
+     "Wardrobe or closet",
+     "Towels",
+     "Linens",
+     "Upper floors accessible by elevator",
+     "Clothes rack",
+     "Toilet paper",
+     "Walk-in shower",
+     "Trash cans",
+     "Shampoo",
+     "Body soap",
+     "Socket near the bed",
+     "Accessible by elevator",
+     "Quiet street view",
+     "Smoke alarm",
+     "Fire extinguisher",
+     "Reading light",
+     "Carbon monoxide detector"
+    ],
+    "rates": [
+     {
+      "price_total": 397.59,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 4,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053133_402216500_2_2_0"
+     },
+     {
+      "price_total": 500.17,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "meal_plan": "Breakfast included",
+      "availability_count": 4,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053133_402216500_2_1_0"
+     },
+     {
+      "price_total": 330.01,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 4,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053133_139595415_0_2_0"
+     }
+    ]
+   },
+   {
+    "name": "POD with shared bathroom",
+    "size_sqm": 3,
+    "max_occupancy": 1,
+    "facilities": [
+     "Shower",
+     "Air conditioning",
+     "Shared bathroom",
+     "Toilet",
+     "Heating",
+     "Hardwood or parquet floors",
+     "Towels/sheets (extra fee)",
+     "Linens",
+     "Upper floors accessible by elevator",
+     "Toilet paper",
+     "Walk-in shower",
+     "Trash cans",
+     "Socket near the bed",
+     "Quiet street view",
+     "Lockers",
+     "Smoke alarm",
+     "Fire extinguisher",
+     "Reading light",
+     "Carbon monoxide detector"
+    ],
+    "rates": [
+     {
+      "price_total": 124.26,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053138_139595415_0_2_0"
+     },
+     {
+      "price_total": 149.71,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053138_402216500_1_2_0"
+     }
+    ]
+   },
+   {
+    "name": "6-Bed Female Dormitory Room",
+    "size_sqm": 16,
+    "max_occupancy": 6,
+    "facilities": [
+     "Shower",
+     "Air conditioning",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Hardwood or parquet floors",
+     "Towels/sheets (extra fee)",
+     "Linens",
+     "Upper floors accessible by elevator",
+     "Clothes rack",
+     "Toilet paper",
+     "Walk-in shower",
+     "Trash cans",
+     "Shampoo",
+     "Body soap",
+     "Socket near the bed",
+     "Accessible by elevator",
+     "Quiet street view",
+     "Lockers",
+     "Smoke alarm",
+     "Fire extinguisher",
+     "Reading light",
+     "Carbon monoxide detector"
+    ],
+    "rates": [
+     {
+      "price_total": 550.04,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 9,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053136_402216500_6_2_0"
+     },
+     {
+      "price_total": 397.41,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 9,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053136_139595415_0_2_0"
+     }
+    ]
+   },
+   {
+    "name": "Superior Family Room",
+    "size_sqm": 22,
+    "max_occupancy": 4,
+    "facilities": [
+     "Shower",
+     "Air conditioning",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Hardwood or parquet floors",
+     "Towels/sheets (extra fee)",
+     "Linens",
+     "Upper floors accessible by elevator",
+     "Clothes rack",
+     "Toilet paper",
+     "Walk-in shower",
+     "Trash cans",
+     "Shampoo",
+     "Body soap",
+     "Socket near the bed",
+     "Accessible by elevator",
+     "Quiet street view",
+     "Lockers",
+     "Smoke alarm",
+     "Fire extinguisher",
+     "Reading light",
+     "Carbon monoxide detector"
+    ],
+    "rates": [
+     {
+      "price_total": 651.85,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "meal_plan": "Breakfast included",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053104_402216500_4_1_0"
+     },
+     {
+      "price_total": 446.71,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053104_402216500_0_2_0"
+     },
+     {
+      "price_total": 323.03,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053104_139595415_4_2_0"
+     },
+     {
+      "price_total": 585.18,
+      "currency": "USD",
+      "cancellation_type": "non_refundable",
+      "meal_plan": "Breakfast included",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053104_139595415_4_1_0"
+     }
+    ]
+   },
+   {
+    "name": "Superior Twin",
+    "size_sqm": 16,
+    "max_occupancy": 2,
+    "facilities": [
+     "Shower",
+     "Air conditioning",
+     "Hairdryer",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Hardwood or parquet floors",
+     "Towels/sheets (extra fee)",
+     "Wardrobe or closet",
+     "Towels",
+     "Linens",
+     "Upper floors accessible by elevator",
+     "Clothes rack",
+     "Toilet paper",
+     "Walk-in shower",
+     "Trash cans",
+     "Shampoo",
+     "Body soap",
+     "Socket near the bed",
+     "Accessible by elevator",
+     "Quiet street view",
+     "Smoke alarm",
+     "Fire extinguisher",
+     "Reading light",
+     "Carbon monoxide detector"
+    ],
+    "rates": [
+     {
+      "price_total": 473.67,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "meal_plan": "Breakfast included",
+      "availability_count": 1,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053101_402216500_2_1_0"
+     },
+     {
+      "price_total": 371.1,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 1,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053101_402216500_0_2_0"
+     },
+     {
+      "price_total": 308.01,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 1,
+      "checkout_url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?highlighted_blocks=167053101_139595415_2_2_0"
+     }
+    ]
+   }
+  ]
+ },
+ "page": {
+  "about": "What Booking.com's own page showed for the same dates and guests on 2026-12-13: the bed line under each room name, and the guests each rate is sold for. Read by hand in a browser. No price was taken from the page.",
+  "url": "https://www.booking.com/hotel/nl/generator-amsterdam.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+  "beds": {
+   "Superior Twin": "2 twin beds",
+   "Deluxe King Room": "1 queen bed",
+   "Family Room for 4": "4 bunk beds",
+   "Superior Family Room": "2 twin beds and 2 bunk beds",
+   "6-Bed Mixed Dormitory Room": "6 bunk beds",
+   "6-Bed Female Dormitory Room": "6 bunk beds",
+   "Superior Suite": "Bedroom 1: 2 twin beds. Bedroom 2: 1 queen bed. Living room: 1 sofa bed",
+   "Bed in 6-Bed Dormitory Room": "1 bunk bed",
+   "Bed in 6-Bed Female Dormitory Room": "1 bunk bed",
+   "Bed in 4 bed Dorm": "1 bunk bed",
+   "Bed in a 4 bed Deluxe Dorm": "1 bunk bed",
+   "POD with shared bathroom": "1 twin bed"
+  },
+  "people": {
+   "167053101_139595415_2_2_0": "Max. people: 2",
+   "167053101_402216500_0_2_0": "Max. people: 2",
+   "167053101_402216500_2_1_0": "Max. people: 2",
+   "167053133_139595415_0_2_0": "Max. people: 2",
+   "167053133_402216500_2_2_0": "Max. people: 2",
+   "167053133_402216500_2_1_0": "Max. people: 2",
+   "167053105_139595415_4_2_0": "Max. people: 4",
+   "167053105_402216500_0_2_0": "Max. people: 4",
+   "167053105_139595415_4_1_0": "Max. people: 4",
+   "167053105_402216500_4_1_0": "Max. people: 4",
+   "167053104_139595415_4_2_0": "Max. people: 4",
+   "167053104_402216500_0_2_0": "Max. people: 4",
+   "167053104_139595415_4_1_0": "Max. people: 4",
+   "167053104_402216500_4_1_0": "Max. people: 4",
+   "167053135_139595415_0_2_0": "Max. people: 6",
+   "167053135_402216500_6_2_0": "Max. people: 6",
+   "167053136_139595415_0_2_0": "Max. people: 6",
+   "167053136_402216500_6_2_0": "Max. people: 6",
+   "167053109_139595415_0_2_0": "Max. people: 6",
+   "167053109_402216500_0_2_0": "Max. people: 6",
+   "167053134_139595415_0_2_0": "Sleeps: 1 guest",
+   "167053134_402216500_1_2_0": "Sleeps: 1 guest",
+   "167053137_139595415_0_2_0": "Sleeps: 1 guest",
+   "167053137_402216500_1_2_0": "Sleeps: 1 guest",
+   "167053106_139595415_1_2_0": "Sleeps: 1 guest",
+   "167053106_402216500_0_2_0": "Sleeps: 1 guest",
+   "167053108_139595415_0_2_0": "Sleeps: 1 guest",
+   "167053108_402216500_0_2_0": "Sleeps: 1 guest",
+   "167053138_139595415_0_2_0": "Sleeps: 1 guest",
+   "167053138_402216500_1_2_0": "Sleeps: 1 guest"
+  }
+ }
+}

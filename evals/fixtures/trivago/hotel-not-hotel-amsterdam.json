@@ -1,0 +1,63 @@
+{
+ "about": "Trivago's answer for one hotel by name: 2 adults, 1 room, 12 to 15 January 2027, US dollars. Read through the Trivago connection on 2026-12-13.",
+ "reduced": "Each seller's link is replaced by Trivago's front page. The photo, the amenities and the review count are left out.",
+ "answer": {
+  "accommodations": [
+   {
+    "accommodation_name": "Hotel Not Hotel Amsterdam",
+    "latitude": 52.36626052856445,
+    "longitude": 4.859479904174805,
+    "deals": [
+     {
+      "advertiser": "Hotels.com",
+      "price_per_stay": "$127",
+      "currency": "USD",
+      "deal_url": "https://www.trivago.com/",
+      "price_attributes": [
+       {
+        "id": "roomOnly",
+        "name": "Breakfast not included"
+       },
+       {
+        "id": "nonRefundable",
+        "name": "Non-refundable"
+       }
+      ]
+     },
+     {
+      "advertiser": "Trip.com",
+      "price_per_stay": "$101",
+      "currency": "USD",
+      "deal_url": "https://www.trivago.com/",
+      "price_attributes": [
+       {
+        "id": "roomOnly",
+        "name": "Breakfast not included"
+       },
+       {
+        "id": "nonRefundable",
+        "name": "Non-refundable"
+       }
+      ]
+     },
+     {
+      "advertiser": "Super.com",
+      "price_per_stay": "$127",
+      "currency": "USD",
+      "deal_url": "https://www.trivago.com/",
+      "price_attributes": [
+       {
+        "id": "roomOnly",
+        "name": "Breakfast not included"
+       },
+       {
+        "id": "nonRefundable",
+        "name": "Non-refundable"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

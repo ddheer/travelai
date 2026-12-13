@@ -1,0 +1,310 @@
+{
+ "about": "Booking.com's answer for one property: 2 adults, 1 room, 12 to 15 January 2027, US dollars. Read through the Booking.com connection on 2026-12-13.",
+ "reduced": "Links are shortened to the page and the rate's block code. Each room carries the facility list of the Twin Room. The other rooms' own lists differ only by Desk, View, Window, Bath or shower and a ground-floor line. Room names keep the spaces the seller sent.",
+ "search": {
+  "id": 1971081,
+  "name": "Conscious Hotel The Tire Station",
+  "listed_usd": 287.88,
+  "latitude": 52.357211,
+  "longitude": 4.85545
+ },
+ "answer": {
+  "property_name": "Conscious Hotel The Tire Station",
+  "property_url": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html",
+  "rooms": [
+   {
+    "name": "Eco-friendly Triple Room ",
+    "size_sqm": 25,
+    "max_occupancy": 3,
+    "facilities": [
+     "Tea/Coffee maker",
+     "Shower",
+     "Safety deposit box",
+     "TV",
+     "Telephone",
+     "Air conditioning",
+     "Hairdryer",
+     "Free toiletries",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Satellite channels",
+     "Carpeted",
+     "Flat-screen TV",
+     "Wake-up service",
+     "Wardrobe or closet",
+     "Towels",
+     "Linens",
+     "Upper floors accessible by elevator",
+     "Clothes rack",
+     "Toilet paper",
+     "Walk-in shower",
+     "Trash cans",
+     "Cribs",
+     "Shampoo",
+     "Body soap",
+     "Feather pillow",
+     "Accessible by elevator",
+     "Smoke alarm",
+     "Key card access"
+    ],
+    "rates": [
+     {
+      "price_total": 663.06,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-09T22:59:59+00:00",
+      "meal_plan": "Breakfast included",
+      "availability_count": 6,
+      "checkout_url": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?highlighted_blocks=197108103_399776058_2_33_0"
+     },
+     {
+      "price_total": 498.21,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-09T22:59:59+00:00",
+      "availability_count": 6,
+      "checkout_url": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?highlighted_blocks=197108103_399776058_0_34_0"
+     },
+     {
+      "price_total": 745.49,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-09T22:59:59+00:00",
+      "meal_plan": "Breakfast included",
+      "availability_count": 6,
+      "checkout_url": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?highlighted_blocks=197108103_399776058_3_33_0"
+     },
+     {
+      "price_total": 580.64,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-09T22:59:59+00:00",
+      "meal_plan": "Breakfast included",
+      "availability_count": 6,
+      "checkout_url": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?highlighted_blocks=197108103_399776058_1_33_0"
+     }
+    ]
+   },
+   {
+    "name": " Eco-friendly Big Double room",
+    "size_sqm": 20,
+    "max_occupancy": 2,
+    "facilities": [
+     "Tea/Coffee maker",
+     "Shower",
+     "Safety deposit box",
+     "TV",
+     "Telephone",
+     "Air conditioning",
+     "Hairdryer",
+     "Free toiletries",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Satellite channels",
+     "Carpeted",
+     "Flat-screen TV",
+     "Wake-up service",
+     "Wardrobe or closet",
+     "Towels",
+     "Linens",
+     "Upper floors accessible by elevator",
+     "Clothes rack",
+     "Toilet paper",
+     "Walk-in shower",
+     "Trash cans",
+     "Cribs",
+     "Shampoo",
+     "Body soap",
+     "Feather pillow",
+     "Accessible by elevator",
+     "Smoke alarm",
+     "Key card access"
+    ],
+    "rates": [
+     {
+      "price_total": 435.94,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-09T22:59:59+00:00",
+      "availability_count": 5,
+      "checkout_url": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?highlighted_blocks=197108101_399776058_0_34_0"
+     },
+     {
+      "price_total": 600.79,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-09T22:59:59+00:00",
+      "meal_plan": "Breakfast included",
+      "availability_count": 5,
+      "checkout_url": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?highlighted_blocks=197108101_399776058_2_33_0"
+     },
+     {
+      "price_total": 518.36,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-09T22:59:59+00:00",
+      "meal_plan": "Breakfast included",
+      "availability_count": 5,
+      "checkout_url": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?highlighted_blocks=197108101_399776058_1_33_0"
+     }
+    ]
+   },
+   {
+    "name": "Eco-Friendly Double Room",
+    "size_sqm": 18,
+    "max_occupancy": 2,
+    "facilities": [
+     "Tea/Coffee maker",
+     "Shower",
+     "Safety deposit box",
+     "TV",
+     "Telephone",
+     "Air conditioning",
+     "Hairdryer",
+     "Free toiletries",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Satellite channels",
+     "Carpeted",
+     "Flat-screen TV",
+     "Wake-up service",
+     "Wardrobe or closet",
+     "Towels",
+     "Linens",
+     "Upper floors accessible by elevator",
+     "Clothes rack",
+     "Toilet paper",
+     "Walk-in shower",
+     "Trash cans",
+     "Cribs",
+     "Shampoo",
+     "Body soap",
+     "Feather pillow",
+     "Accessible by elevator",
+     "Smoke alarm",
+     "Key card access"
+    ],
+    "rates": [
+     {
+      "price_total": 415.17,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-09T22:59:59+00:00",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?highlighted_blocks=197108104_399776058_0_34_0"
+     },
+     {
+      "price_total": 580.02,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-09T22:59:59+00:00",
+      "meal_plan": "Breakfast included",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?highlighted_blocks=197108104_399776058_2_33_0"
+     },
+     {
+      "price_total": 497.59,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-09T22:59:59+00:00",
+      "meal_plan": "Breakfast included",
+      "availability_count": 10,
+      "checkout_url": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?highlighted_blocks=197108104_399776058_1_33_0"
+     }
+    ]
+   },
+   {
+    "name": "Eco-friendly Twin Room",
+    "size_sqm": 18,
+    "max_occupancy": 2,
+    "facilities": [
+     "Tea/Coffee maker",
+     "Shower",
+     "Safety deposit box",
+     "TV",
+     "Telephone",
+     "Air conditioning",
+     "Hairdryer",
+     "Free toiletries",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Satellite channels",
+     "Carpeted",
+     "Flat-screen TV",
+     "Wake-up service",
+     "Wardrobe or closet",
+     "Towels",
+     "Linens",
+     "Upper floors accessible by elevator",
+     "Clothes rack",
+     "Toilet paper",
+     "Walk-in shower",
+     "Trash cans",
+     "Cribs",
+     "Shampoo",
+     "Body soap",
+     "Feather pillow",
+     "Accessible by elevator",
+     "Smoke alarm",
+     "Key card access"
+    ],
+    "rates": [
+     {
+      "price_total": 394.39,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-09T22:59:59+00:00",
+      "availability_count": 4,
+      "checkout_url": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?highlighted_blocks=197108102_399776058_0_34_0"
+     },
+     {
+      "price_total": 559.24,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-09T22:59:59+00:00",
+      "meal_plan": "Breakfast included",
+      "availability_count": 4,
+      "checkout_url": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?highlighted_blocks=197108102_399776058_2_33_0"
+     },
+     {
+      "price_total": 476.82,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-09T22:59:59+00:00",
+      "meal_plan": "Breakfast included",
+      "availability_count": 4,
+      "checkout_url": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?highlighted_blocks=197108102_399776058_1_33_0"
+     }
+    ]
+   }
+  ]
+ },
+ "page": {
+  "about": "What Booking.com's own page showed for the same dates and guests on 2026-12-13: the bed line under each room name, and the guests each rate is sold for. Read by hand in a browser. No price was taken from the page.",
+  "url": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+  "beds": {
+   "Eco-Friendly Double Room": "1 queen bed",
+   "Eco-friendly Big Double room": "1 queen bed",
+   "Eco-friendly Twin Room": "2 twin beds",
+   "Eco-friendly Triple Room": "3 twin beds"
+  },
+  "people": {
+   "197108104_399776058_0_34_0": "Max. people: 2",
+   "197108104_399776058_2_33_0": "Max. people: 2",
+   "197108104_399776058_1_33_0": "Sleeps: 1 guest",
+   "197108102_399776058_0_34_0": "Max. people: 2",
+   "197108102_399776058_2_33_0": "Max. people: 2",
+   "197108102_399776058_1_33_0": "Sleeps: 1 guest",
+   "197108101_399776058_0_34_0": "Max. people: 2",
+   "197108101_399776058_2_33_0": "Max. people: 2",
+   "197108101_399776058_1_33_0": "Sleeps: 1 guest",
+   "197108103_399776058_2_33_0": "Max. people: 2",
+   "197108103_399776058_0_34_0": "Max. people: 3",
+   "197108103_399776058_1_33_0": "Sleeps: 1 guest"
+  }
+ }
+}

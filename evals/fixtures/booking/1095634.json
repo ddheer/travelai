@@ -1,0 +1,318 @@
+{
+ "about": "Booking.com's answer for one property: 2 adults, 1 room, 12 to 15 January 2027, US dollars. Read through the Booking.com connection on 2026-12-13.",
+ "reduced": "Links are shortened to the page and the rate's block code. Facility lists are complete. The line \"bundle_benefits\" on each rate is left out.",
+ "search": {
+  "id": 1095634,
+  "name": "Hotel Not Hotel Amsterdam",
+  "listed_usd": 130.47,
+  "latitude": 52.36618,
+  "longitude": 4.860219
+ },
+ "answer": {
+  "property_name": "Hotel Not Hotel Amsterdam",
+  "property_url": "https://www.booking.com/hotel/nl/not.html",
+  "rooms": [
+   {
+    "name": "Mrs de With",
+    "size_sqm": 17,
+    "max_occupancy": 2,
+    "facilities": [
+     "Shower",
+     "Fan",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Shared toilet",
+     "Bath or shower",
+     "Hardwood or parquet floors",
+     "Towels",
+     "Linens",
+     "Entire unit located on ground floor",
+     "Toilet paper",
+     "Wine or champagne",
+     "Trash cans",
+     "Shampoo",
+     "Body soap",
+     "Socket near the bed",
+     "Feather pillow",
+     "Smoke alarm",
+     "Key access"
+    ],
+    "rates": [
+     {
+      "price_total": 271.81,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 1,
+      "checkout_url": "https://www.booking.com/hotel/nl/not.html?highlighted_blocks=109563401_362899061_0_0_0_1153759"
+     },
+     {
+      "price_total": 244.64,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 1,
+      "checkout_url": "https://www.booking.com/hotel/nl/not.html?highlighted_blocks=109563401_88533781_0_0_0_1153759"
+     }
+    ]
+   },
+   {
+    "name": "Secret Bookcase XL",
+    "size_sqm": 14,
+    "max_occupancy": 2,
+    "facilities": [
+     "Shower",
+     "Desk",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Bath or shower",
+     "View",
+     "Hardwood or parquet floors",
+     "Towels",
+     "Linens",
+     "Upper floors accessible by stairs only",
+     "Toilet paper",
+     "Wine or champagne",
+     "Trash cans",
+     "Shampoo",
+     "Body soap",
+     "Socket near the bed",
+     "Feather pillow",
+     "Smoke alarm",
+     "Key access"
+    ],
+    "rates": [
+     {
+      "price_total": 271.81,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 1,
+      "checkout_url": "https://www.booking.com/hotel/nl/not.html?highlighted_blocks=109563402_362899061_0_0_0_1153759"
+     },
+     {
+      "price_total": 244.64,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 1,
+      "checkout_url": "https://www.booking.com/hotel/nl/not.html?highlighted_blocks=109563402_88533781_0_0_0_1153759"
+     }
+    ]
+   },
+   {
+    "name": "Sin City First Floor (shared bathroom)",
+    "size_sqm": 7,
+    "max_occupancy": 2,
+    "facilities": [
+     "Shared bathroom",
+     "Fan",
+     "Heating",
+     "Shared toilet",
+     "Carpeted",
+     "Towels",
+     "Linens",
+     "Upper floors accessible by stairs only",
+     "Wine or champagne",
+     "Trash cans",
+     "Socket near the bed",
+     "Feather pillow",
+     "Smoke alarm",
+     "Key access"
+    ],
+    "rates": [
+     {
+      "price_total": 195.23,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 1,
+      "checkout_url": "https://www.booking.com/hotel/nl/not.html?highlighted_blocks=109563416_362899061_0_0_0_1153759"
+     },
+     {
+      "price_total": 175.71,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 1,
+      "checkout_url": "https://www.booking.com/hotel/nl/not.html?highlighted_blocks=109563416_88533781_0_0_0_1153759"
+     }
+    ]
+   },
+   {
+    "name": "Secret Bookcase L",
+    "size_sqm": 9,
+    "max_occupancy": 2,
+    "facilities": [
+     "Shower",
+     "Fan",
+     "Heating",
+     "Shared toilet",
+     "Bath or shower",
+     "Hardwood or parquet floors",
+     "Towels",
+     "Linens",
+     "Upper floors accessible by stairs only",
+     "Wine or champagne",
+     "Trash cans",
+     "Shampoo",
+     "Body soap",
+     "Socket near the bed",
+     "Feather pillow",
+     "Smoke alarm",
+     "Key access"
+    ],
+    "rates": [
+     {
+      "price_total": 238.38,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 2,
+      "checkout_url": "https://www.booking.com/hotel/nl/not.html?highlighted_blocks=109563403_362899061_0_0_0_1153759"
+     },
+     {
+      "price_total": 214.54,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 2,
+      "checkout_url": "https://www.booking.com/hotel/nl/not.html?highlighted_blocks=109563403_88533781_0_0_0_1153759"
+     }
+    ]
+   },
+   {
+    "name": "Sin City Ground Floor",
+    "size_sqm": 15,
+    "max_occupancy": 2,
+    "facilities": [
+     "Shower",
+     "Fan",
+     "Toilet",
+     "Private bathroom",
+     "Heating",
+     "Bath or shower",
+     "Hardwood or parquet floors",
+     "Towels",
+     "Linens",
+     "Entire unit located on ground floor",
+     "Toilet paper",
+     "Wine or champagne",
+     "Trash cans",
+     "Shampoo",
+     "Body soap",
+     "Socket near the bed",
+     "Feather pillow",
+     "Smoke alarm",
+     "Key access"
+    ],
+    "rates": [
+     {
+      "price_total": 238.38,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 1,
+      "checkout_url": "https://www.booking.com/hotel/nl/not.html?highlighted_blocks=109563415_362899061_0_0_0_1153759"
+     },
+     {
+      "price_total": 214.54,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 1,
+      "checkout_url": "https://www.booking.com/hotel/nl/not.html?highlighted_blocks=109563415_88533781_0_0_0_1153759"
+     }
+    ]
+   },
+   {
+    "name": "Volkswagen T1 (shared bathroom)",
+    "size_sqm": 6,
+    "max_occupancy": 2,
+    "facilities": [
+     "Shared bathroom",
+     "Fan",
+     "Heating",
+     "Shared toilet",
+     "Towels",
+     "Linens",
+     "Upper floors accessible by stairs only",
+     "Wine or champagne",
+     "Trash cans",
+     "Socket near the bed",
+     "Feather pillow",
+     "Smoke alarm",
+     "Key access"
+    ],
+    "rates": [
+     {
+      "price_total": 186.61,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 1,
+      "checkout_url": "https://www.booking.com/hotel/nl/not.html?highlighted_blocks=109563418_362899061_0_0_0_1153759"
+     },
+     {
+      "price_total": 167.95,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 1,
+      "checkout_url": "https://www.booking.com/hotel/nl/not.html?highlighted_blocks=109563418_88533781_0_0_0_1153759"
+     }
+    ]
+   },
+   {
+    "name": "Secret Bookcase S (shared bathroom)",
+    "size_sqm": 5,
+    "max_occupancy": 2,
+    "facilities": [
+     "Shared bathroom",
+     "Fan",
+     "Heating",
+     "Shared toilet",
+     "Hardwood or parquet floors",
+     "Towels",
+     "Linens",
+     "Upper floors accessible by stairs only",
+     "Wine or champagne",
+     "Trash cans",
+     "Socket near the bed",
+     "Feather pillow",
+     "Smoke alarm",
+     "Key access"
+    ],
+    "rates": [
+     {
+      "price_total": 181.21,
+      "currency": "USD",
+      "cancellation_type": "free_cancellation",
+      "free_cancellation_until": "2027-01-10T22:59:59+00:00",
+      "availability_count": 3,
+      "checkout_url": "https://www.booking.com/hotel/nl/not.html?highlighted_blocks=109563405_362899061_0_0_0_1153759"
+     },
+     {
+      "price_total": 163.09,
+      "currency": "USD",
+      "cancellation_type": "special_conditions",
+      "availability_count": 3,
+      "checkout_url": "https://www.booking.com/hotel/nl/not.html?highlighted_blocks=109563405_88533781_0_0_0_1153759"
+     }
+    ]
+   }
+  ]
+ },
+ "page": {
+  "about": "What Booking.com's own page showed for the same dates and guests on 2026-12-13: the bed line under each room name, and the guests each rate is sold for. Read by hand in a browser. No price was taken from the page.",
+  "url": "https://www.booking.com/hotel/nl/not.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+  "beds": {
+   "Mrs de With": "1 king bed",
+   "Sin City Ground Floor": "1 queen bed",
+   "Secret Bookcase S (shared bathroom)": "1 queen bed",
+   "Volkswagen T1 (shared bathroom)": "1 queen bed",
+   "Sin City First Floor (shared bathroom)": "1 queen bed",
+   "Secret Bookcase L": "1 queen bed",
+   "Secret Bookcase XL": "1 queen bed"
+  },
+  "people": {
+   "every rate": "Max. people: 2"
+  }
+ }
+}

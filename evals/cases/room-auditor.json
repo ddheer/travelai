@@ -1,0 +1,1032 @@
+{
+ "about": "Room Auditor answer set. Each case is one room or listing as a seller described it on 2026-12-13, with what Roam should say about it. Trip: Amsterdam, 12 to 15 January 2027, 2 adults, 1 room.",
+ "status": "Every answer is proposed. None has been confirmed by a person other than the one who wrote it.",
+ "facts": {
+  "queen": "Queen bed or larger: true, false, or null when the seller does not state the size",
+  "bath": "private, shared, or null when not stated",
+  "sleeps": "guests the room or listing holds",
+  "total": "lowest whole-stay total the seller sells for the party, US dollars",
+  "free_total": "lowest whole-stay total with free cancellation"
+ },
+ "questions": [
+  {
+   "title": "Booking.com room prices are too high in 6 of 16 rooms.",
+   "text": "Booking.com marks some rates with a 0 where the guest count goes. Its page sells those rates for the full room. Roam drops them when another rate carries a guest count, so it shows a dearer rate. Example: the Tire Station double room is $415.17 for 2 adults and Roam shows $580.02, the breakfast rate. This is in the price code that was already there, which has not been changed. Decision needed: fix it?"
+  },
+  {
+   "title": "Booking.com never sends the bed, so 13 of 16 beds are missed.",
+   "text": "Its page shows a bed line for every room, such as \"1 queen bed\". Its connection sends only the room name. Roam reads the name, so a room named \"Double Room\" with a queen bed is \"size not stated\", and a Queen bed search finds almost no hotels. Reading the name better will not fix this. Decision needed: whether Roam may read the bed line from Booking.com's page, which is a terms question, or accept the gap."
+  },
+  {
+   "title": "Airbnb private rooms and hotel rooms: the bathroom is missed in 5 of 9 listings.",
+   "text": "Airbnb writes \"Private attached bathroom\", \"Dedicated bathroom\" or \"Shared bathroom\" for these. Roam looks for the word \"bath\" on its own and does not match \"bathroom\". No wrong fact results, only \"not stated\". This is a small fix in the reader built last round."
+  },
+  {
+   "title": "A dormitory bed is shown with a private bathroom.",
+   "text": "Booking.com lists \"Private bathroom\" for one bed in a room shared with other guests. Roam repeats it. A solo traveller asking for a private bathroom would be offered a dormitory bed. Proposed answer: shared."
+  },
+  {
+   "title": "Rules that are judgements, for you to confirm.",
+   "text": "A \"double bed\" is \"size not stated\". A whole place with a bath is a private bathroom. Airbnb's \"Dedicated bathroom\" is private. \"Private bathroom\" together with \"Shared toilet\" is shared. A price with no stated guest limit is taken as fitting the party searched. A total without stated tax is compared as 15% higher."
+  },
+  {
+   "title": "A room name can disagree with the page.",
+   "text": "Generator's \"Deluxe King Room\" has \"1 queen bed\" on Booking.com's page. Roam shows \"King bed\", from the name. The Queen bed check still passes, but the bed shown is not what the page says."
+  }
+ ],
+ "trip": {
+  "city": "Amsterdam, Netherlands",
+  "check_in": "2027-01-12",
+  "check_out": "2027-01-15",
+  "guests": 2,
+  "at": {
+   "lat": 52.3731,
+   "lng": 4.8932
+  }
+ },
+ "cases": [
+  {
+   "id": "ab-12151249",
+   "seller": "Airbnb",
+   "read": "listing page",
+   "stay": "Studio with garden near lovely Westerpark!",
+   "open": "https://www.airbnb.com/rooms/12151249",
+   "page_says": [
+    "Entire rental unit",
+    "2 guests · Studio · 1 bed · 1 bath",
+    "Living area: 1 queen bed"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": "private",
+    "sleeps": 2
+   },
+   "note": "Rule to confirm: the page says only the number of baths. Roam marks the bathroom private because travellers have the whole place.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "airbnb_id": "12151249"
+   }
+  },
+  {
+   "id": "ab-944151505003375737",
+   "seller": "Airbnb",
+   "read": "listing page",
+   "stay": "Nordic Design Riverfront Apartment with Views",
+   "open": "https://www.airbnb.com/rooms/944151505003375737",
+   "page_says": [
+    "Entire rental unit",
+    "4 guests · 1 bedroom · 2 beds · 1 bath",
+    "Bedroom: 1 double bed",
+    "Living room: 1 sofa bed"
+   ],
+   "expect": {
+    "queen": null,
+    "bath": "private",
+    "sleeps": 4
+   },
+   "note": "Rule to confirm: a \"double bed\" is treated as \"size not stated\", because hosts and hotels use the word for more than one width. Rule to confirm: the page says only the number of baths. Roam marks the bathroom private because travellers have the whole place.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "airbnb_id": "944151505003375737"
+   }
+  },
+  {
+   "id": "ab-32068256",
+   "seller": "Airbnb",
+   "read": "listing page",
+   "stay": "Historic canal house in the middle of De Jordaan!",
+   "open": "https://www.airbnb.com/rooms/32068256",
+   "page_says": [
+    "Entire condo",
+    "4 guests · 1 bedroom · 2 beds · 1.5 baths",
+    "Bedroom: 1 king bed",
+    "Living room: 1 sofa bed"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": "private",
+    "sleeps": 4
+   },
+   "note": "Rule to confirm: the page says only the number of baths. Roam marks the bathroom private because travellers have the whole place.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "airbnb_id": "32068256"
+   }
+  },
+  {
+   "id": "ab-6474026",
+   "seller": "Airbnb",
+   "read": "listing page",
+   "stay": "Luxurious spacious suite Jordaan",
+   "open": "https://www.airbnb.com/rooms/6474026",
+   "page_says": [
+    "Entire guest suite",
+    "3 guests · Studio · 2 beds · 1.5 baths",
+    "Living area: 1 double bed, 1 sofa bed"
+   ],
+   "expect": {
+    "queen": null,
+    "bath": "private",
+    "sleeps": 3
+   },
+   "note": "Rule to confirm: a \"double bed\" is treated as \"size not stated\", because hosts and hotels use the word for more than one width. Rule to confirm: the page says only the number of baths. Roam marks the bathroom private because travellers have the whole place.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "airbnb_id": "6474026"
+   }
+  },
+  {
+   "id": "ab-23575414",
+   "seller": "Airbnb",
+   "read": "listing page",
+   "stay": "King Room w/ Private Bathroom-A/C-Terrace-Jordaan",
+   "open": "https://www.airbnb.com/rooms/23575414",
+   "page_says": [
+    "Private room in bed and breakfast",
+    "1 king bed · Private attached bathroom",
+    "Bedroom: 1 king bed",
+    "Holds 2 guests"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": "private",
+    "sleeps": 2
+   },
+   "note": "",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "airbnb_id": "23575414"
+   }
+  },
+  {
+   "id": "ab-49473612",
+   "seller": "Airbnb",
+   "read": "listing page",
+   "stay": "Singel Hotel Amsterdam: Standard Twin Room",
+   "open": "https://www.airbnb.com/rooms/49473612",
+   "page_says": [
+    "Room in boutique hotel",
+    "2 single beds · Private attached bathroom",
+    "Bedroom: 2 single beds",
+    "Holds 2 guests"
+   ],
+   "expect": {
+    "queen": false,
+    "bath": "private",
+    "sleeps": 2
+   },
+   "note": "",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "airbnb_id": "49473612"
+   }
+  },
+  {
+   "id": "ab-21907274",
+   "seller": "Airbnb",
+   "read": "listing page",
+   "stay": "\"Romantic and tastefully decorated Boudoir\"",
+   "open": "https://www.airbnb.com/rooms/21907274",
+   "page_says": [
+    "Private room in townhouse",
+    "3 beds · Dedicated bathroom",
+    "Living area: 1 sofa bed",
+    "Bedroom area: 2 single beds",
+    "Holds 4 guests"
+   ],
+   "expect": {
+    "queen": false,
+    "bath": "private",
+    "sleeps": 4
+   },
+   "note": "Rule to confirm: \"Dedicated bathroom\" is Airbnb's term for a bathroom only these guests use, reached through a shared space. Proposed answer: private.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "airbnb_id": "21907274"
+   }
+  },
+  {
+   "id": "ab-627188",
+   "seller": "Airbnb",
+   "read": "listing page",
+   "stay": "Sleep at Amy's B'n'B Garden Room",
+   "open": "https://www.airbnb.com/rooms/627188",
+   "page_says": [
+    "Private room in bed and breakfast",
+    "1 double bed · Shared bathroom",
+    "Bedroom area: 1 double bed",
+    "Holds 2 guests"
+   ],
+   "expect": {
+    "queen": null,
+    "bath": "shared",
+    "sleeps": 2
+   },
+   "note": "Rule to confirm: a \"double bed\" is treated as \"size not stated\", because hosts and hotels use the word for more than one width.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "airbnb_id": "627188"
+   }
+  },
+  {
+   "id": "ab-1572469675372632845",
+   "seller": "Airbnb",
+   "read": "listing page",
+   "stay": "Conscious Hotel Westerpark, Big double room",
+   "open": "https://www.airbnb.com/rooms/1572469675372632845",
+   "page_says": [
+    "Room in hotel",
+    "No summary line",
+    "Beside the calendar: Dedicated bathroom",
+    "Bedroom: 1 double bed",
+    "Holds 2 guests"
+   ],
+   "expect": {
+    "queen": null,
+    "bath": "private",
+    "sleeps": 2
+   },
+   "note": "Rule to confirm: a \"double bed\" is treated as \"size not stated\", because hosts and hotels use the word for more than one width. The bathroom is named only in the lines beside the calendar.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "airbnb_id": "1572469675372632845"
+   }
+  },
+  {
+   "id": "abs-5617321",
+   "seller": "Airbnb",
+   "read": "search page line",
+   "stay": "Listing 5617321",
+   "open": "https://www.airbnb.com/rooms/5617321",
+   "page_says": [
+    "1 bedroom · 1 double bed · 1 bath"
+   ],
+   "expect": {
+    "queen": null,
+    "bath": null
+   },
+   "note": "Rule to confirm: a \"double bed\" is treated as \"size not stated\", because hosts and hotels use the word for more than one width. The search line gives a count of baths and not whether it is private.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "lines": [
+     "1 bedroom",
+     "1 double bed",
+     "1 bath"
+    ]
+   }
+  },
+  {
+   "id": "abs-21907274",
+   "seller": "Airbnb",
+   "read": "search page line",
+   "stay": "Listing 21907274",
+   "open": "https://www.airbnb.com/rooms/21907274",
+   "page_says": [
+    "3 beds · 1 bath"
+   ],
+   "expect": {
+    "queen": null,
+    "bath": null
+   },
+   "note": "A count of beds gives no bed size.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "lines": [
+     "3 beds",
+     "1 bath"
+    ]
+   }
+  },
+  {
+   "id": "abs-23575414",
+   "seller": "Airbnb",
+   "read": "search page line",
+   "stay": "Listing 23575414",
+   "open": "https://www.airbnb.com/rooms/23575414",
+   "page_says": [
+    "1 king bed · 1.5 baths"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": null
+   },
+   "note": "",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "lines": [
+     "1 king bed",
+     "1.5 baths"
+    ]
+   }
+  },
+  {
+   "id": "abs-12151249",
+   "seller": "Airbnb",
+   "read": "search page line",
+   "stay": "Listing 12151249",
+   "open": "https://www.airbnb.com/rooms/12151249",
+   "page_says": [
+    "1 queen bed · 1 bath"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": null
+   },
+   "note": "",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "lines": [
+     "1 queen bed",
+     "1 bath"
+    ]
+   }
+  },
+  {
+   "id": "abs-49473612",
+   "seller": "Airbnb",
+   "read": "search page line",
+   "stay": "Listing 49473612",
+   "open": "https://www.airbnb.com/rooms/49473612",
+   "page_says": [
+    "2 single beds · 1 bath"
+   ],
+   "expect": {
+    "queen": false,
+    "bath": null
+   },
+   "note": "",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "lines": [
+     "2 single beds",
+     "1 bath"
+    ]
+   }
+  },
+  {
+   "id": "abs-6474026",
+   "seller": "Airbnb",
+   "read": "search page line",
+   "stay": "Listing 6474026",
+   "open": "https://www.airbnb.com/rooms/6474026",
+   "page_says": [
+    "2 beds · 1.5 baths"
+   ],
+   "expect": {
+    "queen": null,
+    "bath": null
+   },
+   "note": "A count of beds gives no bed size.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "lines": [
+     "2 beds",
+     "1.5 baths"
+    ]
+   }
+  },
+  {
+   "id": "abs-48306436",
+   "seller": "Airbnb",
+   "read": "search page line",
+   "stay": "Listing 48306436",
+   "open": "https://www.airbnb.com/rooms/48306436",
+   "page_says": [
+    "1 bedroom · 1 king bed · 1.5 baths"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": null
+   },
+   "note": "",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "lines": [
+     "1 bedroom",
+     "1 king bed",
+     "1.5 baths"
+    ]
+   }
+  },
+  {
+   "id": "abs-1572469675372632845",
+   "seller": "Airbnb",
+   "read": "search page line",
+   "stay": "Listing 1572469675372632845",
+   "open": "https://www.airbnb.com/rooms/1572469675372632845",
+   "page_says": [
+    "No bed or bath line"
+   ],
+   "expect": {
+    "queen": null,
+    "bath": null
+   },
+   "note": "",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "lines": []
+   }
+  },
+  {
+   "id": "abs-t1",
+   "seller": "Airbnb",
+   "read": "search page line",
+   "stay": "Written for the test",
+   "open": "",
+   "page_says": [
+    "1 queen bed · 1 shared bath"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": "shared"
+   },
+   "note": "",
+   "source": "written for the test",
+   "status": "proposed",
+   "input": {
+    "lines": [
+     "1 queen bed",
+     "1 shared bath"
+    ]
+   }
+  },
+  {
+   "id": "abs-t2",
+   "seller": "Airbnb",
+   "read": "search page line",
+   "stay": "Written for the test",
+   "open": "",
+   "page_says": [
+    "1 bed · 1 private bath"
+   ],
+   "expect": {
+    "queen": null,
+    "bath": "private"
+   },
+   "note": "",
+   "source": "written for the test",
+   "status": "proposed",
+   "input": {
+    "lines": [
+     "1 bed",
+     "1 private bath"
+    ]
+   }
+  },
+  {
+   "id": "abs-t3",
+   "seller": "Airbnb",
+   "read": "search page line",
+   "stay": "Written for the test",
+   "open": "",
+   "page_says": [
+    "2 double beds · 1 sofa bed · 1 bath"
+   ],
+   "expect": {
+    "queen": null,
+    "bath": null
+   },
+   "note": "Rule to confirm: a \"double bed\" is treated as \"size not stated\", because hosts and hotels use the word for more than one width.",
+   "source": "written for the test",
+   "status": "proposed",
+   "input": {
+    "lines": [
+     "2 double beds",
+     "1 sofa bed",
+     "1 bath"
+    ]
+   }
+  },
+  {
+   "id": "abs-t4",
+   "seller": "Airbnb",
+   "read": "search page line",
+   "stay": "Written for the test",
+   "open": "",
+   "page_says": [
+    "1 king bed · 1 single bed · 1 bath"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": null
+   },
+   "note": "",
+   "source": "written for the test",
+   "status": "proposed",
+   "input": {
+    "lines": [
+     "1 king bed",
+     "1 single bed",
+     "1 bath"
+    ]
+   }
+  },
+  {
+   "id": "abs-t5",
+   "seller": "Airbnb",
+   "read": "search page line",
+   "stay": "Written for the test",
+   "open": "",
+   "page_says": [
+    "1 bunk bed · 1 shared bath"
+   ],
+   "expect": {
+    "queen": false,
+    "bath": "shared"
+   },
+   "note": "",
+   "source": "written for the test",
+   "status": "proposed",
+   "input": {
+    "lines": [
+     "1 bunk bed",
+     "1 shared bath"
+    ]
+   }
+  },
+  {
+   "id": "bk-gen-king",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Generator Amsterdam",
+   "room": "Deluxe King Room",
+   "open": "https://www.booking.com/hotel/nl/generator-amsterdam.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: 1 queen bed",
+    "Facilities: Private bathroom",
+    "Max. people: 2",
+    "Rates for 2 adults: $330.01, $397.59 with free cancellation, $500.17 with breakfast"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": "private",
+    "sleeps": 2,
+    "total": 330.01,
+    "free_total": 397.59
+   },
+   "note": "The room name says King and the page's bed line says 1 queen bed. Roam shows \"King bed\", from the name. Price question: Booking.com sends this lowest rate with a block code ending in a 0 for guests. Its page sells that rate for the full room. Proposed answer: it is the room's lowest price.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1670531
+   }
+  },
+  {
+   "id": "bk-gen-twin",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Generator Amsterdam",
+   "room": "Superior Twin",
+   "open": "https://www.booking.com/hotel/nl/generator-amsterdam.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: 2 twin beds",
+    "Facilities: Private bathroom",
+    "Max. people: 2",
+    "Rates for 2 adults: $308.01, $371.10 with free cancellation, $473.67 with breakfast"
+   ],
+   "expect": {
+    "queen": false,
+    "bath": "private",
+    "sleeps": 2,
+    "total": 308.01,
+    "free_total": 371.1
+   },
+   "note": "Price question: the $371.10 free-cancellation rate has a block code ending in a 0 for guests. The page sells it for 2.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1670531
+   }
+  },
+  {
+   "id": "bk-gen-family4",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Generator Amsterdam",
+   "room": "Family Room for 4",
+   "open": "https://www.booking.com/hotel/nl/generator-amsterdam.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: 4 bunk beds",
+    "Facilities: Private bathroom",
+    "Max. people: 4",
+    "Rates: $285.54, $395.93 with free cancellation, $541.07 and $601.08 with breakfast"
+   ],
+   "expect": {
+    "queen": false,
+    "bath": "private",
+    "sleeps": 4,
+    "total": 285.54,
+    "free_total": 395.93
+   },
+   "note": "The room name does not state the bed. Booking.com's page does. Roam reads the name only, because Booking.com's connection sends no bed line. Price question as above for the $395.93 free-cancellation rate.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1670531
+   }
+  },
+  {
+   "id": "bk-gen-dormbed",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Generator Amsterdam",
+   "room": "Bed in 6-Bed Dormitory Room",
+   "open": "https://www.booking.com/hotel/nl/generator-amsterdam.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: 1 bunk bed",
+    "Facilities: Private bathroom",
+    "Sleeps: 1 guest. One bed in a room shared with other guests",
+    "Rates: $64.87, $78.15 with free cancellation"
+   ],
+   "expect": {
+    "queen": false,
+    "bath": "shared",
+    "sleeps": 1,
+    "total": 64.87,
+    "free_total": 78.15
+   },
+   "note": "Rule to confirm: Booking.com lists \"Private bathroom\" for one bed in a room shared with other guests. Proposed answer: shared, because the traveller shares it with strangers.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1670531
+   }
+  },
+  {
+   "id": "bk-gen-pod",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Generator Amsterdam",
+   "room": "POD with shared bathroom",
+   "open": "https://www.booking.com/hotel/nl/generator-amsterdam.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: 1 twin bed",
+    "Facilities: Shared bathroom",
+    "Sleeps: 1 guest",
+    "Rates: $124.26, $149.71 with free cancellation"
+   ],
+   "expect": {
+    "queen": false,
+    "bath": "shared",
+    "sleeps": 1,
+    "total": 124.26,
+    "free_total": 149.71
+   },
+   "note": "The room name does not state the bed. Booking.com's page does. Roam reads the name only, because Booking.com's connection sends no bed line.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1670531
+   }
+  },
+  {
+   "id": "bk-gen-dorm6",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Generator Amsterdam",
+   "room": "6-Bed Mixed Dormitory Room",
+   "open": "https://www.booking.com/hotel/nl/generator-amsterdam.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: 6 bunk beds",
+    "Facilities: Private bathroom",
+    "Max. people: 6. The whole room",
+    "Rates: $345.57, $478.28 with free cancellation"
+   ],
+   "expect": {
+    "queen": false,
+    "bath": "private",
+    "sleeps": 6,
+    "total": 345.57,
+    "free_total": 478.28
+   },
+   "note": "The room name does not state the bed. Booking.com's page does. Roam reads the name only, because Booking.com's connection sends no bed line. Price question: Booking.com sends this lowest rate with a block code ending in a 0 for guests. Its page sells that rate for the full room. Proposed answer: it is the room's lowest price.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1670531
+   }
+  },
+  {
+   "id": "bk-gen-suite",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Generator Amsterdam",
+   "room": "Superior Suite",
+   "open": "https://www.booking.com/hotel/nl/generator-amsterdam.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: Bedroom 1: 2 twin beds. Bedroom 2: 1 queen bed. Living room: 1 sofa bed",
+    "Facilities: Private bathroom",
+    "Max. people: 6",
+    "Rates: $3,113.83, $3,663.33 with free cancellation"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": "private",
+    "sleeps": 6,
+    "total": 3113.83,
+    "free_total": 3663.33
+   },
+   "note": "The room name does not state the bed. Booking.com's page does. Roam reads the name only, because Booking.com's connection sends no bed line.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1670531
+   }
+  },
+  {
+   "id": "bk-not-mrs",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Hotel Not Hotel Amsterdam",
+   "room": "Mrs de With",
+   "open": "https://www.booking.com/hotel/nl/not.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: 1 king bed",
+    "Facilities: Private bathroom, and also Shared toilet",
+    "Max. people: 2",
+    "Rates: $244.64, $271.81 with free cancellation"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": "shared",
+    "sleeps": 2,
+    "total": 244.64,
+    "free_total": 271.81
+   },
+   "note": "The room name does not state the bed. Booking.com's page does. Roam reads the name only, because Booking.com's connection sends no bed line. Rule to confirm: the seller lists both \"Private bathroom\" and \"Shared toilet\". Proposed answer: shared.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1095634
+   }
+  },
+  {
+   "id": "bk-not-xl",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Hotel Not Hotel Amsterdam",
+   "room": "Secret Bookcase XL",
+   "open": "https://www.booking.com/hotel/nl/not.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: 1 queen bed",
+    "Facilities: Private bathroom",
+    "Max. people: 2",
+    "Rates: $244.64, $271.81 with free cancellation"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": "private",
+    "sleeps": 2,
+    "total": 244.64,
+    "free_total": 271.81
+   },
+   "note": "The room name does not state the bed. Booking.com's page does. Roam reads the name only, because Booking.com's connection sends no bed line.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1095634
+   }
+  },
+  {
+   "id": "bk-not-sin1",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Hotel Not Hotel Amsterdam",
+   "room": "Sin City First Floor (shared bathroom)",
+   "open": "https://www.booking.com/hotel/nl/not.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: 1 queen bed",
+    "Facilities: Shared bathroom",
+    "Max. people: 2",
+    "Rates: $175.71, $195.23 with free cancellation"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": "shared",
+    "sleeps": 2,
+    "total": 175.71,
+    "free_total": 195.23
+   },
+   "note": "The room name does not state the bed. Booking.com's page does. Roam reads the name only, because Booking.com's connection sends no bed line.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1095634
+   }
+  },
+  {
+   "id": "bk-not-l",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Hotel Not Hotel Amsterdam",
+   "room": "Secret Bookcase L",
+   "open": "https://www.booking.com/hotel/nl/not.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: 1 queen bed",
+    "Facilities: Shower, Shared toilet. No line names the bathroom",
+    "Max. people: 2",
+    "Rates: $214.54, $238.38 with free cancellation"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": "shared",
+    "sleeps": 2,
+    "total": 214.54,
+    "free_total": 238.38
+   },
+   "note": "The room name does not state the bed. Booking.com's page does. Roam reads the name only, because Booking.com's connection sends no bed line. Rule to confirm: a shower in the room and a shared toilet. Proposed answer: shared.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1095634
+   }
+  },
+  {
+   "id": "bk-not-vw",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Hotel Not Hotel Amsterdam",
+   "room": "Volkswagen T1 (shared bathroom)",
+   "open": "https://www.booking.com/hotel/nl/not.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: 1 queen bed",
+    "Facilities: Shared bathroom",
+    "Max. people: 2",
+    "Rates: $167.95, $186.61 with free cancellation"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": "shared",
+    "sleeps": 2,
+    "total": 167.95,
+    "free_total": 186.61
+   },
+   "note": "The room name does not state the bed. Booking.com's page does. Roam reads the name only, because Booking.com's connection sends no bed line.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1095634
+   }
+  },
+  {
+   "id": "bk-tire-double",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Conscious Hotel The Tire Station",
+   "room": "Eco-Friendly Double Room",
+   "open": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: 1 queen bed",
+    "Facilities: Private bathroom",
+    "Max. people: 2",
+    "Rates for 2 adults: $415.17 room only, $580.02 with breakfast. $497.59 is for 1 guest",
+    "Every rate has free cancellation"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": "private",
+    "sleeps": 2,
+    "total": 415.17,
+    "free_total": 415.17
+   },
+   "note": "The name says Double and the page's bed line says 1 queen bed. Price question: Booking.com sends this lowest rate with a block code ending in a 0 for guests. Its page sells that rate for the full room. Proposed answer: it is the room's lowest price.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1971081
+   }
+  },
+  {
+   "id": "bk-tire-big",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Conscious Hotel The Tire Station",
+   "room": "Eco-friendly Big Double room",
+   "open": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: 1 queen bed",
+    "Facilities: Private bathroom",
+    "Max. people: 2",
+    "Rates for 2 adults: $435.94 room only, $600.79 with breakfast. $518.36 is for 1 guest",
+    "Every rate has free cancellation"
+   ],
+   "expect": {
+    "queen": true,
+    "bath": "private",
+    "sleeps": 2,
+    "total": 435.94,
+    "free_total": 435.94
+   },
+   "note": "The name says Double and the page's bed line says 1 queen bed. Price question: Booking.com sends this lowest rate with a block code ending in a 0 for guests. Its page sells that rate for the full room. Proposed answer: it is the room's lowest price.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1971081
+   }
+  },
+  {
+   "id": "bk-tire-twin",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Conscious Hotel The Tire Station",
+   "room": "Eco-friendly Twin Room",
+   "open": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: 2 twin beds",
+    "Facilities: Private bathroom",
+    "Max. people: 2",
+    "Rates for 2 adults: $394.39 room only, $559.24 with breakfast. $476.82 is for 1 guest",
+    "Every rate has free cancellation"
+   ],
+   "expect": {
+    "queen": false,
+    "bath": "private",
+    "sleeps": 2,
+    "total": 394.39,
+    "free_total": 394.39
+   },
+   "note": "Price question: Booking.com sends this lowest rate with a block code ending in a 0 for guests. Its page sells that rate for the full room. Proposed answer: it is the room's lowest price.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1971081
+   }
+  },
+  {
+   "id": "bk-tire-triple",
+   "seller": "Booking.com",
+   "read": "room list",
+   "stay": "Conscious Hotel The Tire Station",
+   "room": "Eco-friendly Triple Room",
+   "open": "https://www.booking.com/hotel/nl/conscious-the-tire-station.html?checkin=2027-01-12&checkout=2027-01-15&group_adults=2&no_rooms=1",
+   "page_says": [
+    "Bed line on the page: 3 twin beds",
+    "Facilities: Private bathroom",
+    "Max. people: 3",
+    "Rates: $498.21 room only for up to 3, $663.06 with breakfast for 2, $745.49 with breakfast for 3. $580.64 is for 1 guest",
+    "Every rate has free cancellation"
+   ],
+   "expect": {
+    "queen": false,
+    "bath": "private",
+    "sleeps": 3,
+    "total": 498.21,
+    "free_total": 498.21
+   },
+   "note": "The room name does not state the bed. Booking.com's page does. Roam reads the name only, because Booking.com's connection sends no bed line. Price question: Booking.com sends this lowest rate with a block code ending in a 0 for guests. Its page sells that rate for the full room. Proposed answer: it is the room's lowest price.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "booking_id": 1971081
+   }
+  },
+  {
+   "id": "tv-not",
+   "seller": "Trivago",
+   "read": "price only",
+   "stay": "Hotel Not Hotel Amsterdam",
+   "open": "https://www.trivago.com/",
+   "page_says": [
+    "Hotels.com $127 · Breakfast not included · Non-refundable",
+    "Trip.com $101 · Breakfast not included · Non-refundable",
+    "Super.com $127 · Breakfast not included · Non-refundable",
+    "No room is named for any price"
+   ],
+   "auditable": false,
+   "prices": 3,
+   "expect": {
+    "queen": null,
+    "bath": null,
+    "sleeps": null
+   },
+   "note": "Trivago names the seller and its terms, never the room. Roam must show \"Room not named\" and state no bed, bathroom or guest limit.",
+   "source": "seller page",
+   "status": "proposed",
+   "input": {
+    "trivago": "hotel-not-hotel-amsterdam",
+    "name": "Hotel Not Hotel Amsterdam",
+    "at": {
+     "lat": 52.36618,
+     "lng": 4.860219
+    }
+   }
+  }
+ ]
+}
