@@ -306,5 +306,9 @@
    "197108103_399776058_0_34_0": "Max. people: 3",
    "197108103_399776058_1_33_0": "Sleeps: 1 guest"
   }
+ },
+ "beds_answer": {
+  "about": "Booking.com's answer service, asked on 13 December 2026 which beds each room has. Kept word for word.",
+  "answer": "- **Eco-friendly Big Double Room:** 1 king bed\n- **Eco-friendly Twin Room:** 2 single beds\n- **Eco-friendly Triple Room:** 3 single beds\n- **Eco-Friendly Double Room:** 1 king bed"
  }
 }

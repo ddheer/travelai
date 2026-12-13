@@ -700,5 +700,9 @@
    "167053138_139595415_0_2_0": "Sleeps: 1 guest",
    "167053138_402216500_1_2_0": "Sleeps: 1 guest"
   }
+ },
+ "beds_answer": {
+  "about": "Booking.com's answer service, asked on 13 December 2026 which beds each room has. Kept word for word.",
+  "answer": "Here are the room types and their listed beds:\n\n- **Superior Twin:** 2 single beds\n- **Superior Family Room:** 2 single beds and 2 bunk beds\n- **Family Room for 4:** 4 bunk beds\n- **Bed in 4 bed Dorm:** 1 bunk bed\n- **Bed in a 4 bed Deluxe Dorm:** 1 bunk bed\n- **Superior Suite:** Sofa bed; the number isn’t specified\n- **Deluxe King Room:** 1 king bed\n- **Bed in 6-Bed Dormitory Room:** 1 bunk bed\n- **6-Bed Mixed Dormitory Room:** 6 bunk beds\n- **6-Bed Female Dormitory Room:** 6 bunk beds\n- **Bed in 6-Bed Female Dormitory Room:** 1 bunk bed\n- **POD with shared bathroom:** 1 single bed"
  }
 }

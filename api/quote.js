@@ -24,6 +24,8 @@ module.exports = async function (req, res) {
     booking_listed: typeof b.booking_search_usd === 'number' && b.booking_search_usd > 0 && b.booking_search_usd < 1e6 ? b.booking_search_usd : 0,
     // Airbnb's own number for the listing, as the search returned it. The listing is opened by this number, never by name.
     airbnb_id: /^\d{1,24}$/.test(String(b.airbnb_listing_id || '')) ? String(b.airbnb_listing_id) : '',
+    // True when the traveller asked for a bed size. Booking.com's answer service is then asked for the beds, which costs one more call.
+    beds: b.bed_details === true,
     // Where the stay stands, and the place the search was made around. A property found by name is accepted only when it stands there.
     at: point(b.latitude, b.longitude),
     anchor: point(b.anchor_latitude, b.anchor_longitude)

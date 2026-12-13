@@ -148,6 +148,8 @@ export async function liveQuote(d: Dataset, stay: Stay, c: Criteria, full: boole
   if (d.at) { body.anchor_latitude = d.at.lat; body.anchor_longitude = d.at.lng; }
   const aid = stay.ref?.aid;
   if (aid) body.airbnb_listing_id = aid;
+  // The beds at Booking.com cost one more call, so they are asked for only when the traveller wants a bed size.
+  if (c.want.includes("queen")) body.bed_details = true;
   // A stay that only Airbnb sells is one listing: only its own page is read. The other sellers do not carry it under this name.
   const onlyAirbnb = !!aid && stay.offers.every((o) => o.seller === "Airbnb" && !o.via);
   if (onlyAirbnb) body.sellers = ["Airbnb"];
@@ -169,7 +171,10 @@ export function applyQuote(stay: Stay, q: any, full: boolean): Stay {
       const id = "r" + i;
       const rates = ((r.rates ?? []) as any[]).filter((x) => typeof x.total_usd === "number" && x.total_usd > 0).sort((a, b) => a.total_usd - b.total_usd);
       if (!rates.length) return;
-      rooms.push({ id, name: String(r.room ?? ""), bed: bedText(r.bed_from_name), queen: queenOf(r.bed_from_name), bath: r.private_bathroom === true ? "private" : r.private_bathroom === false ? "shared" : null, sleeps: num(r.max_occupancy), m2: num(r.size_sqm) });
+      // Where Booking.com states the beds, they are shown in its words and outrank the room name.
+      const beds = Array.isArray(r.beds) ? (r.beds as unknown[]).map(String).filter(Boolean) : [];
+      const large = r.queen_or_larger === true ? true : r.queen_or_larger === false ? false : null;
+      rooms.push({ id, name: String(r.room ?? ""), bed: beds.length ? beds.join(" and ") + (large === null ? ", size not stated" : "") : bedText(r.bed_from_name), queen: beds.length ? large : queenOf(r.bed_from_name), bath: r.private_bathroom === true ? "private" : r.private_bathroom === false ? "shared" : null, sleeps: num(r.max_occupancy), m2: num(r.size_sqm) });
       // The lowest rate, and the lowest rate with free cancellation where that is a different one.
       const free = rates.find((x) => x.free_cancellation === true);
       for (const x of free && free !== rates[0] ? [rates[0], free] : [rates[0]])

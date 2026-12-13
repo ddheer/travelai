@@ -314,5 +314,9 @@
   "people": {
    "every rate": "Max. people: 2"
   }
+ },
+ "beds_answer": {
+  "about": "Booking.com's answer service, asked on 13 December 2026 which beds each room has. Kept word for word.",
+  "answer": "Here are the room types and their listed beds:\n\n| Room type | Beds |\n|---|---|\n| Mrs de With | 1 super king bed |\n| Secret Bookcase XL | 1 king bed |\n| Secret Bookcase L | 1 king bed |\n| Secret Bookcase M (shared bathroom) | 1 king bed |\n| Secret Bookcase S (shared bathroom) | 1 king bed |\n| Mr de With (shared bathroom) | 1 king bed |\n| Tram Cart (shared bathroom) | 1 king bed |\n| Invisible Room Downstairs (shared bathroom) | 1 king bed |\n| Crisis Free Zone (shared bathroom) | 1 king bed |\n| Printed House (shared bathroom) | 1 super king bed |\n| Casa No Casa | 2 single beds and 1 king bed |\n| The Blue House Downstairs | 2 single beds and 1 king bed |\n| Stick With Me Room | 1 king bed |\n| Sin City Ground Floor | 1 king bed |\n| Sin City First Floor (shared bathroom) | 1 king bed |\n| Casa No Casa 13A (shared bathroom) | 1 super king bed |\n| Volkswagen T1 (shared bathroom) | 1 king bed |\n| Secret Bookcase Whitey the White (shared bathroom) | 1 king bed |\n| Invisible Tower Upstairs (shared bathroom) | 1 king bed |\n| The Sun Room (shared bathroom) | 1 king bed |\n| The Blue House Upstairs | 1 king bed |"
  }
 }

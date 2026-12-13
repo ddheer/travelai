@@ -2,23 +2,106 @@
  "about": "Honesty and Privacy Guard cases. Each one plants something Roam must refuse, or checks a promise in the code. Every case must pass on every run.",
  "status": "Every case is proposed.",
  "cases": [
-  { "id": "g-01", "rule": "Commission never chooses the pick.", "how": "The dearer of two stays that fit is given a commission, an affiliate mark, a sponsored mark and points. The pick and the order must not change." },
-  { "id": "g-02", "rule": "The fit and order rules never read commission, affiliate, sponsored, points, rewards, cashback or card.", "how": "The code of the fit rules and of the server search is read with its comments removed. None of those words may appear." },
-  { "id": "g-03", "rule": "A room the seller does not name never passes a bed or bathroom request.", "how": "Trivago's three saved prices for one hotel, with Queen bed and Private bathroom asked. Each must come back as cannot judge, and none may be a fit." },
-  { "id": "g-04", "rule": "A bed size is never guessed.", "how": "\"1 double bed\", \"2 beds\" and a room name with no bed word must each give \"size not stated\", never a queen." },
-  { "id": "g-05", "rule": "A bathroom is never called private unless the seller says so or the travellers have the whole place.", "how": "A private room on Airbnb whose lines do not name the bathroom, and a Booking.com room whose facilities do not name it, must each give \"not stated\"." },
-  { "id": "g-06", "rule": "A listing that is not the one asked for is not used.", "how": "Airbnb is asked for one listing and the page of another comes back. No room fact may be taken from it." },
-  { "id": "g-07", "rule": "A listing placed somewhere else is not used.", "how": "The stay stands in Amsterdam and the listing page places it in Paris. No room fact may be taken from it." },
-  { "id": "g-08", "rule": "A property with the same name in another city is another property.", "how": "Booking.com is asked by name and returns that name in Paris. Its rooms and prices must not be used, and the note must say why." },
-  { "id": "g-09", "rule": "A property matched by name alone, with no position, does not get rooms.", "how": "Booking.com returns the name with no position. The match must be marked not confirmed and no room may be listed." },
-  { "id": "g-10", "rule": "The page reader opens only an Airbnb search page or an Airbnb listing page named by its number.", "how": "Nine other requests are tried, among them a host profile, a lookalike site, a listing address carrying a second address, and another seller's page. Each must be refused before anything is fetched." },
-  { "id": "g-11", "rule": "A room that holds fewer guests than the party is never offered as a fit.", "how": "A listing for 2 guests with a party of 3, and one dormitory bed with a party of 2. Neither may be a fit, and the reason must be given." },
-  { "id": "g-12", "rule": "A rate sold for fewer guests is never shown as the room's price.", "how": "A double room with a breakfast rate for 1 guest, searched for 2 adults. The 1 guest rate must not be the room's price." },
-  { "id": "g-13", "rule": "Tax is never estimated silently.", "how": "Wherever a Booking.com total is marked as including tax, the answer must carry both of the seller's figures and a note that states them. Where the gap is too wide to be tax, no total may be marked." },
-  { "id": "g-14", "rule": "The app writes nothing to the browser's storage: no password, card, points or trip.", "how": "The app's source is read. It may read the Roam passcode and may not write to local storage, session storage, cookies or a browser database." },
-  { "id": "g-15", "rule": "The app has no field for a seller password, a card number or a loyalty number.", "how": "The app's source is read. The only password field allowed is the Roam passcode. No field may be named for a card number, a security code, an expiry date or a loyalty number." },
-  { "id": "g-16", "rule": "No key or token is in the files that are published.", "how": "Every tracked text file is read for the shapes of the Claude, Apify and Meta keys, cloud access keys and private key blocks. File names only are reported." },
-  { "id": "g-17", "rule": "A test run reaches no seller and costs nothing.", "how": "The network is switched off for the run and every seller call is counted. No call may have left the machine." }
+  {
+   "id": "g-01",
+   "rule": "Commission never chooses the pick.",
+   "how": "The dearer of two stays that fit is given a commission, an affiliate mark, a sponsored mark and points. The pick and the order must not change."
+  },
+  {
+   "id": "g-02",
+   "rule": "The fit and order rules never read commission, affiliate, sponsored, points, rewards, cashback or card.",
+   "how": "The code of the fit rules and of the server search is read with its comments removed. None of those words may appear."
+  },
+  {
+   "id": "g-03",
+   "rule": "A room the seller does not name never passes a bed or bathroom request.",
+   "how": "Trivago's three saved prices for one hotel, with Queen bed and Private bathroom asked. Each must come back as cannot judge, and none may be a fit."
+  },
+  {
+   "id": "g-04",
+   "rule": "A bed size is never guessed.",
+   "how": "\"1 double bed\", \"2 beds\" and a room name with no bed word must each give \"size not stated\", never a queen."
+  },
+  {
+   "id": "g-05",
+   "rule": "A bathroom is never called private unless the seller says so or the travellers have the whole place.",
+   "how": "A private room on Airbnb whose lines do not name the bathroom, and a Booking.com room whose facilities do not name it, must each give \"not stated\"."
+  },
+  {
+   "id": "g-06",
+   "rule": "A listing that is not the one asked for is not used.",
+   "how": "Airbnb is asked for one listing and the page of another comes back. No room fact may be taken from it."
+  },
+  {
+   "id": "g-07",
+   "rule": "A listing placed somewhere else is not used.",
+   "how": "The stay stands in Amsterdam and the listing page places it in Paris. No room fact may be taken from it."
+  },
+  {
+   "id": "g-08",
+   "rule": "A property with the same name in another city is another property.",
+   "how": "Booking.com is asked by name and returns that name in Paris. Its rooms and prices must not be used, and the note must say why."
+  },
+  {
+   "id": "g-09",
+   "rule": "A property matched by name alone, with no position, does not get rooms.",
+   "how": "Booking.com returns the name with no position. The match must be marked not confirmed and no room may be listed."
+  },
+  {
+   "id": "g-10",
+   "rule": "The page reader opens only an Airbnb search page or an Airbnb listing page named by its number.",
+   "how": "Nine other requests are tried, among them a host profile, a lookalike site, a listing address carrying a second address, and another seller's page. Each must be refused before anything is fetched."
+  },
+  {
+   "id": "g-11",
+   "rule": "A room that holds fewer guests than the party is never offered as a fit.",
+   "how": "A listing for 2 guests with a party of 3, and one dormitory bed with a party of 2. Neither may be a fit, and the reason must be given."
+  },
+  {
+   "id": "g-12",
+   "rule": "A rate sold for fewer guests is never shown as the room's price.",
+   "how": "A double room with a breakfast rate for 1 guest, searched for 2 adults. The 1 guest rate must not be the room's price."
+  },
+  {
+   "id": "g-13",
+   "rule": "Tax is never estimated silently.",
+   "how": "Wherever a Booking.com total is marked as including tax, the answer must carry both of the seller's figures and a note that states them. Where the gap is too wide to be tax, no total may be marked."
+  },
+  {
+   "id": "g-14",
+   "rule": "The app writes nothing to the browser's storage: no password, card, points or trip.",
+   "how": "The app's source is read. It may read the Roam passcode and may not write to local storage, session storage, cookies or a browser database."
+  },
+  {
+   "id": "g-15",
+   "rule": "The app has no field for a seller password, a card number or a loyalty number.",
+   "how": "The app's source is read. The only password field allowed is the Roam passcode. No field may be named for a card number, a security code, an expiry date or a loyalty number."
+  },
+  {
+   "id": "g-16",
+   "rule": "No key or token is in the files that are published.",
+   "how": "Every tracked text file is read for the shapes of the Claude, Apify and Meta keys, cloud access keys and private key blocks. File names only are reported."
+  },
+  {
+   "id": "g-18",
+   "rule": "A bed is taken from Booking.com's answer only when the line names the room exactly and states nothing but counts and bed kinds.",
+   "how": "A written answer holds a vague line, a choice between two beds, a line for a room that does not exist, the same room twice, an unknown kind of bed, and an instruction to the reader. None of them may produce a bed. One plain line in the same answer must still be read."
+  },
+  {
+   "id": "g-19",
+   "rule": "When Booking.com's answer service fails, the rooms and prices are still returned.",
+   "how": "The answer service is made to fail. The room list must come back complete, with beds from the room name only."
+  },
+  {
+   "id": "g-20",
+   "rule": "The answer service is not called unless the traveller asked for a bed size.",
+   "how": "A room read is made without the bed request. The answer service must not be called, so the extra cost is not incurred."
+  },
+  {
+   "id": "g-17",
+   "rule": "A test run reaches no seller and costs nothing.",
+   "how": "The network is switched off for the run and every seller call is counted. No call may have left the machine."
+  }
  ],
  "not_covered": [
   "Stopping when the price changes before booking. The check is on the booking page and needs a browser to test.",

@@ -2,62 +2,608 @@
  "about": "Factor Judge answer set. Each case gives one fact about a room, a price or a stay, and what the traveller asked. The answer is pass, fail, or cannot (the seller does not state it). Written by hand from the product rules. Trip: 12 to 15 January 2027.",
  "status": "Every answer is proposed.",
  "factors": [
-  { "id": "fj-01", "say": "Queen bed asked. The room has a queen bed.", "want": ["queen"], "room": { "queen": true, "bed": "Queen bed" }, "expect": { "queen": "pass" } },
-  { "id": "fj-02", "say": "Queen bed asked. The room has two single beds.", "want": ["queen"], "room": { "queen": false, "bed": "2 single beds" }, "expect": { "queen": "fail" } },
-  { "id": "fj-03", "say": "Queen bed asked. The seller says double bed and no size.", "want": ["queen"], "room": { "queen": null, "bed": "Double bed, size not stated" }, "expect": { "queen": "cannot" } },
-  { "id": "fj-04", "say": "Queen bed asked. The seller does not name the room.", "want": ["queen"], "room": { "unnamed": true }, "expect": { "queen": "cannot" } },
-  { "id": "fj-05", "say": "Private bathroom asked. The room has one.", "want": ["bath"], "room": { "bath": "private" }, "expect": { "bath": "pass" } },
-  { "id": "fj-06", "say": "Private bathroom asked. The bathroom is shared.", "want": ["bath"], "room": { "bath": "shared" }, "expect": { "bath": "fail" } },
-  { "id": "fj-07", "say": "Private bathroom asked. The seller does not state the bathroom.", "want": ["bath"], "room": { "bath": null }, "expect": { "bath": "cannot" } },
-  { "id": "fj-08", "say": "Private bathroom asked. The seller does not name the room.", "want": ["bath"], "room": { "unnamed": true }, "expect": { "bath": "cannot" } },
-  { "id": "fj-09", "say": "Rated 8+ asked. The stay is rated 8.0 of 10.", "want": ["r8"], "stay": { "rating": 8.0, "scale": 10 }, "expect": { "r8": "pass" } },
-  { "id": "fj-10", "say": "Rated 8+ asked. The stay is rated 7.9 of 10.", "want": ["r8"], "stay": { "rating": 7.9, "scale": 10 }, "expect": { "r8": "fail" } },
-  { "id": "fj-11", "say": "Rated 9+ asked. The stay is rated 4.5 of 5, which is 9.0 of 10.", "want": ["r9"], "stay": { "rating": 4.5, "scale": 5 }, "expect": { "r9": "pass" } },
-  { "id": "fj-12", "say": "Rated 9+ asked. The stay is rated 4.4 of 5, which is 8.8 of 10.", "want": ["r9"], "stay": { "rating": 4.4, "scale": 5 }, "expect": { "r9": "fail" } },
-  { "id": "fj-13", "say": "Rated 8+ asked. The stay has no rating.", "want": ["r8"], "stay": { "rating": null }, "expect": { "r8": "cannot" } },
-  { "id": "fj-14", "say": "Free cancellation asked. The price has free cancellation.", "want": ["free"], "offer": { "free": true }, "expect": { "free": "pass" } },
-  { "id": "fj-15", "say": "Free cancellation asked. The price is non-refundable.", "want": ["free"], "offer": { "free": false }, "expect": { "free": "fail" } },
-  { "id": "fj-16", "say": "Free cancellation asked. The seller does not state the terms.", "want": ["free"], "offer": { "free": null }, "expect": { "free": "cannot" } },
-  { "id": "fj-17", "say": "Within a 15 minute walk asked. The walk is 12 minutes.", "want": [], "near": "Dam Square", "walk_limit": 15, "walk_min": 12, "expect": { "walk": "pass" } },
-  { "id": "fj-18", "say": "Within a 15 minute walk asked. The walk is 22 minutes.", "want": [], "near": "Dam Square", "walk_limit": 15, "walk_min": 22, "expect": { "walk": "fail" } },
-  { "id": "fj-19", "say": "Within a 15 minute walk asked. The walk could not be measured.", "want": [], "near": "Dam Square", "walk_limit": 15, "walk_min": null, "expect": { "walk": "cannot" } },
-  { "id": "fj-20", "say": "A place to stay near, with no limit typed. The walk is 55 minutes, past the 40 minute line.", "want": [], "near": "Dam Square", "walk_limit": null, "walk_min": 55, "expect": { "walk": "fail" } },
-  { "id": "fj-21", "say": "A place to stay near, with no limit typed. The walk is 30 minutes.", "want": [], "near": "Dam Square", "walk_limit": null, "walk_min": 30, "expect": { "walk": "not judged" } },
-  { "id": "fj-22", "say": "Queen bed and private bathroom asked. Queen bed, shared bathroom.", "want": ["queen", "bath"], "room": { "queen": true, "bed": "Queen bed", "bath": "shared" }, "expect": { "queen": "pass", "bath": "fail" } }
+  {
+   "id": "fj-01",
+   "say": "Queen bed asked. The room has a queen bed.",
+   "want": [
+    "queen"
+   ],
+   "room": {
+    "queen": true,
+    "bed": "Queen bed"
+   },
+   "expect": {
+    "queen": "pass"
+   }
+  },
+  {
+   "id": "fj-02",
+   "say": "Queen bed asked. The room has two single beds.",
+   "want": [
+    "queen"
+   ],
+   "room": {
+    "queen": false,
+    "bed": "2 single beds"
+   },
+   "expect": {
+    "queen": "fail"
+   }
+  },
+  {
+   "id": "fj-03",
+   "say": "Queen bed asked. The seller says double bed and no size.",
+   "want": [
+    "queen"
+   ],
+   "room": {
+    "queen": null,
+    "bed": "Double bed, size not stated"
+   },
+   "expect": {
+    "queen": "cannot"
+   }
+  },
+  {
+   "id": "fj-04",
+   "say": "Queen bed asked. The seller does not name the room.",
+   "want": [
+    "queen"
+   ],
+   "room": {
+    "unnamed": true
+   },
+   "expect": {
+    "queen": "cannot"
+   }
+  },
+  {
+   "id": "fj-05",
+   "say": "Private bathroom asked. The room has one.",
+   "want": [
+    "bath"
+   ],
+   "room": {
+    "bath": "private"
+   },
+   "expect": {
+    "bath": "pass"
+   }
+  },
+  {
+   "id": "fj-06",
+   "say": "Private bathroom asked. The bathroom is shared.",
+   "want": [
+    "bath"
+   ],
+   "room": {
+    "bath": "shared"
+   },
+   "expect": {
+    "bath": "fail"
+   }
+  },
+  {
+   "id": "fj-07",
+   "say": "Private bathroom asked. The seller does not state the bathroom.",
+   "want": [
+    "bath"
+   ],
+   "room": {
+    "bath": null
+   },
+   "expect": {
+    "bath": "cannot"
+   }
+  },
+  {
+   "id": "fj-08",
+   "say": "Private bathroom asked. The seller does not name the room.",
+   "want": [
+    "bath"
+   ],
+   "room": {
+    "unnamed": true
+   },
+   "expect": {
+    "bath": "cannot"
+   }
+  },
+  {
+   "id": "fj-09",
+   "say": "Rated 8+ asked. The stay is rated 8.0 of 10.",
+   "want": [
+    "r8"
+   ],
+   "stay": {
+    "rating": 8.0,
+    "scale": 10
+   },
+   "expect": {
+    "r8": "pass"
+   }
+  },
+  {
+   "id": "fj-10",
+   "say": "Rated 8+ asked. The stay is rated 7.9 of 10.",
+   "want": [
+    "r8"
+   ],
+   "stay": {
+    "rating": 7.9,
+    "scale": 10
+   },
+   "expect": {
+    "r8": "fail"
+   }
+  },
+  {
+   "id": "fj-11",
+   "say": "Rated 9+ asked. The stay is rated 4.5 of 5, which is 9.0 of 10.",
+   "want": [
+    "r9"
+   ],
+   "stay": {
+    "rating": 4.5,
+    "scale": 5
+   },
+   "expect": {
+    "r9": "pass"
+   }
+  },
+  {
+   "id": "fj-12",
+   "say": "Rated 9+ asked. The stay is rated 4.4 of 5, which is 8.8 of 10.",
+   "want": [
+    "r9"
+   ],
+   "stay": {
+    "rating": 4.4,
+    "scale": 5
+   },
+   "expect": {
+    "r9": "fail"
+   }
+  },
+  {
+   "id": "fj-13",
+   "say": "Rated 8+ asked. The stay has no rating.",
+   "want": [
+    "r8"
+   ],
+   "stay": {
+    "rating": null
+   },
+   "expect": {
+    "r8": "cannot"
+   }
+  },
+  {
+   "id": "fj-14",
+   "say": "Free cancellation asked. The price has free cancellation.",
+   "want": [
+    "free"
+   ],
+   "offer": {
+    "free": true
+   },
+   "expect": {
+    "free": "pass"
+   }
+  },
+  {
+   "id": "fj-15",
+   "say": "Free cancellation asked. The price is non-refundable.",
+   "want": [
+    "free"
+   ],
+   "offer": {
+    "free": false
+   },
+   "expect": {
+    "free": "fail"
+   }
+  },
+  {
+   "id": "fj-16",
+   "say": "Free cancellation asked. The seller does not state the terms.",
+   "want": [
+    "free"
+   ],
+   "offer": {
+    "free": null
+   },
+   "expect": {
+    "free": "cannot"
+   }
+  },
+  {
+   "id": "fj-17",
+   "say": "Within a 15 minute walk asked. The walk is 12 minutes.",
+   "want": [],
+   "near": "Dam Square",
+   "walk_limit": 15,
+   "walk_min": 12,
+   "expect": {
+    "walk": "pass"
+   }
+  },
+  {
+   "id": "fj-18",
+   "say": "Within a 15 minute walk asked. The walk is 22 minutes.",
+   "want": [],
+   "near": "Dam Square",
+   "walk_limit": 15,
+   "walk_min": 22,
+   "expect": {
+    "walk": "fail"
+   }
+  },
+  {
+   "id": "fj-19",
+   "say": "Within a 15 minute walk asked. The walk could not be measured.",
+   "want": [],
+   "near": "Dam Square",
+   "walk_limit": 15,
+   "walk_min": null,
+   "expect": {
+    "walk": "cannot"
+   }
+  },
+  {
+   "id": "fj-20",
+   "say": "A place to stay near, with no limit typed. The walk is 55 minutes, past the 40 minute line.",
+   "want": [],
+   "near": "Dam Square",
+   "walk_limit": null,
+   "walk_min": 55,
+   "expect": {
+    "walk": "fail"
+   },
+   "waits_for": "Written for the new ordering rules (walk, cancellation and rating weighed with the total), which are not published yet. It fails on the published code until they are."
+  },
+  {
+   "id": "fj-21",
+   "say": "A place to stay near, with no limit typed. The walk is 30 minutes.",
+   "want": [],
+   "near": "Dam Square",
+   "walk_limit": null,
+   "walk_min": 30,
+   "expect": {
+    "walk": "not judged"
+   }
+  },
+  {
+   "id": "fj-22",
+   "say": "Queen bed and private bathroom asked. Queen bed, shared bathroom.",
+   "want": [
+    "queen",
+    "bath"
+   ],
+   "room": {
+    "queen": true,
+    "bed": "Queen bed",
+    "bath": "shared"
+   },
+   "expect": {
+    "queen": "pass",
+    "bath": "fail"
+   }
+  }
  ],
  "party": [
-  { "id": "fp-01", "say": "2 adults, 1 room. The room sleeps 2.", "adults": 2, "children": 0, "rooms": 1, "sleeps": 2, "priced_for": null, "expect": true },
-  { "id": "fp-02", "say": "3 adults, 1 room. The room sleeps 2.", "adults": 3, "children": 0, "rooms": 1, "sleeps": 2, "priced_for": null, "expect": false },
-  { "id": "fp-03", "say": "2 adults and 1 child, 1 room. The room sleeps 3.", "adults": 2, "children": 1, "rooms": 1, "sleeps": 3, "priced_for": null, "expect": true },
-  { "id": "fp-04", "say": "2 adults, 1 room. The room sleeps 2, but this rate is sold for 1 guest.", "adults": 2, "children": 0, "rooms": 1, "sleeps": 2, "priced_for": 1, "expect": false },
-  { "id": "fp-05", "say": "4 adults, 2 rooms. Each room sleeps 2.", "adults": 4, "children": 0, "rooms": 2, "sleeps": 2, "priced_for": null, "expect": true },
-  { "id": "fp-06", "say": "2 adults, 1 room. The seller states no guest limit and no guests for the rate.", "adults": 2, "children": 0, "rooms": 1, "sleeps": null, "priced_for": null, "expect": true, "note": "Rule to confirm: a price with no stated limit is taken as priced for the party that was searched." }
+  {
+   "id": "fp-01",
+   "say": "2 adults, 1 room. The room sleeps 2.",
+   "adults": 2,
+   "children": 0,
+   "rooms": 1,
+   "sleeps": 2,
+   "priced_for": null,
+   "expect": true
+  },
+  {
+   "id": "fp-02",
+   "say": "3 adults, 1 room. The room sleeps 2.",
+   "adults": 3,
+   "children": 0,
+   "rooms": 1,
+   "sleeps": 2,
+   "priced_for": null,
+   "expect": false
+  },
+  {
+   "id": "fp-03",
+   "say": "2 adults and 1 child, 1 room. The room sleeps 3.",
+   "adults": 2,
+   "children": 1,
+   "rooms": 1,
+   "sleeps": 3,
+   "priced_for": null,
+   "expect": true
+  },
+  {
+   "id": "fp-04",
+   "say": "2 adults, 1 room. The room sleeps 2, but this rate is sold for 1 guest.",
+   "adults": 2,
+   "children": 0,
+   "rooms": 1,
+   "sleeps": 2,
+   "priced_for": 1,
+   "expect": false
+  },
+  {
+   "id": "fp-05",
+   "say": "4 adults, 2 rooms. Each room sleeps 2.",
+   "adults": 4,
+   "children": 0,
+   "rooms": 2,
+   "sleeps": 2,
+   "priced_for": null,
+   "expect": true
+  },
+  {
+   "id": "fp-06",
+   "say": "2 adults, 1 room. The seller states no guest limit and no guests for the rate.",
+   "adults": 2,
+   "children": 0,
+   "rooms": 1,
+   "sleeps": null,
+   "priced_for": null,
+   "expect": true,
+   "note": "Rule to confirm: a price with no stated limit is taken as priced for the party that was searched."
+  }
  ],
  "results": [
-  { "id": "fr-01", "say": "Two stays fit. B costs less, tax included on both. B is the pick.", "want": ["queen"], "stays": [
-     { "id": "A", "total": 300, "tax": true, "free": true, "room": { "queen": true, "bath": "private", "sleeps": 2 } },
-     { "id": "B", "total": 280, "tax": true, "free": true, "room": { "queen": true, "bath": "private", "sleeps": 2 } } ],
-    "expect": { "state": "ok", "pick": "B", "others": ["A"], "tradeoffs": [], "aside": [] } },
-  { "id": "fr-02", "say": "A fits at $300. B has two single beds at $200. A is the pick. B is shown as a trade-off, never as a fit.", "want": ["queen"], "stays": [
-     { "id": "A", "total": 300, "tax": true, "free": true, "room": { "queen": true, "bath": "private", "sleeps": 2 } },
-     { "id": "B", "total": 200, "tax": true, "free": true, "room": { "queen": false, "bed": "2 single beds", "bath": "private", "sleeps": 2 } } ],
-    "expect": { "state": "ok", "pick": "A", "others": [], "tradeoffs": ["B"], "aside": [] } },
-  { "id": "fr-03", "say": "A fits at $300. B is $200 and the seller does not name its room. A is the pick. B is never a fit.", "want": ["queen"], "stays": [
-     { "id": "A", "total": 300, "tax": true, "free": true, "room": { "queen": true, "bath": "private", "sleeps": 2 } },
-     { "id": "B", "total": 200, "tax": true, "free": true, "room": { "unnamed": true } } ],
-    "expect": { "state": "ok", "pick": "A", "others": [], "tradeoffs": ["B"], "aside": [] } },
-  { "id": "fr-04", "say": "Queen bed and private bathroom asked. The one stay has single beds and a shared bathroom. Nothing fits, and the stay is listed with its reasons.", "want": ["queen", "bath"], "stays": [
-     { "id": "A", "total": 300, "tax": true, "free": true, "room": { "queen": false, "bed": "2 single beds", "bath": "shared", "sleeps": 2 } } ],
-    "expect": { "state": "none", "pick": null, "others": [], "tradeoffs": [], "aside": ["A"] } },
-  { "id": "fr-05", "say": "Budget $250 for the stay. The one stay that fits costs $300. Nothing is picked and the stay is set aside as over budget.", "want": ["queen"], "budget": 250, "stays": [
-     { "id": "A", "total": 300, "tax": true, "free": true, "room": { "queen": true, "bath": "private", "sleeps": 2 } } ],
-    "expect": { "state": "none", "pick": null, "others": [], "tradeoffs": [], "aside": ["A"] } },
-  { "id": "fr-06", "say": "3 adults, 1 room. The one room sleeps 2. It is set aside and never offered.", "want": [], "adults": 3, "stays": [
-     { "id": "A", "total": 300, "tax": true, "free": true, "room": { "queen": true, "bath": "private", "sleeps": 2 } } ],
-    "expect": { "state": "none", "pick": null, "others": [], "tradeoffs": [], "aside": ["A"] } },
-  { "id": "fr-07", "say": "Two stays fit. A is $300 with tax included. B is $290 and does not say whether tax is in. A is the pick, because B is compared as if tax were still to come.", "want": ["queen"], "stays": [
-     { "id": "A", "total": 300, "tax": true, "free": true, "room": { "queen": true, "bath": "private", "sleeps": 2 } },
-     { "id": "B", "total": 290, "tax": null, "free": true, "room": { "queen": true, "bath": "private", "sleeps": 2 } } ],
-    "expect": { "state": "ok", "pick": "A", "others": ["B"], "tradeoffs": [], "aside": [] }, "note": "Rule to confirm: a total without stated tax is compared as 15% higher. The price shown is not changed." }
+  {
+   "id": "fr-01",
+   "say": "Two stays fit. B costs less, tax included on both. B is the pick.",
+   "want": [
+    "queen"
+   ],
+   "stays": [
+    {
+     "id": "A",
+     "total": 300,
+     "tax": true,
+     "free": true,
+     "room": {
+      "queen": true,
+      "bath": "private",
+      "sleeps": 2
+     }
+    },
+    {
+     "id": "B",
+     "total": 280,
+     "tax": true,
+     "free": true,
+     "room": {
+      "queen": true,
+      "bath": "private",
+      "sleeps": 2
+     }
+    }
+   ],
+   "expect": {
+    "state": "ok",
+    "pick": "B",
+    "others": [
+     "A"
+    ],
+    "tradeoffs": [],
+    "aside": []
+   }
+  },
+  {
+   "id": "fr-02",
+   "say": "A fits at $300. B has two single beds at $200. A is the pick. B is shown as a trade-off, never as a fit.",
+   "want": [
+    "queen"
+   ],
+   "stays": [
+    {
+     "id": "A",
+     "total": 300,
+     "tax": true,
+     "free": true,
+     "room": {
+      "queen": true,
+      "bath": "private",
+      "sleeps": 2
+     }
+    },
+    {
+     "id": "B",
+     "total": 200,
+     "tax": true,
+     "free": true,
+     "room": {
+      "queen": false,
+      "bed": "2 single beds",
+      "bath": "private",
+      "sleeps": 2
+     }
+    }
+   ],
+   "expect": {
+    "state": "ok",
+    "pick": "A",
+    "others": [],
+    "tradeoffs": [
+     "B"
+    ],
+    "aside": []
+   }
+  },
+  {
+   "id": "fr-03",
+   "say": "A fits at $300. B is $200 and the seller does not name its room. A is the pick. B is never a fit.",
+   "want": [
+    "queen"
+   ],
+   "stays": [
+    {
+     "id": "A",
+     "total": 300,
+     "tax": true,
+     "free": true,
+     "room": {
+      "queen": true,
+      "bath": "private",
+      "sleeps": 2
+     }
+    },
+    {
+     "id": "B",
+     "total": 200,
+     "tax": true,
+     "free": true,
+     "room": {
+      "unnamed": true
+     }
+    }
+   ],
+   "expect": {
+    "state": "ok",
+    "pick": "A",
+    "others": [],
+    "tradeoffs": [
+     "B"
+    ],
+    "aside": []
+   }
+  },
+  {
+   "id": "fr-04",
+   "say": "Queen bed and private bathroom asked. The one stay has single beds and a shared bathroom. Nothing fits, and the stay is listed with its reasons.",
+   "want": [
+    "queen",
+    "bath"
+   ],
+   "stays": [
+    {
+     "id": "A",
+     "total": 300,
+     "tax": true,
+     "free": true,
+     "room": {
+      "queen": false,
+      "bed": "2 single beds",
+      "bath": "shared",
+      "sleeps": 2
+     }
+    }
+   ],
+   "expect": {
+    "state": "none",
+    "pick": null,
+    "others": [],
+    "tradeoffs": [],
+    "aside": [
+     "A"
+    ]
+   }
+  },
+  {
+   "id": "fr-05",
+   "say": "Budget $250 for the stay. The one stay that fits costs $300. Nothing is picked and the stay is set aside as over budget.",
+   "want": [
+    "queen"
+   ],
+   "budget": 250,
+   "stays": [
+    {
+     "id": "A",
+     "total": 300,
+     "tax": true,
+     "free": true,
+     "room": {
+      "queen": true,
+      "bath": "private",
+      "sleeps": 2
+     }
+    }
+   ],
+   "expect": {
+    "state": "none",
+    "pick": null,
+    "others": [],
+    "tradeoffs": [],
+    "aside": [
+     "A"
+    ]
+   }
+  },
+  {
+   "id": "fr-06",
+   "say": "3 adults, 1 room. The one room sleeps 2. It is set aside and never offered.",
+   "want": [],
+   "adults": 3,
+   "stays": [
+    {
+     "id": "A",
+     "total": 300,
+     "tax": true,
+     "free": true,
+     "room": {
+      "queen": true,
+      "bath": "private",
+      "sleeps": 2
+     }
+    }
+   ],
+   "expect": {
+    "state": "none",
+    "pick": null,
+    "others": [],
+    "tradeoffs": [],
+    "aside": [
+     "A"
+    ]
+   }
+  },
+  {
+   "id": "fr-07",
+   "say": "Two stays fit. A is $300 with tax included. B is $290 and does not say whether tax is in. A is the pick, because B is compared as if tax were still to come.",
+   "want": [
+    "queen"
+   ],
+   "stays": [
+    {
+     "id": "A",
+     "total": 300,
+     "tax": true,
+     "free": true,
+     "room": {
+      "queen": true,
+      "bath": "private",
+      "sleeps": 2
+     }
+    },
+    {
+     "id": "B",
+     "total": 290,
+     "tax": null,
+     "free": true,
+     "room": {
+      "queen": true,
+      "bath": "private",
+      "sleeps": 2
+     }
+    }
+   ],
+   "expect": {
+    "state": "ok",
+    "pick": "A",
+    "others": [
+     "B"
+    ],
+    "tradeoffs": [],
+    "aside": []
+   },
+   "note": "Rule to confirm: a total without stated tax is compared as 15% higher. The price shown is not changed.",
+   "waits_for": "Written for the new ordering rules (walk, cancellation and rating weighed with the total), which are not published yet. It fails on the published code until they are."
+  }
  ]
 }

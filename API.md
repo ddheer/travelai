@@ -75,6 +75,7 @@ Rechecks one stay across its sellers before the traveller decides. The search re
 | `booking_property_id` | No | Booking.com's own number for the property, as the search returned it. The rooms are then opened by this number. |
 | `airbnb_listing_id` | No | Airbnb's own number for the listing, as the search returned it. The listing page is then read for its beds, bathroom and guest limit. |
 | `booking_search_usd` | No | Booking.com's search price for that property, as the search returned it. It is compared with the room totals to say whether they include tax. |
+| `bed_details` | No | Send `true` when the traveller asked for a bed size. Booking.com's answer service is then asked which beds each room has. It costs one more call to Booking.com, so it is off unless sent. |
 | `latitude`, `longitude` | No | Where the stay stands, as the search returned it. |
 | `anchor_latitude`, `anchor_longitude` | No | The place the search was made around. |
 
@@ -105,7 +106,7 @@ Each offer: `seller`, `found_on` (the check that returned it), `level` (`room` w
 
 `cancellation` is `Free cancellation`, `Non-refundable`, or `Non-refundable or partially refundable`. Booking.com returns one term, `special_conditions`, for rates its own page words as “Non-refundable” on some properties and “Partially refundable” on others, and nothing in its answer says which. Both are named, and the traveller is pointed to Booking.com's page.
 
-Each room: `room` (the seller's room name), `bed_from_name` (king, queen, double, twin and so on, when the room name says it), `private_bathroom` (true, false, or null when the facilities do not say), `size_sqm`, `max_occupancy`, `facilities`, and `rates`.
+Each room: `room` (the seller's room name), `bed_from_name` (king, queen, double, twin and so on, when the room name says it), `beds` (for example `["1 queen bed"]`, from Booking.com's answer service when `bed_details` was sent and its answer names this room plainly; otherwise null), `queen_or_larger` (true, false or null, from `beds`), `bed_source` (`booking_answers`, `room_name` or null), `private_bathroom` (true, false, or null when the facilities do not say), `size_sqm`, `max_occupancy`, `facilities`, and `rates`.
 
 Each rate: `total_usd` for the whole stay, `tax_included` (true when `tax` is present, otherwise null: the seller does not say in this answer), `cancellation`, `free_cancellation`, `free_cancellation_until`, `meal_plan`, `rooms_left`, and `url` to that room and rate at the seller.
 

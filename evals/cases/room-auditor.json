@@ -14,8 +14,8 @@
    "text": "Booking.com marks some rates with a 0 where the guest count goes. Its page sells those rates for as many guests as the room holds. Roam now keeps them when the room holds the whole party. This reading comes from the pages of three hotels (20 rates), not from Booking.com documentation. Tax labels were not changed."
   },
   {
-   "title": "Booking.com never sends the bed, so 13 of 16 beds are missed.",
-   "text": "Its page shows a bed line for every room, such as \"1 queen bed\". Its connection sends only the room name. Roam reads the name, so a room named \"Double Room\" with a queen bed is \"size not stated\", and a Queen bed search finds almost no hotels. Reading the name better will not fix this. Decision needed: whether Roam may read the bed line from Booking.com's page, which is a terms question, or accept the gap."
+   "title": "Built on 13 December: Booking.com beds now come from its answer service.",
+   "text": "Booking.com's room list sends no bed line. Its answer service states the beds for every room in one question. Roam asks it only when the traveller wants a bed size, and uses a line only when it names the room exactly and holds nothing but counts and bed kinds. The service names beds one size above Booking.com's US page (\"king\" for the page's \"queen\"), so Roam shows the page's word. One of 16 test rooms stays \"not stated\": a suite whose answer was vague."
   },
   {
    "title": "Fixed on 13 December: Airbnb bathrooms were missed in 5 of 9 listings.",
@@ -30,8 +30,8 @@
    "text": "A \"double bed\" is \"size not stated\". A whole place with a bath is a private bathroom. Airbnb's \"Dedicated bathroom\" is private. \"Private bathroom\" together with \"Shared toilet\" is shared. A price with no stated guest limit is taken as fitting the party searched. A total without stated tax is compared as 15% higher."
   },
   {
-   "title": "A room name can disagree with the page.",
-   "text": "Generator's \"Deluxe King Room\" has \"1 queen bed\" on Booking.com's page. Roam shows \"King bed\", from the name. The Queen bed check still passes, but the bed shown is not what the page says."
+   "title": "Fixed with the bed read: a room name can disagree with the page.",
+   "text": "Generator's \"Deluxe King Room\" has \"1 queen bed\" on Booking.com's page. Where the answer service states the bed, Roam now shows that and not the name."
   }
  ],
  "trip": {
