@@ -11,6 +11,7 @@ type Palette = Record<"land" | "land2" | "park" | "water" | "bld" | "bldo" | "ro
 const PALETTE: Record<Variant, Palette> = {
   "1": { land: "#F4EEE2", land2: "#EFE7D8", park: "#DAE5CB", water: "#A9D2CD", bld: "#EAE0CF", bldo: "#DFD3BE", road: "#FFFFFF", minor: "#FFFCF6", casing: "#E3D7C3", rail: "#DDD1BC", label: "#5B5248", halo: "#FBF7EF", wlabel: "#2F7F7A", route: "#0E5C5A" },
   "2": { land: "#F3F0EB", land2: "#EDE9E2", park: "#E5E4DA", water: "#C6CED0", bld: "#E7E2DA", bldo: "#DAD4CA", road: "#FFFFFF", minor: "#FBFAF7", casing: "#D6D0C6", rail: "#D5CFC5", label: "#262626", halo: "#F7F5F1", wlabel: "#647174", route: "#7A2B2B" },
+  "4": { land: "#FAF8F3", land2: "#F4F1EA", park: "#DCE8CF", water: "#B5D8D3", bld: "#EEEAE1", bldo: "#E2DCD0", road: "#FFFFFF", minor: "#FFFFFF", casing: "#DDD6C9", rail: "#D9D2C5", label: "#0B0B0B", halo: "#FFFFFF", wlabel: "#2F7F7A", route: "#0E5C5A" },
   "3": { land: "#FAFAF8", land2: "#F4F4F1", park: "#E4F3CB", water: "#CDE5EE", bld: "#EEEEEA", bldo: "#E1E1DC", road: "#FFFFFF", minor: "#FFFFFF", casing: "#D9D9D4", rail: "#D6D6D1", label: "#0B0B0B", halo: "#FFFFFF", wlabel: "#356F84", route: "#0B0B0B" },
 };
 /* eslint-disable @typescript-eslint/no-explicit-any */

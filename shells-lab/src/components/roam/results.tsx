@@ -109,7 +109,7 @@ export function SkeletonCards({ n = 3 }: { n?: number }) {
 export function Progress({ on }: { on: boolean }) {
   return (
     <div className="h-0.5 overflow-hidden" role="progressbar" aria-label="Reading prices" aria-hidden={!on}>
-      {on && <motion.div className="h-full w-1/3 bg-roam v3:bg-foreground" initial={{ x: "-100%" }} animate={{ x: "320%" }} transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }} />}
+      {on && <motion.div className="h-full w-1/3 bg-roam v3:bg-foreground v4:bg-roam" initial={{ x: "-100%" }} animate={{ x: "320%" }} transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }} />}
     </div>
   );
 }

@@ -76,6 +76,26 @@ Source in `shells-lab/` (Next.js, React, Tailwind, shadcn/ui on Radix, Lucide, M
 | `place-centraal-1280.jpg`, `-640.jpg` | Amsterdam Centraal | Amsterdam Centraal: the station front seen from the water. Photographed September 2024. | Ibex73, 2024 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [File:Amsterdam Centraal 2024 02.jpg](https://commons.wikimedia.org/wiki/File:Amsterdam_Centraal_2024_02.jpg) | Resized | 2026-12-12 |
 | `place-rijksmuseum-1280.jpg`, `-640.jpg` | Rijksmuseum | Rijksmuseum, Amsterdam: the south front seen from Museumplein. Photographed September 2016. | C messier, 2016 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Rijksmuseum from Museumplein 2523.jpg](https://commons.wikimedia.org/wiki/File:Rijksmuseum_from_Museumplein_2523.jpg) | Resized | 2026-12-12 |
 
+## Glass Stays entry (`/shells/lab/stays/`)
+
+A design prototype on the preview branch. One generated room sits behind the search card. When a traveller enters a place the library holds, the room changes to the illustration for that place and season. Glass is used on this page and on the sheet opened from it only; results, the stay page, booking, prices and approvals stay on solid surfaces.
+
+- Images: the four generated illustrations already recorded under "The landing page" above. No new image was made for this prototype, and nothing is generated when a traveller searches. Files are fixed, in `public/img/` and `public/img/season/`.
+- Count and size: 4 images in 16 files (640, 960, 1280 and 1920 pixels wide, WebP), 1.62 MB in total. Neutral room 304 kB, Amsterdam winter 456 kB, Kauai summer 447 kB, Paris winter 411 kB.
+- Record in code: `shells-lab/src/lib/place-images.ts` holds every image with its source, licence note and date, and the place and season lookup table. `/shells/lab/credits/` lists them. The caption on the page reads place, season and "Illustration".
+- Lookup rule: the place text is matched to a name in the table (case, accents and punctuation ignored). With dates, the illustration shows only when the library holds the season of the check-in month; otherwise the neutral room stays. Without dates, the season of the current month shows if held, otherwise the first season held, and the caption states which. A place the table does not hold keeps the neutral room. No stand-in image is ever shown.
+- Shared names: "Paris" alone keeps the neutral room and offers "Paris, France" and "Paris, Texas, United States". Only "Paris, France" has an illustration. A name followed by a word outside the table's list for that place (for example "Amsterdam, New York") keeps the neutral room.
+- Loading: the neutral room loads with the page. A place illustration is requested only after the place is recognised, at the width the screen needs, and is shown only once it has loaded. If it fails, the neutral room stays.
+
+To add a place or a season:
+
+1. Confirm the place is a popular search. The library grows by demand, not by list.
+2. Generate the same room with the new view in the window and the route and place name on the wall map. View the result before it is used.
+3. Export four WebP files, 640, 960, 1280 and 1920 pixels wide, named `<place>-<season>-<width>.webp`, into `public/img/season/`.
+4. Add one image record and one season line to `shells-lab/src/lib/place-images.ts`: months, names the place is known by, the words allowed after the name, and whether the bare name is enough.
+5. Add the image to the table under "The landing page" in this file, with its source and date.
+6. Run `shells-lab/sync.sh` and check the page with and without dates.
+
 ## No longer shown
 
 Two photographs from Wikimedia Commons were shown on the search card until 2026-12-11 and are no longer used: “Napali Coast” by Romain Guy (CC0 1.0) and “Amsterdam Canal Houses” by Kaci Baum (CC0 1.0). Neither was stored in this repository.

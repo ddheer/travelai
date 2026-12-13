@@ -10,14 +10,14 @@ import { cn } from "@/lib/utils";
 
 export function useBoot() { useEffect(() => { roam.init(); }, []); return useRoam(); }
 
-export function Header({ active }: { active: "results" | "workspace" | "stay" | "book" }) {
+export function Header({ active, glass }: { active: "stays" | "results" | "workspace" | "stay" | "book"; glass?: boolean }) {
   const s = useRoam();
-  const nav: [string, string, boolean][] = [["Stays", "/results/", active === "results" || active === "stay" || active === "book"], ["Start with your plans", "/workspace/", active === "workspace"]];
+  const nav: [string, string, boolean][] = [["Stays", "/stays/", active !== "workspace"], ["Start with your plans", "/workspace/", active === "workspace"]];
   return (
-    <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85">
+    <header className={cn("sticky top-0 z-30 border-b", glass ? "glass-bar" : "bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/85")}>
       <div className="mx-auto flex h-14 max-w-[1440px] items-center gap-2 px-4 md:px-6">
-        <Link href={"/results/" + query()} className="font-heading flex h-11 items-center text-xl leading-none tracking-tight v2:text-2xl" aria-label="Roam Stays, results">
-          <span>Roam</span><span className="ml-[0.28em] text-roam v3:ml-1 v3:bg-roam v3:px-1 v3:text-foreground">Stays</span>
+        <Link href={"/stays/" + query()} className="font-heading flex h-11 items-center text-xl leading-none tracking-tight v2:text-2xl" aria-label="Roam Stays, home">
+          <span>Roam</span><span className="ml-[0.28em] text-roam v3:ml-1 v3:bg-roam v3:px-1 v3:text-foreground v4:ml-[0.28em] v4:bg-transparent v4:px-0 v4:text-roam">Stays</span>
         </Link>
         <nav aria-label="Main" className="ml-4 hidden items-center gap-1 md:flex">
           {nav.map(([t, h, on]) => (
@@ -26,7 +26,7 @@ export function Header({ active }: { active: "results" | "workspace" | "stay" | 
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1">
-          <Link href={(active === "workspace" ? "/results/" : "/workspace/") + query()} className="rounded-md px-2 py-3 text-sm text-muted-foreground md:hidden">
+          <Link href={(active === "workspace" ? "/stays/" : "/workspace/") + query()} className="rounded-md px-2 py-3 text-sm text-muted-foreground md:hidden">
             {active === "workspace" ? "Stays" : "Your plans"}
           </Link>
           <Button variant="ghost" className="h-11 px-3" onClick={() => roam.members({ membersOpen: true })}>

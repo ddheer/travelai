@@ -73,7 +73,7 @@ export function StayCard({ row, kind, compact }: { row: Row; kind: "pick" | "oth
       </button>
       <div className={cn("flex flex-col gap-3 p-4 md:p-5 v2:px-0 v2:pt-4", compact && "gap-2 md:p-4 v2:md:px-4")}>
         {kind === "trade" && row.head && (
-          <div className="border-l-2 border-roam pl-3 v3:border-foreground">
+          <div className="border-l-2 border-roam pl-3 v3:border-foreground v4:border-roam">
             <h4 className="text-sm font-semibold">{row.head}</h4>
             <p className="mt-0.5 text-sm text-muted-foreground">{row.body}</p>
           </div>

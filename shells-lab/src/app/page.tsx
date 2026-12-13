@@ -13,6 +13,19 @@ export default function Index() {
     <main className="mx-auto w-full max-w-4xl flex-1 px-5 py-10">
       <h1 className="text-4xl">Roam Stays prototype</h1>
       <p className="mt-3 max-w-2xl text-muted-foreground">React, Next.js, Tailwind, shadcn/ui on Radix, Lucide, MapLibre, Motion and assistant-ui. Every page opens empty. Fixture data sits behind Load example.</p>
+      <section className="mt-8 border-t pt-6">
+        <h2 className="text-2xl">Roam identity: modern product base, warm travel layer</h2>
+        <p className="mt-1 text-sm text-muted-foreground">White cards, black text and Sora headings from variant 3. Warm page, warm lines, deep teal accent and terracotta circle badge from variant 1. Glass on the Stays entry only.</p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <A href="/stays/">Stays entry, empty</A>
+          <A href="/stays/?ex=1">Stays entry, saved trip offered</A>
+          <A href="/stays/?motion=reduce">Stays entry, reduced motion</A>
+          <A href="/results/?v=4&ex=2">Results, example</A>
+          <A href="/workspace/?v=4&ex=2">Workspace, example</A>
+          <A href="/stay/?v=4&ex=2&id=tire">Stay page</A>
+          <A href="/book/?v=4&ex=2&id=tire">Book together</A>
+        </div>
+      </section>
       {VARIANTS.map(([v, name, note]) => (
         <section key={v} className="mt-8 border-t pt-6">
           <h2 className="text-2xl">{v}. {name}</h2>

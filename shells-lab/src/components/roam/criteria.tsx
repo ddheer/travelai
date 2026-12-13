@@ -25,15 +25,15 @@ function Stepper({ label, value, min = 0, max, onChange }: { label: string; valu
     <div className="flex items-center justify-between gap-6 py-1.5">
       <span className="text-sm">{label}</span>
       <div className="flex items-center gap-1">
-        <Button variant="outline" size="icon" className="size-11 md:size-9" aria-label={`Fewer ${label.toLowerCase()}`} disabled={value <= min} onClick={() => onChange(value - 1)}><Minus /></Button>
+        <Button variant="outline" size="icon" className="size-11" aria-label={`Fewer ${label.toLowerCase()}`} disabled={value <= min} onClick={() => onChange(value - 1)}><Minus /></Button>
         <span className="num w-8 text-center text-base font-medium" aria-live="polite" aria-label={`${value} ${label.toLowerCase()}`}>{value}</span>
-        <Button variant="outline" size="icon" className="size-11 md:size-9" aria-label={`More ${label.toLowerCase()}`} disabled={value >= max} onClick={() => onChange(value + 1)}><Plus /></Button>
+        <Button variant="outline" size="icon" className="size-11" aria-label={`More ${label.toLowerCase()}`} disabled={value >= max} onClick={() => onChange(value + 1)}><Plus /></Button>
       </div>
     </div>
   );
 }
 
-function DatesField({ c, wide }: { c: Criteria; wide?: boolean }) {
+export function DatesField({ c, wide }: { c: Criteria; wide?: boolean }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<DateRange | undefined>();
   const selected: DateRange | undefined = draft ?? (c.checkIn ? { from: local(c.checkIn), to: c.checkOut ? local(c.checkOut) : undefined } : undefined);
@@ -46,22 +46,24 @@ function DatesField({ c, wide }: { c: Criteria; wide?: boolean }) {
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-2">
         <Calendar mode="range" numberOfMonths={1} defaultMonth={selected?.from ?? new Date(2026, 11, 1)} selected={selected} disabled={{ before: new Date(2026, 11, 12) }}
-          onSelect={(r) => {
+          onSelect={(r, day) => {
+            // With a full range already chosen, the next day picked starts a new range instead of stretching the old one.
+            if (!draft && c.checkIn && c.checkOut) { setDraft({ from: day, to: undefined }); return; }
             setDraft(r);
             if (r?.from && r?.to && r.to.getTime() > r.from.getTime()) {
               roam.set({ checkIn: isoDay(r.from), checkOut: isoDay(r.to), datesOpen: false }, { label: "Dates changed." }); setDraft(undefined); setOpen(false);
             }
-          }} className="[--cell-size:--spacing(10)]" />
+          }} className="[--cell-size:--spacing(11)] bg-transparent" />
         <div className="flex items-center justify-between border-t px-1 pt-2">
-          <Button variant="ghost" className="h-10 text-muted-foreground" onClick={() => { roam.set({ checkIn: null, checkOut: null, datesOpen: true }, { label: "Dates not decided." }); setOpen(false); }}>Not decided yet</Button>
-          {(c.checkIn || c.datesOpen) && <Button variant="ghost" className="h-10" onClick={() => { roam.set({ checkIn: null, checkOut: null, datesOpen: false }); setDraft(undefined); }}>Clear</Button>}
+          <Button variant="ghost" className="h-11 text-muted-foreground" onClick={() => { roam.set({ checkIn: null, checkOut: null, datesOpen: true }, { label: "Dates not decided." }); setOpen(false); }}>Not decided yet</Button>
+          {(c.checkIn || c.datesOpen) && <Button variant="ghost" className="h-11" onClick={() => { roam.set({ checkIn: null, checkOut: null, datesOpen: false }); setDraft(undefined); }}>Clear</Button>}
         </div>
       </PopoverContent>
     </Popover>
   );
 }
 
-function GuestsField({ c, wide }: { c: Criteria; wide?: boolean }) {
+export function GuestsField({ c, wide }: { c: Criteria; wide?: boolean }) {
   const text = guestLabel(c);
   return (
     <Popover>
@@ -76,7 +78,7 @@ function GuestsField({ c, wide }: { c: Criteria; wide?: boolean }) {
         <div className="mt-2 border-t pt-3">
           <Label className="text-xs text-muted-foreground">Who is travelling</Label>
           <ToggleGroup type="single" variant="outline" spacing={1} className="mt-2 flex-wrap" value={c.who ?? ""} onValueChange={(v) => roam.set({ who: (v || null) as Who | null }, { label: v ? `Travelling as: ${WHO_LABEL[v as Who]}.` : "" })}>
-            {(Object.keys(WHO_LABEL) as Who[]).map((w) => <ToggleGroupItem key={w} value={w} className={cn("h-10 px-3", w === "undecided" && "border-dashed text-muted-foreground")}>{WHO_LABEL[w]}</ToggleGroupItem>)}
+            {(Object.keys(WHO_LABEL) as Who[]).map((w) => <ToggleGroupItem key={w} value={w} className={cn("h-11 px-3", w === "undecided" && "border-dashed text-muted-foreground")}>{WHO_LABEL[w]}</ToggleGroupItem>)}
           </ToggleGroup>
         </div>
       </PopoverContent>
@@ -84,7 +86,7 @@ function GuestsField({ c, wide }: { c: Criteria; wide?: boolean }) {
   );
 }
 
-function NearField({ c, wide }: { c: Criteria; wide?: boolean }) {
+export function NearField({ c, wide }: { c: Criteria; wide?: boolean }) {
   const text = c.anchor ? ANCHORS[c.anchor].name + (c.walk ? `, ${c.walk} min` : "") : "";
   return (
     <Popover>
@@ -105,7 +107,7 @@ function NearField({ c, wide }: { c: Criteria; wide?: boolean }) {
         <Label className="mt-4 block text-xs text-muted-foreground">Walking limit</Label>
         <ToggleGroup type="single" variant="outline" spacing={1} className="mt-2" value={c.walk ? String(c.walk) : ""} disabled={!c.anchor}
           onValueChange={(v) => roam.set({ walk: v ? Number(v) : null }, { label: v ? `Walking limit ${v} minutes.` : "Walking limit removed." })}>
-          {[15, 30, 45].map((m) => <ToggleGroupItem key={m} value={String(m)} className="num h-10 px-3">{m} min</ToggleGroupItem>)}
+          {[15, 30, 45].map((m) => <ToggleGroupItem key={m} value={String(m)} className="num h-11 px-3">{m} min</ToggleGroupItem>)}
         </ToggleGroup>
         {!c.anchor && <p className="mt-2 text-xs text-muted-foreground">Choose a place to walk to first.</p>}
       </PopoverContent>
@@ -113,7 +115,7 @@ function NearField({ c, wide }: { c: Criteria; wide?: boolean }) {
   );
 }
 
-function BudgetField({ c, wide }: { c: Criteria; wide?: boolean }) {
+export function BudgetField({ c, wide }: { c: Criteria; wide?: boolean }) {
   const [text, setText] = useState(c.budget ? String(c.budget) : "");
   useEffect(() => { setText(c.budget ? String(c.budget) : ""); }, [c.budget]);
   const bad = text !== "" && !/^\d{2,6}$/.test(text);
@@ -127,7 +129,7 @@ function BudgetField({ c, wide }: { c: Criteria; wide?: boolean }) {
           if (v === "") roam.set({ budget: null }, { typing: true, label: "Budget removed." });
           else if (/^\d{2,6}$/.test(v)) roam.set({ budget: Number(v) }, { typing: true, label: `Budget ${money(Number(v))}.` });
         }}
-        className={cn("num h-11 border-0 bg-transparent pl-9 shadow-none focus-visible:ring-0", wide && "border")} />
+        className={cn("num h-11 border-0 bg-transparent pl-9 shadow-none focus-visible:ring-0", wide && "field border")} />
       {bad && <p id="budget-err" role="alert" className="absolute left-3 top-full z-10 mt-1 whitespace-nowrap rounded bg-destructive px-2 py-1 text-xs text-white">Numbers only, for example 900</p>}
     </div>
   );
@@ -135,7 +137,7 @@ function BudgetField({ c, wide }: { c: Criteria; wide?: boolean }) {
 
 function segment(wide?: boolean) {
   return cn("flex h-11 min-w-0 items-center gap-2 px-3 text-left text-sm outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-muted",
-    wide ? "w-full rounded-md border" : "rounded-full v2:rounded-none v3:rounded-md");
+    wide ? "field w-full rounded-md border" : "rounded-full v2:rounded-none v3:rounded-md");
 }
 
 function Fields({ c, wide }: { c: Criteria; wide?: boolean }) {
@@ -145,7 +147,7 @@ function Fields({ c, wide }: { c: Criteria; wide?: boolean }) {
         <MapPin className="pointer-events-none absolute left-3 size-4 text-muted-foreground" aria-hidden />
         <Input aria-label="Where" placeholder="Where" value={c.place} autoComplete="off"
           onChange={(e) => roam.set({ place: e.target.value }, { typing: true, label: "Place changed." })}
-          className={cn("h-11 border-0 bg-transparent pl-9 shadow-none focus-visible:ring-0", wide && "border")} />
+          className={cn("h-11 border-0 bg-transparent pl-9 shadow-none focus-visible:ring-0", wide && "field border")} />
       </div>
       {!wide && <Sep />}<DatesField c={c} wide={wide} />
       {!wide && <Sep />}<GuestsField c={c} wide={wide} />
@@ -156,13 +158,13 @@ function Fields({ c, wide }: { c: Criteria; wide?: boolean }) {
 }
 const Sep = () => <span aria-hidden className="h-6 w-px shrink-0 bg-border" />;
 
-export function WantChips({ className }: { className?: string }) {
+export function WantChips({ className, tall }: { className?: string; tall?: boolean }) {
   const { criteria: c } = useRoam();
   return (
     <div role="group" aria-label="What matters" className={cn("flex items-center gap-2", className)}>
       {WANTS.map((w) => (
         <Toggle key={w} variant="outline" pressed={c.want.includes(w)} onPressedChange={() => roam.toggleWant(w)}
-          className="h-10 shrink-0 px-3.5 active:scale-[0.98]">
+          className={cn("shrink-0 active:scale-[0.98]", tall ? "h-11 px-2 md:px-3.5" : "h-10 px-3.5")}>
           {WANT_LABEL[w]}
         </Toggle>
       ))}

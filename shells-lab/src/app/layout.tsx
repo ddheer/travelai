@@ -16,11 +16,11 @@ export const metadata: Metadata = {
 };
 
 // Sets the identity variant before first paint, from the address only.
-const variantScript = `try{var v=new URLSearchParams(location.search).get('v');document.documentElement.dataset.variant=(v==='2'||v==='3')?v:'1'}catch(e){}`;
+const variantScript = `try{var v=new URLSearchParams(location.search).get('v');document.documentElement.dataset.variant=(v==='1'||v==='2'||v==='3')?v:'4'}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" data-variant="1" suppressHydrationWarning
+    <html lang="en" data-variant="4" suppressHydrationWarning
       className={`${inter.variable} ${bricolage.variable} ${instrument.variable} ${sora.variable} h-full antialiased`}>
       <head><script dangerouslySetInnerHTML={{ __html: variantScript }} /></head>
       <body className="min-h-full flex flex-col">

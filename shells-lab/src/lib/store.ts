@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { Criteria, EMPTY, Result, Want, diffText, evaluate, missingOf } from "./engine";
 import { EXAMPLE } from "./fixture";
 
-export type Variant = "1" | "2" | "3";
+export type Variant = "1" | "2" | "3" | "4";   // 4: modern product base with the warm travel layer
 type Snap = { criteria: Criteria; result: Result | null; circle: State["circle"] };
 export type State = {
   ready: boolean;
@@ -28,12 +28,13 @@ export type State = {
 };
 
 let state: State = {
-  ready: false, variant: "1", example: false, resume: null, circle: null, criteria: EMPTY, result: null,
+  ready: false, variant: "4", example: false, resume: null, circle: null, criteria: EMPTY, result: null,
   pending: false, first: false, history: [], failed: [], sel: null, hover: null, note: "", members: [], membersUndecided: false, membersOpen: false,
 };
 const subs = new Set<() => void>();
 let committed: Snap = { criteria: EMPTY, result: null, circle: null };
 let token = 0; let timer: ReturnType<typeof setTimeout> | null = null;
+let silent = false;   // the Stays entry shows no result toasts: there is no result list on that page
 
 function put(p: Partial<State>) { state = { ...state, ...p }; subs.forEach((f) => f()); syncUrl(); }
 export function useRoam(): State { return useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => state, () => state); }
@@ -46,7 +47,7 @@ function syncUrl() {
   if (typeof window === "undefined" || !state.ready) return;
   const q = new URLSearchParams(window.location.search);
   const keep = new URLSearchParams();
-  for (const k of ["id", "seller", "help"]) if (q.get(k)) keep.set(k, q.get(k)!);
+  for (const k of ["id", "seller", "help", "motion"]) if (q.get(k)) keep.set(k, q.get(k)!);
   window.history.replaceState(null, "", window.location.pathname + query(keep));
 }
 // The query string that carries the current state to another page.
@@ -67,7 +68,7 @@ export const roam = {
   init() {
     if (state.ready || typeof window === "undefined") return;
     const q = new URLSearchParams(window.location.search);
-    const variant = (["1", "2", "3"].includes(q.get("v") ?? "") ? q.get("v") : "1") as Variant;
+    const variant = (["1", "2", "3", "4"].includes(q.get("v") ?? "") ? q.get("v") : "4") as Variant;
     document.documentElement.dataset.variant = variant;
     const ex = q.get("ex");
     let criteria = EMPTY; let resume: State["resume"] = null; let circle: State["circle"] = null;
@@ -85,11 +86,12 @@ export const roam = {
   resume() {
     const criteria: Criteria = { ...EMPTY, ...EXAMPLE, want: [...EXAMPLE.want] };
     put({ resume: "used", circle: "offer" });
-    roam.search(criteria, "Saved trip resumed.");
+    roam.search(criteria, "Saved trip resumed.", false, silent);
   },
   dismissResume() { put({ resume: "dismissed" }); },
+  silence(on: boolean) { silent = on; },
   set(patch: Partial<Criteria>, opt: { typing?: boolean; label?: string } = {}) {
-    roam.search({ ...state.criteria, ...patch }, opt.label ?? "", opt.typing);
+    roam.search({ ...state.criteria, ...patch }, opt.label ?? "", opt.typing, silent);
   },
   toggleWant(w: Want) {
     const has = state.criteria.want.includes(w);
