@@ -1,5 +1,5 @@
 'use strict';
-const { sendError, passcodeOk } = require('../lib/http');
+const { send, sendError, passcodeOk } = require('../lib/http');
 const scene = require('../lib/scene');
 
 // One room illustration for a place and a span of the year: GET /api/scene?place=Hyderabad&m=1
@@ -22,6 +22,7 @@ module.exports = async function (req, res) {
     res.setHeader('X-Roam-Place', encodeURIComponent(place.name));
     res.end(bytes);
   } catch (e) {
+    if (e.detail) return send(res, 502, { error: { code: e.code || 'failed', message: e.message, detail: e.detail } });
     sendError(res, e.code === 'refused' ? 422 : 502, e.code || 'failed', e.message);
   }
 };
