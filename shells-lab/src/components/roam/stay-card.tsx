@@ -51,7 +51,7 @@ export function SourceLine({ row, className }: { row: Row; className?: string })
   );
 }
 
-export function StayCard({ row, kind, compact }: { row: Row; kind: "pick" | "other" | "trade"; compact?: boolean }) {
+export function StayCard({ row, kind, compact, tag, why }: { row: Row; kind: "pick" | "other" | "trade"; compact?: boolean; tag?: string; why?: string }) {
   const { sel, hover, quoting } = useRoam();
   const id = row.stay.id; const on = sel === id; const live = !!row.stay.live;
   return (
@@ -69,7 +69,7 @@ export function StayCard({ row, kind, compact }: { row: Row; kind: "pick" | "oth
       <button type="button" onClick={() => roam.select(on ? null : id)} aria-pressed={on} aria-label={`Show ${row.stay.name} on the map`}
         className={cn("relative block w-full overflow-hidden bg-muted", compact ? "aspect-[16/9] md:aspect-auto md:h-full md:min-h-48" : "aspect-[4/3] md:v1:aspect-auto md:v1:h-full md:v1:min-h-64 md:v3:aspect-auto md:v3:h-full md:v3:min-h-60 v2:aspect-[16/10]")}>
         <StayPhoto stay={row.stay} sizes={compact ? "(max-width:900px) 100vw, 360px" : "(max-width:900px) 100vw, 640px"} className="transition-transform duration-500 group-hover:scale-[1.02]" />
-        {kind === "pick" && <span className="absolute left-3 top-3 bg-roam px-2.5 py-1 text-xs font-semibold text-roam-ink rounded-full v2:rounded-none v3:rounded-md">Roam&apos;s pick</span>}
+        {(tag || kind === "pick") && <span className={cn("absolute left-3 top-3 px-2.5 py-1 text-xs font-semibold rounded-full v2:rounded-none v3:rounded-md", kind === "pick" ? "bg-roam text-roam-ink" : "bg-background text-foreground shadow-card")}>{tag ?? "Roam's pick"}</span>}
       </button>
       <div className={cn("flex flex-col gap-3 p-4 md:p-5 v2:px-0 v2:pt-4", compact && "gap-2 md:p-4 v2:md:px-4")}>
         {kind === "trade" && row.head && (
@@ -88,6 +88,7 @@ export function StayCard({ row, kind, compact }: { row: Row; kind: "pick" | "oth
             <span className="flex items-center gap-1">{row.offer.free ? <CalendarCheck className="size-3.5 text-good" aria-hidden /> : <CalendarX className="size-3.5" aria-hidden />}{cancelLabel(row.offer)}</span>
           </p>
         </div>
+        {why && <p className="text-sm">{why}</p>}
         <Ticks row={row} />
         {live && row.unread && kind === "trade" && (
           <Button variant="outline" className="h-10 w-fit" disabled={quoting.includes(id)} onClick={() => roam.rooms(id)}>{quoting.includes(id) ? "Reading the rooms" : "Read the rooms"}</Button>

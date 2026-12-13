@@ -179,8 +179,7 @@ export function ResultList({ compact }: { compact?: boolean }) {
   const sel = s.sel; const show = s.show;
   useEffect(() => {
     if (!sel || !r || r.state !== "ok") return;
-    const fit = of([r.pick!, ...r.others], show);
-    if (fit.findIndex((x) => x.stay.id === sel) >= (show === "all" ? SHOWN + 1 : SHOWN)) setAll(true);
+    if (topOf(of([r.pick!, ...r.others], show), "", "").rest.findIndex((x) => x.stay.id === sel) >= SHOWN) setAll(true);
     const t = setTimeout(() => document.querySelector(`[data-stay="${sel}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -198,7 +197,8 @@ export function ResultList({ compact }: { compact?: boolean }) {
   const fitAll = [r.pick!, ...r.others];
   const both = new Set([...fitAll, ...r.tradeoffs, ...r.aside].map((x) => kindOf(x.stay))).size > 1;
   const fit = of(fitAll, show), trade = of(r.tradeoffs, show), aside = of(r.aside, show);
-  const list = show === "all" ? r.others : fit;   // with a type chosen, the first card is the lowest total of that type that fits
+  const noun = show === "all" ? "stays" : SHOW_LABEL[show].toLowerCase();
+  const g = topOf(fit, noun, show === "all" ? "Roam's pick" : "Lowest total");
   return (
     <div className={cn("flex flex-col gap-6 transition-opacity duration-200", s.pending && !s.progress && "opacity-60")} aria-busy={s.pending}>
       {s.progress && <Sellers p={s.progress} note={dataOf0(s)?.partial ? "First prices are in. The other sellers are still being read" : undefined} />}
@@ -225,13 +225,18 @@ export function ResultList({ compact }: { compact?: boolean }) {
         {r.live && show === "all" && `${r.read} stays read · `}{fit.length} fit · {trade.length} trade-off{trade.length === 1 ? "" : "s"} · {aside.length} set aside · read {r.readTime}{s.stage && !s.progress && ` · ${s.stage}`}
       </p>
       <AnimatePresence mode="popLayout" initial={false}>
-        {show === "all" && <section key="pick" aria-label="Roam's pick"><StayCard row={r.pick!} kind="pick" compact={compact} /></section>}
         {show !== "all" && fit.length === 0 && <p key="nofit" className="rounded-lg border px-4 py-3 text-sm">No {SHOW_LABEL[show].toLowerCase()} fit everything you asked.{trade.length > 0 && " The closest are below, each with what it gives up."}</p>}
-        {list.length > 0 && (
-          <motion.section layout="position" key="others" aria-label={show === "all" ? "Also fits" : `${SHOW_LABEL[show]} that fit`}>
-            <H n={list.length}>{show === "all" ? "Also fits" : `${SHOW_LABEL[show]} that fit`}</H>
-            <div className={cn("grid gap-5", compact && "gap-4")}><AnimatePresence mode="popLayout" initial={false}>{(all ? list : list.slice(0, SHOWN)).map((x) => <StayCard key={x.stay.id} row={x} kind={x === r.pick ? "pick" : "other"} compact={compact} />)}</AnimatePresence></div>
-            {list.length > SHOWN && <Button variant="outline" className="mt-4 h-11 w-full" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${list.length}`}</Button>}
+        {g.top.length > 0 && (
+          <motion.section layout="position" key="top" aria-label="Top picks">
+            {g.top.length > 1 && <H n={g.top.length}>Top picks</H>}
+            <div className={cn("grid gap-5", compact && "gap-4")}><AnimatePresence mode="popLayout" initial={false}>{g.top.map((t, i) => <StayCard key={t.row.stay.id} row={t.row} kind={i === 0 ? "pick" : "other"} tag={t.tag} why={t.why} compact={compact} />)}</AnimatePresence></div>
+          </motion.section>
+        )}
+        {g.rest.length > 0 && (
+          <motion.section layout="position" key="others" aria-label="More that fit">
+            <H n={g.rest.length}>{show === "all" ? "More that fit" : `More ${noun} that fit`}, by total</H>
+            <div className={cn("grid gap-5", compact && "gap-4")}><AnimatePresence mode="popLayout" initial={false}>{(all ? g.rest : g.rest.slice(0, SHOWN)).map((x) => <StayCard key={x.stay.id} row={x} kind="other" compact={compact} />)}</AnimatePresence></div>
+            {g.rest.length > SHOWN && <Button variant="outline" className="mt-4 h-11 w-full" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${g.rest.length}`}</Button>}
           </motion.section>
         )}
         {trade.length > 0 && (
@@ -255,6 +260,23 @@ function missingText(s: ReturnType<typeof useRoam>) {
 
 const SHOWN = 6;
 const of = (rows: Row[], show: Show) => show === "all" ? rows : rows.filter((x) => kindOf(x.stay) === show);
+// The few stays worth reading first, each named by the fact that puts it there, then the rest by total.
+// The first is always the lowest total that fits; the others appear only when they are a different stay.
+type Top = { row: Row; tag: string; why: string };
+function topOf(fit: Row[], noun: string, first: string): { top: Top[]; rest: Row[] } {
+  if (!fit.length) return { top: [], rest: [] };
+  const low = fit[0]; const more = (x: Row) => x.total > low.total ? ` ${money(x.total - low.total)} more than the lowest.` : "";
+  const top: Top[] = [{ row: low, tag: first, why: fit.length > 1 ? `Lowest total of the ${fit.length} ${noun} that fit.` : `The one ${noun.replace(/s$/, "")} that fits.` }];
+  const has = (x: Row) => top.some((t) => t.row === x);
+  const r10 = (x: Row) => x.stay.rating == null ? 0 : x.stay.scale === 5 ? x.stay.rating * 2 : x.stay.rating;
+  const rated = fit.filter((x) => r10(x) > 0 && (x.stay.reviews == null || x.stay.reviews >= 25)).sort((a, b) => r10(b) - r10(a) || (b.stay.reviews ?? 0) - (a.stay.reviews ?? 0) || a.total - b.total)[0];
+  if (rated && !has(rated) && r10(rated) > r10(low)) top.push({ row: rated, tag: "Highest rated", why: `Highest rated that fits${rated.stay.reviews ? `, from ${rated.stay.reviews.toLocaleString("en-US")} reviews` : ""}.${more(rated)}` });
+  const near = fit.filter((x) => x.walk).sort((a, b) => a.walk!.min - b.walk!.min || a.total - b.total)[0];
+  if (near && !has(near) && (!low.walk || near.walk!.min < low.walk.min)) top.push({ row: near, tag: `Closest to ${near.walk!.anchor}`, why: `Shortest walk that fits: ${near.walk!.min} min.${more(near)}` });
+  const free = fit.find((x) => x.offer.free === true);
+  if (free && !has(free) && low.offer.free !== true) top.push({ row: free, tag: "Free cancellation", why: `Lowest total with free cancellation.${more(free)}` });
+  return { top, rest: fit.filter((x) => !has(x)) };
+}
 // The stays drawn on the map: the same type of stay as the list, the pick first.
 export function mapRows(r: Result | null, show: Show = "all") {
   if (!r || r.state !== "ok") return [];
