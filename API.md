@@ -73,6 +73,7 @@ Rechecks one stay across its sellers before the traveller decides. The search re
 | `guests` | No | Adults. Default 2. |
 | `sellers` | No | Limit the checks, for example `["Booking.com","Trivago"]`. Default: all three. |
 | `booking_property_id` | No | Booking.com's own number for the property, as the search returned it. The rooms are then opened by this number. |
+| `airbnb_listing_id` | No | Airbnb's own number for the listing, as the search returned it. The listing page is then read for its beds, bathroom and guest limit. |
 | `booking_search_usd` | No | Booking.com's search price for that property, as the search returned it. It is compared with the room totals to say whether they include tax. |
 | `latitude`, `longitude` | No | Where the stay stands, as the search returned it. |
 | `anchor_latitude`, `anchor_longitude` | No | The place the search was made around. |
@@ -108,7 +109,11 @@ Each room: `room` (the seller's room name), `bed_from_name` (king, queen, double
 
 Each rate: `total_usd` for the whole stay, `tax_included` (true when `tax` is present, otherwise null: the seller does not say in this answer), `cancellation`, `free_cancellation`, `free_cancellation_until`, `meal_plan`, `rooms_left`, and `url` to that room and rate at the seller.
 
-Not rechecked: Tripadvisor, which returns one price without naming the seller, and Airbnb, whose rentals are already one listing with one price in the search. The stay's own website is listed only when Trivago carries it.
+Airbnb: when `airbnb_listing_id` is sent (Airbnb's own listing number, which the search returns as `prices[].airbnb.listing_id`), the listing page is read and `airbnb` in the answer gives what it states: `kind`, `space`, `max_guests`, `holds_party`, `bedrooms`, `bathrooms`, `private_bathroom` with `bathroom_basis` (`stated`, or `entire_place` when the guests have the whole place), `beds`, `bed_kinds`, `queen_or_larger` (null when no bed size is stated; a double is left unstated) and `sleeping`, the beds space by space. The listing is opened by number, never by name, and is not used when Airbnb places it somewhere else. Its price is not read again, and its cancellation terms are not on the page read. One listing page is read per quote.
+
+`room_limits` gives, per seller, why a room cannot be checked there: Expedia, Trivago and Tripadvisor give a price for the stay and do not name the room.
+
+Not rechecked: Tripadvisor, which returns one price without naming the seller. The stay's own website is listed only when Trivago carries it.
 
 ## Other requests
 
