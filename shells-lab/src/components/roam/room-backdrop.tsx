@@ -75,12 +75,14 @@ export function PlaceWash({ pick }: { pick: Pick | null }) {
   }, [want]);
   return (
     <AnimatePresence>
+      {/* The caption sits in the header's free corner, above the page, so no card can cover it. */}
+      {shown && <motion.p key="cap" data-wash-caption initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+        className="pointer-events-none fixed right-4 top-0 z-40 hidden h-14 items-center text-xs text-muted-foreground md:right-6 md:flex">{shown.caption}</motion.p>}
       {shown && (
         <motion.figure key={shown.image.id} data-wash={shown.image.id} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={still ? { duration: 0 } : { duration: 0.9 }}
           className="pointer-events-none fixed inset-0 -z-10 m-0 hidden overflow-hidden md:block">
           <img src={shown.image.files[960]} alt="" decoding="async" style={{ filter: "blur(22px) saturate(0.85)" }} className="absolute inset-0 h-full w-full scale-110 object-cover object-[50%_40%]" />
           <div aria-hidden className="absolute inset-0 bg-background/[0.78]" />
-          <figcaption className="absolute bottom-10 left-4 rounded bg-black/55 px-2 py-1 text-[11px] font-medium leading-none tracking-wide text-white">{shown.caption}</figcaption>
         </motion.figure>
       )}
     </AnimatePresence>

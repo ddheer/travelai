@@ -94,7 +94,7 @@ export default function StayPage() {
             </div>
             {badge && <CircleBadge badge={badge} />}
             {searchable && best ? (
-              <div className="rounded-xl border p-4 v2:rounded-none v3:rounded-[10px]">
+              <div className="rounded-xl border bg-card p-4 v2:rounded-none v3:rounded-[10px]">
                 <p className="text-xs uppercase tracking-wide text-muted-foreground">{best.room!.id !== "_" ? "Lowest price for a room that fits" : best.verdict === "fits" && (s.criteria.want.length > 0 || s.criteria.budget) ? "Lowest price that fits what you asked" : "Lowest price for your party"}</p>
                 <p className="num mt-1"><span className="font-heading text-4xl">{money(best.total!)}</span>
                   <span className={cn("ml-2 text-sm", best.offer.taxIn ? "text-muted-foreground" : "font-medium text-warn")}>{c.datesOpen ? "a night" : c.rooms > 1 && best.offer.total != null ? `total for ${c.rooms} rooms` : "total"} · {taxLabel(best.offer)}</span></p>
@@ -103,13 +103,13 @@ export default function StayPage() {
                 <Button asChild className="mt-4 h-12 w-full text-base"><Link href={"/book/" + query({ id: stay.id, seller: sellerName(best.offer) })}>Book this stay</Link></Button>
               </div>
             ) : searchable ? (
-              <div className="rounded-xl border border-dashed p-4 text-sm v2:rounded-none">
+              <div className="rounded-xl border border-dashed bg-card p-4 text-sm v2:rounded-none">
                 <p className="font-medium">{busy ? "Reading the rooms." : "No room here fits everything you asked."}</p>
                 <p className="mt-1 text-muted-foreground">{busy ? "Every seller is being asked again for these dates." : "The seller comparison below says why, seller by seller."}</p>
                 {!busy && lowest && <Button asChild variant="outline" className="mt-3 h-11"><Link href={"/book/" + query({ id: stay.id, seller: sellerName(lowest.offer) })}>Book the lowest price anyway</Link></Button>}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed p-4 text-sm v2:rounded-none">
+              <div className="rounded-xl border border-dashed bg-card p-4 text-sm v2:rounded-none">
                 <p className="font-medium">No dates or guests yet</p>
                 <p className="mt-1 text-muted-foreground">Prices and the seller comparison appear once the search has {missingOf(c).join(", ")}.</p>
                 <Button asChild variant="outline" className="mt-3 h-11"><Link href={"/results/" + query()}>Go to the search</Link></Button>
@@ -117,7 +117,7 @@ export default function StayPage() {
             )}
             {busy && best && <p role="status" className="text-sm text-muted-foreground">Reading the rooms and asking every seller again.</p>}
             {c.more.length > 0 && (
-              <div className="rounded-xl border border-dashed p-4 text-sm">
+              <div className="rounded-xl border border-dashed bg-card p-4 text-sm">
                 <p className="font-medium">For you to check on the seller&apos;s page</p>
                 <ul className="mt-1 list-disc pl-5">{c.more.map((m) => <li key={m}>{m}</li>)}</ul>
                 <p className="mt-1 text-muted-foreground">Sellers&apos; data cannot confirm {c.more.length === 1 ? "this" : "these"} yet.</p>
@@ -133,7 +133,7 @@ export default function StayPage() {
             {walk && <TabsTrigger value="walk" className="h-9 px-4">Walk</TabsTrigger>}
           </TabsList>
 
-          <TabsContent value="sellers" className="pt-4">
+          <TabsContent value="sellers" className="mt-4 rounded-xl border bg-card p-4">
             {!searchable ? <p className="text-sm text-muted-foreground">Add dates and guests to compare sellers.</p> : wide ? (
               <Table>
                 <TableCaption className="caption-top mb-2 mt-0 text-left">Every site selling this stay, same search: {dateLabel(c)} · {guestLabel(c)} · US dollars. Rooms that fit first, then total.</TableCaption>
@@ -168,13 +168,13 @@ export default function StayPage() {
             )}
           </TabsContent>
 
-          <TabsContent value="rooms" className="pt-4">
+          <TabsContent value="rooms" className="mt-4 rounded-xl border bg-card p-4">
             {!rooms.length && <p className="text-sm text-muted-foreground">{busy ? "Reading the rooms." : stay.quoteNote ?? "No seller named a room for this stay, so no room can be checked against what you asked."}</p>}
             <RadioGroup value={chosen?.room.id ?? ""} onValueChange={setPicked} className="grid gap-3 md:grid-cols-2" aria-label="Rooms">
               {rooms.map((r) => {
                 const sleeps = holds(r.room, r.offer!, need);
                 return (
-                  <div key={r.room.id} data-room={r.room.id} className={cn("flex gap-3 rounded-xl border p-4 v2:rounded-none v3:rounded-[10px]", chosen?.room.id === r.room.id && "border-foreground", r.small && "bg-muted/60")}>
+                  <div key={r.room.id} data-room={r.room.id} className={cn("flex gap-3 rounded-xl border bg-card p-4 v2:rounded-none v3:rounded-[10px]", chosen?.room.id === r.room.id && "border-foreground", r.small && "bg-muted/60")}>
                     <RadioGroupItem value={r.room.id} id={"room-" + r.room.id} disabled={r.small} className="mt-1 size-5" aria-describedby={r.small ? "why-" + r.room.id : undefined} />
                     <div className="min-w-0 flex-1">
                       <Label htmlFor={"room-" + r.room.id} className={cn("block text-base font-semibold leading-snug", r.small && "text-muted-foreground")}>{roomFacts(r.room)}</Label>
@@ -199,7 +199,7 @@ export default function StayPage() {
             </RadioGroup>
           </TabsContent>
 
-          <TabsContent value="walk" className="pt-4">
+          <TabsContent value="walk" className="mt-4 rounded-xl border bg-card p-4">
             {walk && d.anchor && <>
               <p className="num mb-3 text-sm">{walk.min} minute walk to {walk.anchor} · {(walk.m / 1000).toFixed(1)} km</p>
               <div className={cn("grid gap-4", !live && c.anchor && "md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]")}>
