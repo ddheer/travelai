@@ -7,7 +7,7 @@ const path = require('path');
 const PORT = Number(process.env.PORT) || 4173;
 const PUBLIC = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.json': 'application/json' };
-const API = { status: require('./api/status'), mcp: require('./api/mcp'), locate: require('./api/locate'), places: require('./api/places'), sample: require('./api/sample'), search: require('./api/search'), quote: require('./api/quote'), routes: require('./api/routes'), go: require('./api/go') };
+const API = { status: require('./api/status'), mcp: require('./api/mcp'), locate: require('./api/locate'), places: require('./api/places'), sample: require('./api/sample'), search: require('./api/search'), quote: require('./api/quote'), routes: require('./api/routes'), go: require('./api/go'), scene: require('./api/scene') };
 
 http.createServer(function (req, res) {
   const url = new URL(req.url, 'http://localhost');

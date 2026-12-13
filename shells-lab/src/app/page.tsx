@@ -12,7 +12,7 @@ import { RoomBackdrop } from "@/components/roam/room-backdrop";
 import { FooterLinks, Header, useBoot } from "@/components/roam/shell";
 import { dateLabel, guestLabel, missingOf, precheck, tidy } from "@/lib/engine";
 import { EXAMPLE } from "@/lib/fixture";
-import { pickImage } from "@/lib/place-images";
+import { usePlacePick } from "@/lib/scene";
 import { isLive, query, roam } from "@/lib/store";
 
 function Resume() {
@@ -39,7 +39,7 @@ export default function Stays() {
     roam.silence(true); document.documentElement.dataset.glass = "on";
     return () => { roam.silence(false); delete document.documentElement.dataset.glass; };
   }, []);
-  const pick = useMemo(() => (s.ready ? pickImage(place, c.checkIn) : null), [s.ready, place, c.checkIn]);
+  const pick = usePlacePick(place, c.checkIn, s.ready, 1200);
   const [say, setSay] = useState("");
   useEffect(() => { setSay(""); }, [c]);
   const go = () => {

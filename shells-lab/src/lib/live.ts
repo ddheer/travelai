@@ -13,6 +13,7 @@ function pass() {
   if (typed) return typed;
   try { return window.localStorage.getItem(PASS_KEY) ?? ""; } catch { return ""; }
 }
+export function passHeader(): Record<string, string> { return { "x-roam-pass": pass() }; }
 export class LiveError extends Error {
   code: string;
   constructor(code: string, message: string) { super(message); this.code = code; }

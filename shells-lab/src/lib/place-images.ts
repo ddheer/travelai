@@ -1,4 +1,5 @@
-// Roam's room illustrations: a fixed library of files. Nothing is generated, searched for or fetched from the open web when a traveller searches.
+// Roam's room illustrations: the files held here. A place this library does not hold gets its image from src/lib/scene.ts, made on request
+// with the same tool (the owner's direction, 12 December 2026). Nothing is searched for or fetched from the open web.
 // Every image is the same generated room. A place image changes only the view in the window and the route on the wall map.
 // None is a photograph of a real room or place, and none recommends a stay.
 
@@ -21,7 +22,7 @@ export type ImageRec = {
 };
 const TOOL = "Generated with the Muse image tool, at the project owner's direction.";
 const LICENCE = "Supplied by the owner of this project as a mood illustration only.";
-// Read on 12 December 2026, on the understanding that the tool is Meta's Muse Image inside Meta AI. The owner has still to confirm the tool and the account.
+// Read on 12 December 2026, on the understanding that the tool is Meta's Muse Image inside Meta AI. The owner confirmed the tool is Muse on 12 December 2026.
 const TERMS = "Meta AIs Terms of Service (effective 13 May 2026) and Meta Terms of Service (effective 1 January 2025), read 12 December 2026. They do not say who owns an output, neither grant nor forbid commercial use, give no warranty on third-party rights, and forbid use that deceives or misleads.";
 const COMMERCIAL = "Not settled. The consumer terms do not forbid commercial display and do not grant it. The Meta Model API terms do grant commercial use and output ownership, so making the same images through that route would settle it.";
 const CUSTOM = "Customised by location and season only: the view in the window and the route and place name on the wall map. With dates, the season is the one of the check-in month. The room never changes, and no image is made when a traveller searches.";

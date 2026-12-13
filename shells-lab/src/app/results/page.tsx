@@ -7,12 +7,13 @@ import { Memberships } from "@/components/roam/memberships";
 import { Progress, ResultList, mapRows } from "@/components/roam/results";
 import { StayCard } from "@/components/roam/stay-card";
 import { PlaceWash } from "@/components/roam/room-backdrop";
-import { pickImage } from "@/lib/place-images";
+import { usePlacePick } from "@/lib/scene";
 import { Footer, Header, useSearch, useWide } from "@/components/roam/shell";
 import { dataOf } from "@/lib/store";
 
 export default function ResultsPage() {
   const s = useSearch(); const wide = useWide();
+  const wash = usePlacePick(s.criteria.place, s.criteria.checkIn, s.ready);
   const rows = mapRows(s.result, s.show); const has = rows.length > 0; const d = dataOf(s);
   const chosen = rows.find((x) => x.row.stay.id === s.sel) ?? null;
   const map = has
@@ -20,7 +21,7 @@ export default function ResultsPage() {
     : <div className="grid h-full place-items-center bg-muted px-6 text-center text-sm text-muted-foreground">Stays appear here after a search.</div>;
   return (
     <>
-      <PlaceWash pick={s.ready ? pickImage(s.criteria.place, s.criteria.checkIn) : null} />
+      <PlaceWash pick={wash} />
       <Header />
       <CriteriaBar />
       <Progress on={s.pending} />
