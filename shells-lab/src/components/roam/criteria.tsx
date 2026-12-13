@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Toggle } from "@/components/ui/toggle";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Criteria, WANT_LABEL, WHO_LABEL, Want, Who, budgetText, dateLabel, guestLabel, isoDay, money, parseDay } from "@/lib/engine";
+import { Criteria, WANT_LABEL, Want, budgetText, dateLabel, guestLabel, isoDay, money, parseDay } from "@/lib/engine";
 import { ANCHORS, AnchorId } from "@/lib/fixture";
 import { liveLocate, livePlaces } from "@/lib/live";
 import { suggest } from "@/lib/place-images";
@@ -17,7 +17,6 @@ import { isLive, roam, useRoam } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
 const WANTS: Want[] = ["queen", "bath", "r8", "r9", "free"];
-const WHOS: Who[] = ["solo", "partner", "friends", "kids", "elders", "work"];
 const local = (s: string) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]; const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function dayText(s: string) { const d = parseDay(s); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; }
@@ -241,7 +240,6 @@ export function SearchFields({ entry }: { entry?: boolean }) {
   const { criteria: c } = useRoam();
   const [cal, setCal] = useState<"in" | "out" | null>(null);
   const nights = c.checkIn && c.checkOut ? Math.round((parseDay(c.checkOut).getTime() - parseDay(c.checkIn).getTime()) / 86400000) : 0;
-  const kids = (n: number) => roam.set({ children: n, who: n > 0 && !c.who.includes("kids") ? [...c.who, "kids"] : n === 0 ? c.who.filter((w) => w !== "kids") : c.who }, { typing: true, label: `${n} child${n === 1 ? "" : "ren"}.` });
   return (
     <div role="search" aria-label="Stay search" className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-[2fr_1fr_1fr]">
@@ -251,17 +249,8 @@ export function SearchFields({ entry }: { entry?: boolean }) {
       </div>
       <div className="grid grid-cols-3 gap-2">
         <StepField id="f-adults" label="Adults" value={c.adults} min={0} max={8} onChange={(n) => roam.set({ adults: n }, { typing: true, label: `${n} adult${n === 1 ? "" : "s"}.` })} />
-        <StepField id="f-children" label="Children" value={c.children} min={0} max={6} onChange={kids} />
+        <StepField id="f-children" label="Children" value={c.children} min={0} max={6} onChange={(n) => roam.set({ children: n }, { typing: true, label: `${n} child${n === 1 ? "" : "ren"}.` })} />
         <StepField id="f-rooms" label="Rooms" value={c.rooms} min={1} max={4} onChange={(n) => roam.set({ rooms: n }, { typing: true, label: `${n} room${n === 1 ? "" : "s"}.` })} />
-      </div>
-      <div>
-        <span id="who-l" className="mb-1 block text-xs font-medium text-foreground/70">Who is travelling</span>
-        <div role="group" aria-labelledby="who-l" className="flex flex-wrap gap-2">
-          {WHOS.map((w) => (
-            <Toggle key={w} variant="outline" pressed={c.who.includes(w)} className="h-11 px-3.5"
-              onPressedChange={() => { roam.toggleWho(w); if (w === "kids" && !c.who.includes("kids") && c.children === 0) setTimeout(() => document.getElementById("f-children-more")?.focus(), 30); }}>{WHO_LABEL[w]}</Toggle>
-          ))}
-        </div>
       </div>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-[2fr_1fr_1.15fr_1fr]">
         <Field label="Walk to" htmlFor="f-walk" className="col-span-2 md:col-span-1"><WalkField c={c} /></Field>

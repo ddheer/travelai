@@ -2,7 +2,7 @@
 // Shared prototype state, held in memory and mirrored to the address bar. Nothing is written to browser storage.
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { Criteria, Dataset, EMPTY, Result, Row, Want, Who, budgetTotal, diffText, evaluate, fixtureData, missingOf, precheck, tidy } from "./engine";
+import { Criteria, Dataset, EMPTY, Result, Row, Want, budgetTotal, diffText, evaluate, fixtureData, missingOf, precheck, tidy } from "./engine";
 import { EXAMPLE, Stay } from "./fixture";
 import { LiveError, fetchKey, liveQuote, liveSearch, setPass } from "./live";
 
@@ -204,10 +204,6 @@ export const roam = {
     if (!has && w === "r8") want = want.filter((x) => x !== "r9");
     if (!has && w === "r9") want = want.filter((x) => x !== "r8");
     roam.set({ want }, { label: `${label(w)} ${has ? "removed" : "added"}.` });
-  },
-  toggleWho(w: Who) {
-    const has = state.criteria.who.includes(w);
-    roam.set({ who: has ? state.criteria.who.filter((x) => x !== w) : [...state.criteria.who, w] });
   },
   // What the traveller adds in their own words. A phrase Roam can check turns its chip on; anything else is kept as written.
   addMore(text: string): string {

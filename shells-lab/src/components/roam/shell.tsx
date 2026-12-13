@@ -32,7 +32,7 @@ export function Header({ glass }: { glass?: boolean }) {
 }
 
 const ABOUT: [string, string][] = [
-  ["You say what matters", "A place, dates, who is travelling, and what the room must have."],
+  ["You say what matters", "A place, dates, how many of you, and what the room must have."],
   ["Roam checks the rooms", "Prices are read from several sellers. Rooms are compared by the whole-stay total."],
   ["You book with the seller", "One pick, with the trade-offs beside it. Booking is the only thing Roam hands over: you sign in and pay on the seller's own page."],
 ];

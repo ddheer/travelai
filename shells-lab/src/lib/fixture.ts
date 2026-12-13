@@ -135,7 +135,7 @@ export const STAY = Object.fromEntries(STAYS.map((s) => [s.id, s])) as Record<st
 // The example trip offered as a Resume card after Load example. Nothing here fills a field until the traveller taps Resume.
 export const EXAMPLE = {
   place: "Amsterdam", checkIn: "2026-12-21", checkOut: "2026-12-24", adults: 2, children: 0, rooms: 1,
-  who: ["partner"] as ("partner")[], want: ["queen", "bath", "r8"] as const, anchor: "dam" as const,
+  want: ["queen", "bath", "r8"] as const, anchor: "dam" as const,
 };
 
 export const MEMBERSHIPS = [

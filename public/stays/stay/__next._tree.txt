@@ -6,4 +6,4 @@
 :HL["/stays/_next/static/chunks/28h0rf4nyaowi.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"stay","h":96,"c":"$Q2"}]]
-0:{"b":"tTBFhrEk48L1In9_k9To_","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"9a6ANo9raKXHsGqmqiZaV","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

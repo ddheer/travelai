@@ -14,7 +14,7 @@ import { StayMap } from "@/components/roam/map";
 import { Memberships } from "@/components/roam/memberships";
 import { Footer, Header, Photo, StayPhoto, useSearch, useWide } from "@/components/roam/shell";
 import { CircleBadge } from "@/components/roam/stay-card";
-import { Row, SellerLine, cancelLabel, dateLabel, fitsParty, guestLabel, holds, judge, missingOf, money, partyLabel, partyReason, perRoomNeed, priceOf, ratingText, roomFacts, roomsNeeded, sellerLines, sellerName, taxLabel } from "@/lib/engine";
+import { Row, SellerLine, sameTrip, cancelLabel, dateLabel, fitsParty, guestLabel, holds, judge, missingOf, money, partyLabel, partyReason, perRoomNeed, priceOf, ratingText, roomFacts, roomsNeeded, sellerLines, sellerName, taxLabel } from "@/lib/engine";
 import { ANCHORS } from "@/lib/fixture";
 import { dataOf, isLive, query, roam } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -72,7 +72,7 @@ export default function StayPage() {
     );
   }
   const walk = d.walks[stay.id] && d.anchor ? { ...d.walks[stay.id], anchor: d.anchor.name } : null;
-  const badge = s.circle === "use" && stay.circle ? { name: stay.circle.name, how: stay.circle.how, same: c.who.includes(stay.circle.who === "couple" ? "partner" : (stay.circle.who as "solo")) } : null;
+  const badge = s.circle === "use" && stay.circle ? { name: stay.circle.name, how: stay.circle.how, same: sameTrip(c, stay.circle.who) } : null;
   const mapRow = best && best.total !== null && best.room ? [{ kind: "pick" as const, row: { stay, offer: best.offer, room: best.room, total: best.total, perNight: c.datesOpen, rooms: c.rooms, checks: [], fails: [], walk, badge: null, others: 0 } as Row }] : [];
   const lowest = lines.filter((l) => l.total !== null).sort((a, b) => a.total! - b.total!)[0];
 

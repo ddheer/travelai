@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Memberships } from "@/components/roam/memberships";
 import { Footer, Header, useBoot } from "@/components/roam/shell";
-import { Criteria, WANT_LABEL, WHO_LABEL, Want, Who, budgetText, dateLabel, guestLabel, tidy } from "@/lib/engine";
+import { Criteria, WANT_LABEL, Want, budgetText, dateLabel, guestLabel, tidy } from "@/lib/engine";
 import { hasPass, readPlans, setPass } from "@/lib/live";
 import { query, roam } from "@/lib/store";
 
@@ -29,13 +29,12 @@ function found(j: Record<string, unknown>): Found {
     adults: num(j.adults, 8), children: num(j.children, 6), rooms: num(j.rooms, 4) || 1,
     near: typeof j.walk_to === "string" ? j.walk_to.trim().slice(0, 80) : "", walk: [10, 15, 20, 30, 45].includes(Number(j.walk_minutes)) ? Number(j.walk_minutes) : null,
     budget: num(j.budget_usd, 999999) || null, budgetPer: j.budget_per === "night" ? "night" : "total",
-    want: strs(j.wants).filter((w): w is Want => w in WANT_LABEL), more: strs(j.more).slice(0, 5), who: strs(j.who) as Who[],
+    want: strs(j.wants).filter((w): w is Want => w in WANT_LABEL), more: strs(j.more).slice(0, 5),
   });
   const rows: [string, string][] = []; const open: string[] = [];
   if (c.place) rows.push(["Place", c.place]); else open.push("the place");
   if (c.checkIn && c.checkOut) rows.push(["Dates", dateLabel(c)]); else if (c.checkIn) { rows.push(["Check-in", dateLabel({ ...c, checkOut: null })]); open.push("the check-out date"); } else open.push("the dates");
   if (c.adults) rows.push(["Travellers", guestLabel(c)]); else open.push("how many adults");
-  if (c.who.length) rows.push(["Who is travelling", c.who.map((w) => WHO_LABEL[w]).join(", ")]);
   if (c.near) rows.push(["Walk to", c.near + (c.walk ? `, within ${c.walk} minutes` : "")]);
   if (c.budget) rows.push(["Budget", budgetText(c)]);
   if (c.want.length) rows.push(["What matters", c.want.map((w) => WANT_LABEL[w]).join(", ")]);
@@ -56,7 +55,7 @@ export default function Plans() {
   const [res, setRes] = useState<Found | null>(null); const [err, setErr] = useState(""); const [needPass, setNeedPass] = useState(false); const [p, setP] = useState("");
   const read = async () => {
     const t = text.trim(); setErr(""); setRes(null);
-    if (t.length < 12) { setErr("Write a little more: a place, rough dates, who is going."); document.getElementById("plans")?.focus(); return; }
+    if (t.length < 12) { setErr("Write a little more: a place, rough dates, how many of you."); document.getElementById("plans")?.focus(); return; }
     if (!hasPass()) { setNeedPass(true); return; }
     setBusy(true);
     try { const f = found(await readPlans(t)); if (!f.rows.length) setErr("Roam found no place, dates or travellers in that text. Add them, or fill the search yourself."); else setRes(f); }

@@ -3,7 +3,6 @@
 // Order rule: fit first, then whole-stay cash total. Commission, points and cards never enter this file.
 import { ANCHORS, AnchorId, Offer, READ_TIME, ROUTES, Room, SELLERS, STAYS, Stay } from "./fixture";
 
-export type Who = "solo" | "partner" | "friends" | "kids" | "elders" | "work";
 export type Want = "queen" | "bath" | "r8" | "r9" | "free";
 export type Criteria = {
   place: string;
@@ -13,7 +12,6 @@ export type Criteria = {
   adults: number;
   children: number;
   rooms: number;
-  who: Who[];                  // carried with the search; it does not change the order yet
   want: Want[];
   more: string[];              // what the traveller added in their own words; sellers' data cannot confirm these yet
   budget: number | null;       // US dollars: the whole stay, or one night when budgetPer is "night"
@@ -41,13 +39,12 @@ export function fixtureData(c: Criteria): Dataset {
 export function hasAnchor(c: Criteria) { return !!c.anchor || !!c.near.trim(); }
 export const EMPTY: Criteria = {
   place: "", checkIn: null, checkOut: null, datesOpen: false, adults: 0, children: 0, rooms: 1,
-  who: [], want: [], more: [], budget: null, budgetPer: "total", anchor: null, near: "", walk: null,
+  want: [], more: [], budget: null, budgetPer: "total", anchor: null, near: "", walk: null,
 };
 // A search read from a link written before a field existed is completed with the empty values.
 export function tidy(raw: Partial<Criteria> & { who?: unknown }): Criteria {
   const c = { ...EMPTY, ...raw } as Criteria;
-  const who = raw.who as unknown;
-  c.who = Array.isArray(who) ? (who as string[]).filter((w): w is Who => w in WHO_LABEL) : who === "couple" ? ["partner"] : who === "family" ? ["kids"] : who === "solo" || who === "friends" ? [who] : [];
+  delete (c as { who?: unknown }).who;   // older links carried a "who is travelling" answer; the search no longer asks it
   c.more = Array.isArray(c.more) ? c.more.filter((x) => typeof x === "string" && x.trim()).slice(0, 8) : [];
   c.want = Array.isArray(c.want) ? c.want.filter((w) => w in WANT_LABEL) : [];
   c.budgetPer = c.budgetPer === "night" ? "night" : "total";
@@ -65,9 +62,8 @@ function budgetPatch(c: Criteria, total: number): Partial<Criteria> { const n = 
 export const WANT_LABEL: Record<Want, string> = {
   queen: "Queen bed", bath: "Private bathroom", r8: "Rated 8+", r9: "Rated 9+", free: "Free cancellation",
 };
-export const WHO_LABEL: Record<Who, string> = {
-  solo: "Solo", partner: "With partner", friends: "With friends", kids: "With kids", elders: "With elders", work: "Work",
-};
+// A Circle note is "the same kind of trip" only where the party itself shows it: a family note and a search with children.
+export const sameTrip = (c: Criteria, who: string) => who === "family" && c.children > 0;
 
 export type Check = { key: string; label: string; ok: boolean; unknown?: boolean };
 export type Fail = { key: string; factor: string; actual: string; asked: string; accept: string; subject: "stay" | "room"; bend: Bend; unknown?: boolean };
@@ -229,7 +225,7 @@ export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean
   for (const stay of d.stays) {
     const live = stay.offers.filter((o) => o.status === "ok" && (d.live || !failed.includes(o.seller)));
     const w = d.walks[stay.id]; const walk = w && d.anchor ? { min: w.min, m: w.m, anchor: d.anchor.name } : null;
-    const badge = opt.circle && stay.circle ? { name: stay.circle.name, how: stay.circle.how, same: c.who.includes(stay.circle.who === "couple" ? "partner" : (stay.circle.who as Who)) } : null;
+    const badge = opt.circle && stay.circle ? { name: stay.circle.name, how: stay.circle.how, same: sameTrip(c, stay.circle.who) } : null;
     const room = (o: Offer) => stay.rooms.find((r) => r.id === o.room)!;
     const site = (o: Offer) => o.seller + "|" + (o.via ?? "");
     const mk = (o: Offer, extra: Partial<Row>): Row => {
