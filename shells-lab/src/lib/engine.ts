@@ -31,6 +31,9 @@ export type Dataset = {
   counts?: Record<string, number>;                                // stays each seller returned
   why?: Record<string, string>;                                   // why a seller has no prices: the search's own reason code
 };
+export type Show = "all" | "hotel" | "rental";
+export const kindOf = (s: Stay): "hotel" | "rental" => s.type === "rental" ? "rental" : "hotel";
+export const SHOW_LABEL: Record<Show, string> = { all: "All", hotel: "Hotels", rental: "Vacation rentals" };
 // Why a seller has no prices, in plain words. "not_located" means the seller was never asked: it is searched by map position.
 export function whyShort(code?: string) {
   return code === "not_located" ? "not searched" : code === "timeout" ? "took too long" : code === "not_connected" ? "not connected" : "could not be reached";

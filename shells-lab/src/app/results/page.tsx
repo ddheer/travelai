@@ -5,12 +5,14 @@ import { CriteriaBar } from "@/components/roam/criteria";
 import { StayMap } from "@/components/roam/map";
 import { Memberships } from "@/components/roam/memberships";
 import { Progress, ResultList, mapRows } from "@/components/roam/results";
+import { StayCard } from "@/components/roam/stay-card";
 import { Footer, Header, useSearch, useWide } from "@/components/roam/shell";
 import { dataOf } from "@/lib/store";
 
 export default function ResultsPage() {
   const s = useSearch(); const wide = useWide();
-  const rows = mapRows(s.result); const has = rows.length > 0; const d = dataOf(s);
+  const rows = mapRows(s.result, s.show); const has = rows.length > 0; const d = dataOf(s);
+  const chosen = rows.find((x) => x.row.stay.id === s.sel) ?? null;
   const map = has
     ? <StayMap rows={rows} anchor={d.anchor} walks={d.walks} className="h-full w-full" />
     : <div className="grid h-full place-items-center bg-muted px-6 text-center text-sm text-muted-foreground">Stays appear here after a search.</div>;
@@ -33,7 +35,11 @@ export default function ResultsPage() {
               <TabsTrigger value="map" className="h-10"><MapIcon aria-hidden />Map</TabsTrigger>
             </TabsList>
             <TabsContent value="list" className="pt-3"><ResultList /></TabsContent>
-            <TabsContent value="map" className="pt-3"><div className="h-[62vh] overflow-hidden rounded-xl border v2:rounded-none">{map}</div></TabsContent>
+            <TabsContent value="map" className="pt-3">
+              <div className={(chosen ? "h-[44vh]" : "h-[62vh]") + " overflow-hidden rounded-xl border v2:rounded-none"}>{map}</div>
+              {chosen ? <div className="mt-3"><StayCard row={chosen.row} kind={chosen.kind} compact /></div>
+                : has && <p className="mt-2 text-sm text-muted-foreground">Select a price to see that stay.</p>}
+            </TabsContent>
           </Tabs>
         )}
       </main>

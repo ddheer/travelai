@@ -49,6 +49,7 @@ export type Stay = {
   rooms: Room[]; offers: Offer[];
   circle?: { name: string; how: string; who: string };
   live?: boolean;
+  type?: "hotel" | "rental";   // live: from the seller's own word for the property; a hotel when the seller gave none
   quoted?: "rooms" | "full" | "failed";      // live: whether the rooms were read at the seller
   quoteNote?: string;
   ref?: { bid: number | null; bbt: number | null };

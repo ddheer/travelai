@@ -62,7 +62,7 @@ export function StayMap({ rows, anchor, walks, className }: { rows: { row: Row; 
       b.textContent = money(row.total);
       b.setAttribute("aria-pressed", String(sel === s.id));
       b.setAttribute("aria-label", `${s.name}, ${money(row.total)}${row.perNight ? " a night" : " total"}${row.walk ? `, ${row.walk.min} minute walk to ${row.walk.anchor}` : ""}`);
-      b.addEventListener("click", (e) => { e.stopPropagation(); roam.select(latest.current.sel === s.id ? null : s.id); document.querySelector(`[data-stay="${s.id}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
+      b.addEventListener("click", (e) => { e.stopPropagation(); roam.select(latest.current.sel === s.id ? null : s.id); });
       b.addEventListener("mouseenter", () => roam.hover(s.id)); b.addEventListener("mouseleave", () => roam.hover(null));
       a.pins[s.id] = b; a.marks.push(new a.Marker({ element: b, anchor: "center" }).setLngLat([s.lng, s.lat]).addTo(a.map)); pts.push([s.lng, s.lat]);
     }

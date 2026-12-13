@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { Check, CircleHelp, Clock, Footprints, Star, X, CalendarCheck, CalendarX } from "lucide-react";
+import { Check, CircleHelp, Clock, Footprints, Home, Star, X, CalendarCheck, CalendarX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Row, cancelLabel, money, ratingText, sellerName, taxLabel } from "@/lib/engine";
@@ -81,7 +81,8 @@ export function StayCard({ row, kind, compact }: { row: Row; kind: "pick" | "oth
         <div>
           <h3 className={cn("text-xl leading-snug v2:text-3xl v2:leading-tight", compact && "text-lg v2:text-2xl")}>{row.stay.name}</h3>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-            <span>{row.stay.area}</span>
+            {row.stay.type === "rental" && <span className="flex items-center gap-1 text-foreground"><Home className="size-3.5" aria-hidden />Vacation rental</span>}
+            {!(row.stay.type === "rental" && /rental/i.test(row.stay.area)) && <span>{row.stay.area}</span>}
             <span className="num flex items-center gap-1"><Star className="size-3.5" aria-hidden />{ratingText(row.stay)}</span>
             {row.walk && <span className="num flex items-center gap-1"><Footprints className="size-3.5" aria-hidden />{row.walk.min} min to {row.walk.anchor}</span>}
             <span className="flex items-center gap-1">{row.offer.free ? <CalendarCheck className="size-3.5 text-good" aria-hidden /> : <CalendarX className="size-3.5" aria-hidden />}{cancelLabel(row.offer)}</span>

@@ -45,6 +45,10 @@ function freeOf(notes: string[]): boolean | null {
   if (notes.some((n) => /non-?refundable/i.test(n))) return false;
   return null;
 }
+// A vacation rental by the seller's own word for the property. Hotels, guest houses and hostels stay with the hotels.
+function rentalWord(t: string) {
+  return /rental|apartment|condo|villa|holiday home|vacation home|cottage|chalet|cabin|bungalow|loft|\bflat\b|\bhome\b|\bhouse\b/i.test(t) && !/hotel|hostel|guest ?house|bed and breakfast|b&b|\binn\b/i.test(t);
+}
 function clock(iso: string) {
   const d = iso ? new Date(iso) : new Date();
   return d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).toLowerCase();
@@ -75,6 +79,7 @@ export async function liveSearch(c: Criteria, stage: (text: string) => void, sou
       id, name: String(x.name ?? ""), area: String(x.district || x.type || ""), lat: x.latitude, lng: x.longitude,
       rating: num(x.guest_rating), scale: x.rating_scale === 5 ? 5 : 10, reviews: num(x.reviews),
       image: /^https:\/\//.test(String(x.image ?? "")) ? String(x.image) : undefined,
+      type: rentalWord(String(x.type ?? "")) ? "rental" : "hotel",
       rooms: [UNNAMED], offers, live: true, ref: { bid: num(x.booking_property_id), bbt: num(x.booking_search_usd) },
     });
   }

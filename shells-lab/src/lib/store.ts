@@ -2,7 +2,7 @@
 // Shared prototype state, held in memory and mirrored to the address bar. Nothing is written to browser storage.
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import { Criteria, Dataset, EMPTY, Result, Row, Want, budgetTotal, diffText, evaluate, fixtureData, missingOf, precheck, tidy } from "./engine";
+import { Criteria, Dataset, EMPTY, Result, Row, Show, Want, budgetTotal, diffText, evaluate, fixtureData, missingOf, precheck, tidy } from "./engine";
 import { EXAMPLE, Stay } from "./fixture";
 import { LiveError, fetchKey, liveQuote, liveSearch, setPass } from "./live";
 
@@ -21,6 +21,7 @@ export type State = {
   history: Snap[];
   failed: string[];                              // sellers that did not reply
   sel: string | null;
+  show: Show;                                    // all stays, hotels only, or vacation rentals only
   hover: string | null;
   note: string;                                  // last change, announced politely
   members: string[];
@@ -42,7 +43,7 @@ export type Seen = { cash: number | null; points: number | null; balance: number
 
 let state: State = {
   ready: false, variant: "4", example: false, resume: null, circle: null, criteria: EMPTY, result: null,
-  pending: false, first: false, history: [], failed: [], sel: null, hover: null, note: "", members: [], membersUndecided: false, membersOpen: false,
+  pending: false, first: false, history: [], failed: [], sel: null, show: "all", hover: null, note: "", members: [], membersUndecided: false, membersOpen: false,
   data: null, stage: "", liveErr: null, quoting: [], card: "", seen: {}, progress: null,
 };
 const subs = new Set<() => void>();
@@ -163,6 +164,7 @@ export function query(extra?: URLSearchParams | Record<string, string>) {
   if (state.circle === "use" || state.circle === "no") q.set("circ", state.circle);
   if (state.failed.length) q.set("fail", state.failed.join(","));
   if (state.sel) q.set("sel", state.sel);
+  if (state.show !== "all") q.set("t", state.show);
   if (extra) (extra instanceof URLSearchParams ? extra : new URLSearchParams(extra)).forEach((v, k) => q.set(k, v));
   return "?" + q.toString();
 }
@@ -184,7 +186,7 @@ export const roam = {
     const fixture = !!ex && /^amsterdam\b/i.test(criteria.place.trim());
     const result = missingOf(criteria).length || !fixture ? null : evaluate(criteria, { failed, circle: circle === "use" });
     committed = { criteria, result, circle };
-    state = { ...state, ready: true, variant, example: !!ex, resume, circle, criteria, result, failed, sel: q.get("sel") };
+    state = { ...state, ready: true, variant, example: !!ex, resume, circle, criteria, result, failed, sel: q.get("sel"), show: q.get("t") === "hotel" || q.get("t") === "rental" ? (q.get("t") as Show) : "all" };
     subs.forEach((f) => f()); syncUrl();
   },
   loadExample() { put({ example: true, resume: "offer" }); },
@@ -283,6 +285,7 @@ export const roam = {
     }, 900);
   },
   select(id: string | null) { put({ sel: id }); },
+  show(k: Show) { put({ show: k, sel: null }); },
   card(name: string) { put({ card: name }); },
   seen(name: string, p: Partial<Seen>) { const was: Seen = state.seen[name] ?? { cash: null, points: null, balance: null }; put({ seen: { ...state.seen, [name]: { ...was, ...p } } }); },
   hover(id: string | null) { if (state.hover !== id) { state = { ...state, hover: id }; subs.forEach((f) => f()); } },

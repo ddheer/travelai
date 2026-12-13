@@ -8,9 +8,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Result, Row, dateLabel, guestLabel, money, tidy, whyShort, whyText } from "@/lib/engine";
+import { Result, Row, SHOW_LABEL, Show, dateLabel, guestLabel, kindOf, money, tidy, whyShort, whyText } from "@/lib/engine";
 import { EXAMPLE, STAY } from "@/lib/fixture";
 import { Progress as Prog, query, roam, useRoam } from "@/lib/store";
+import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 import { StayCard } from "./stay-card";
 
@@ -143,7 +144,7 @@ export function Progress({ on }: { on: boolean }) {
 }
 
 function H({ children, n }: { children: React.ReactNode; n?: number }) {
-  return <h2 className="mb-3 mt-1 flex items-baseline gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground [font-family:var(--font-inter)] [letter-spacing:0.06em]">{children}{n !== undefined && <span className="num font-normal">{n}</span>}</h2>;
+  return <h2 className="mb-3 mt-1 flex items-baseline gap-2 text-lg font-semibold">{children}{n !== undefined && <span className="num text-sm font-normal text-muted-foreground">{n}</span>}</h2>;
 }
 
 // The live search could not run. The passcode is typed by the traveller and held in memory for this visit only.
@@ -174,6 +175,16 @@ function LiveProblem() {
 export function ResultList({ compact }: { compact?: boolean }) {
   const s = useRoam(); const r = s.result;
   const [all, setAll] = useState(false);
+  // A stay chosen on the map opens in the list: the list is widened when its card is not shown yet, then the card is brought into view.
+  const sel = s.sel; const show = s.show;
+  useEffect(() => {
+    if (!sel || !r || r.state !== "ok") return;
+    const fit = of([r.pick!, ...r.others], show);
+    if (fit.findIndex((x) => x.stay.id === sel) >= (show === "all" ? SHOWN + 1 : SHOWN)) setAll(true);
+    const t = setTimeout(() => document.querySelector(`[data-stay="${sel}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 80);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sel]);
   if (s.liveErr) return <LiveProblem />;
   if (s.first) return <div aria-busy="true" className="flex flex-col gap-4">{s.progress ? <Sellers p={s.progress} /> : <p className="text-sm text-muted-foreground" role="status">Reading prices</p>}<SkeletonCards /></div>;
   if (!r || r.state === "need") return <Start missing={r?.missing.length ? r.missing : missingText(s)} />;
@@ -184,6 +195,10 @@ export function ResultList({ compact }: { compact?: boolean }) {
   if (r.state === "invalid" || r.state === "none")
     return <div className={cn("flex flex-col gap-4 transition-opacity", s.pending && "opacity-60")} aria-busy={s.pending}><Calm r={r} /><Aside rows={r.aside} open /></div>;
   const why = whyText(r.failed, r.why, s.criteria.place);
+  const fitAll = [r.pick!, ...r.others];
+  const both = new Set([...fitAll, ...r.tradeoffs, ...r.aside].map((x) => kindOf(x.stay))).size > 1;
+  const fit = of(fitAll, show), trade = of(r.tradeoffs, show), aside = of(r.aside, show);
+  const list = show === "all" ? r.others : fit;   // with a type chosen, the first card is the lowest total of that type that fits
   return (
     <div className={cn("flex flex-col gap-6 transition-opacity duration-200", s.pending && !s.progress && "opacity-60")} aria-busy={s.pending}>
       {s.progress && <Sellers p={s.progress} note={dataOf0(s)?.partial ? "First prices are in. The other sellers are still being read" : undefined} />}
@@ -196,32 +211,37 @@ export function ResultList({ compact }: { compact?: boolean }) {
         </div>
       )}
       {!r.live && s.circle === "offer" && <CircleCard />}
-      {s.criteria.more.length > 0 && (
-        <p role="note" className="-mb-2 rounded-lg border border-dashed px-4 py-2.5 text-sm">
-          <b className="font-medium">For you to check:</b> {s.criteria.more.join(" · ")}. <span className="text-muted-foreground">Sellers&apos; data cannot confirm {s.criteria.more.length === 1 ? "this" : "these"} yet, so the order below does not use {s.criteria.more.length === 1 ? "it" : "them"}.</span>
-        </p>
-      )}
       {r.notes.map((n) => <p key={n} role="status" className="-mb-2 rounded-lg border px-4 py-2.5 text-sm">{n}</p>)}
+      {both && (
+        <div role="group" aria-label="Type of stay" className="-mb-2 flex flex-wrap gap-2">
+          {(["all", "hotel", "rental"] as Show[]).map((k) => (
+            <Toggle key={k} variant="outline" pressed={show === k} onPressedChange={() => { setAll(false); roam.show(k); }} className="h-11 px-3.5">
+              {SHOW_LABEL[k]} <span className="num font-normal opacity-70">{k === "all" ? fitAll.length : fitAll.filter((x) => kindOf(x.stay) === k).length}</span>
+            </Toggle>
+          ))}
+        </div>
+      )}
       <p className="num -mb-2 text-sm text-muted-foreground" role="status">
-        {r.live && `${r.read} stays read · `}{1 + r.others.length} fit · {r.tradeoffs.length} trade-off{r.tradeoffs.length === 1 ? "" : "s"} · {r.aside.length} set aside · read {r.readTime}{s.stage && !s.progress && ` · ${s.stage}`}
+        {r.live && show === "all" && `${r.read} stays read · `}{fit.length} fit · {trade.length} trade-off{trade.length === 1 ? "" : "s"} · {aside.length} set aside · read {r.readTime}{s.stage && !s.progress && ` · ${s.stage}`}
       </p>
       <AnimatePresence mode="popLayout" initial={false}>
-        <section key="pick" aria-label="Roam's pick"><StayCard row={r.pick!} kind="pick" compact={compact} /></section>
-        {r.others.length > 0 && (
-          <motion.section layout="position" key="others" aria-label="Also fits">
-            <H n={r.others.length}>Also fits</H>
-            <div className={cn("grid gap-5", compact && "gap-4")}><AnimatePresence mode="popLayout" initial={false}>{(all ? r.others : r.others.slice(0, SHOWN)).map((x) => <StayCard key={x.stay.id} row={x} kind="other" compact={compact} />)}</AnimatePresence></div>
-            {r.others.length > SHOWN && <Button variant="outline" className="mt-4 h-11 w-full" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${r.others.length} that fit`}</Button>}
+        {show === "all" && <section key="pick" aria-label="Roam's pick"><StayCard row={r.pick!} kind="pick" compact={compact} /></section>}
+        {show !== "all" && fit.length === 0 && <p key="nofit" className="rounded-lg border px-4 py-3 text-sm">No {SHOW_LABEL[show].toLowerCase()} fit everything you asked.{trade.length > 0 && " The closest are below, each with what it gives up."}</p>}
+        {list.length > 0 && (
+          <motion.section layout="position" key="others" aria-label={show === "all" ? "Also fits" : `${SHOW_LABEL[show]} that fit`}>
+            <H n={list.length}>{show === "all" ? "Also fits" : `${SHOW_LABEL[show]} that fit`}</H>
+            <div className={cn("grid gap-5", compact && "gap-4")}><AnimatePresence mode="popLayout" initial={false}>{(all ? list : list.slice(0, SHOWN)).map((x) => <StayCard key={x.stay.id} row={x} kind={x === r.pick ? "pick" : "other"} compact={compact} />)}</AnimatePresence></div>
+            {list.length > SHOWN && <Button variant="outline" className="mt-4 h-11 w-full" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${list.length}`}</Button>}
           </motion.section>
         )}
-        {r.tradeoffs.length > 0 && (
+        {trade.length > 0 && (
           <motion.section layout="position" key="trade" aria-label="Trade-offs">
-            <H n={r.tradeoffs.length}>Trade-offs</H>
-            <div className={cn("grid gap-5", compact && "gap-4")}><AnimatePresence mode="popLayout" initial={false}>{r.tradeoffs.map((x) => <StayCard key={x.stay.id} row={x} kind="trade" compact={compact} />)}</AnimatePresence></div>
+            <H n={trade.length}>Trade-offs</H>
+            <div className={cn("grid gap-5", compact && "gap-4")}><AnimatePresence mode="popLayout" initial={false}>{trade.map((x) => <StayCard key={x.stay.id} row={x} kind="trade" compact={compact} />)}</AnimatePresence></div>
           </motion.section>
         )}
       </AnimatePresence>
-      <Aside rows={r.aside} />
+      <Aside rows={aside} />
       <p className="sr-only" role="status" aria-live="polite">{s.note}</p>
     </div>
   );
@@ -234,7 +254,10 @@ function missingText(s: ReturnType<typeof useRoam>) {
 }
 
 const SHOWN = 6;
-export function mapRows(r: Result | null) {
+const of = (rows: Row[], show: Show) => show === "all" ? rows : rows.filter((x) => kindOf(x.stay) === show);
+// The stays drawn on the map: the same type of stay as the list, the pick first.
+export function mapRows(r: Result | null, show: Show = "all") {
   if (!r || r.state !== "ok") return [];
-  return [{ row: r.pick!, kind: "pick" as const }, ...r.others.slice(0, 14).map((row) => ({ row, kind: "other" as const })), ...r.tradeoffs.map((row) => ({ row, kind: "trade" as const }))];
+  const pick = of([r.pick!], show).map((row) => ({ row, kind: "pick" as const }));
+  return [...pick, ...of(r.others, show).slice(0, 14).map((row) => ({ row, kind: "other" as const })), ...of(r.tradeoffs, show).map((row) => ({ row, kind: "trade" as const }))];
 }
