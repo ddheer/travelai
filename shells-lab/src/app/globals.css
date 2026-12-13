@@ -1,0 +1,169 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+@custom-variant v1 (&:where([data-variant="1"] *));
+@custom-variant v2 (&:where([data-variant="2"] *));
+@custom-variant v3 (&:where([data-variant="3"] *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-inter);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--heading);
+  --color-roam: var(--roam);
+  --color-roam-ink: var(--roam-ink);
+  --color-roam-soft: var(--roam-soft);
+  --color-circle: var(--circle);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Roam design tokens. One set of names; each identity variant sets the values. */
+:root {
+  /* type */
+  --heading: var(--font-inter);
+  --heading-weight: 700;
+  --heading-track: -0.02em;
+  /* motion */
+  --dur-fast: 120ms;
+  --dur: 220ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* shadow */
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-pop: 0 10px 30px rgb(0 0 0 / 0.12);
+  /* shadcn names */
+  --background: #FAF6EE;
+  --foreground: #2B2723;
+  --card: #FFFDF8;
+  --card-foreground: #2B2723;
+  --popover: #FFFDF8;
+  --popover-foreground: #2B2723;
+  --primary: #0E5C5A;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F1EADB;
+  --secondary-foreground: #2B2723;
+  --muted: #F1EADB;
+  --muted-foreground: #6A6258;
+  --accent: #F1EADB;
+  --accent-foreground: #2B2723;
+  --destructive: #A3341F;
+  --border: #E4DAC6;
+  --input: #D5C9B2;
+  --ring: #0E5C5A;
+  --radius: 0.875rem;
+  /* Roam names */
+  --roam: #0E5C5A;          /* the one accent: pick, selected pin, route */
+  --roam-ink: #FFFFFF;      /* text on the accent */
+  --roam-soft: #E3EFEA;     /* accent tint */
+  --circle: #A8481F;        /* circle badge */
+  --good: #1F6B45;
+  --warn: #8A5A00;
+  --chart-1: #0E5C5A; --chart-2: #A8481F; --chart-3: #6A6258; --chart-4: #D5C9B2; --chart-5: #2B2723;
+  --sidebar: var(--card); --sidebar-foreground: var(--foreground); --sidebar-primary: var(--primary); --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent); --sidebar-accent-foreground: var(--accent-foreground); --sidebar-border: var(--border); --sidebar-ring: var(--ring);
+}
+/* 1 Warm travel */
+[data-variant="1"] { --heading: var(--font-bricolage); --heading-weight: 700; }
+/* 2 Editorial boutique */
+[data-variant="2"] {
+  --heading: var(--font-instrument); --heading-weight: 400; --heading-track: -0.01em;
+  --background: #FFFFFF; --foreground: #141414; --card: #FFFFFF; --card-foreground: #141414; --popover: #FFFFFF; --popover-foreground: #141414;
+  --primary: #141414; --primary-foreground: #FFFFFF; --secondary: #F3F0EA; --secondary-foreground: #141414; --muted: #F3F0EA; --muted-foreground: #5F5A53;
+  --accent: #F3F0EA; --accent-foreground: #141414; --border: #E2DDD4; --input: #CFC9BE; --ring: #141414; --radius: 0.125rem;
+  --roam: #7A2B2B; --roam-ink: #FFFFFF; --roam-soft: #F4ECEA; --circle: #7A2B2B;
+  --shadow-card: none; --shadow-pop: 0 12px 36px rgb(0 0 0 / 0.14);
+}
+/* 3 Modern product */
+[data-variant="3"] {
+  --heading: var(--font-sora); --heading-weight: 600; --heading-track: -0.03em;
+  --background: #FFFFFF; --foreground: #0B0B0B; --card: #FFFFFF; --card-foreground: #0B0B0B; --popover: #FFFFFF; --popover-foreground: #0B0B0B;
+  --primary: #0B0B0B; --primary-foreground: #FFFFFF; --secondary: #F4F4F1; --secondary-foreground: #0B0B0B; --muted: #F4F4F1; --muted-foreground: #5C5C57;
+  --accent: #F4F4F1; --accent-foreground: #0B0B0B; --border: #E3E3DE; --input: #CFCFC9; --ring: #0B0B0B; --radius: 0.625rem;
+  --roam: #C8F24A; --roam-ink: #0B0B0B; --roam-soft: #F1FBD3; --circle: #0B0B0B;
+  --shadow-card: 0 1px 0 rgb(0 0 0 / 0.04); --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.10);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+/* Roam base rules */
+@layer base {
+  h1, h2, h3, .font-heading { font-family: var(--heading), var(--font-inter), system-ui, sans-serif; font-weight: var(--heading-weight); letter-spacing: var(--heading-track); }
+  .num { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+}
+/* Identity: button and chip shape */
+[data-variant="1"] [data-slot="button"], [data-variant="1"] [data-slot="toggle-group-item"], [data-variant="1"] [data-slot="toggle"] { border-radius: 999px; }
+[data-variant="2"] [data-slot="button"] { letter-spacing: 0.04em; text-transform: uppercase; font-size: 0.75rem; }
+[data-slot="toggle-group-item"][data-state="on"], [data-slot="toggle"][data-state="on"] { background: var(--foreground); color: var(--background); border-color: var(--foreground); }
+[data-variant="1"] [data-slot="toggle-group-item"][data-state="on"], [data-variant="1"] [data-slot="toggle"][data-state="on"] { background: var(--roam); color: var(--roam-ink); border-color: var(--roam); }
+/* Map pins: markers live outside React, so they are styled here with the same tokens */
+.pin { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px; font: 600 13px/1 var(--font-inter), system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  background: var(--card); color: var(--foreground); border: 1px solid var(--foreground); border-radius: 999px; box-shadow: 0 2px 6px rgb(0 0 0 / 0.18); cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease); }
+.pin::after { content: ""; position: absolute; inset: -6px; }
+[data-variant="2"] .pin { border-radius: 2px; }
+[data-variant="3"] .pin { border-radius: 8px; border-width: 1.5px; }
+.pin:hover, .pin.hot { transform: scale(1.08); z-index: 3; }
+.pin.best { background: var(--roam); color: var(--roam-ink); border-color: var(--roam); }
+[data-variant="3"] .pin.best { border-color: var(--foreground); }
+.pin.on { background: var(--foreground); color: var(--background); border-color: var(--foreground); transform: scale(1.1); z-index: 4; }
+.pin.trade { border-style: dashed; }
+.anchor-pin { display: flex; flex-direction: column; align-items: center; gap: 2px; font: 600 12px/1.1 var(--font-inter), system-ui, sans-serif; color: var(--foreground); pointer-events: none; }
+.anchor-pin i { width: 14px; height: 14px; border-radius: 50%; background: var(--foreground); border: 3px solid var(--card); box-shadow: 0 0 0 1.5px var(--foreground); }
+.anchor-pin b { background: var(--card); padding: 2px 6px; border-radius: 4px; box-shadow: 0 1px 3px rgb(0 0 0 / 0.15); }
+.maplibregl-ctrl-attrib { font-size: 10px; }

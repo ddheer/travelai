@@ -1,0 +1,169 @@
+"use client";
+import { AnimatePresence, motion } from "motion/react";
+import { ChevronDown, RotateCcw, RefreshCw, TriangleAlert } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Result, Row, dateLabel, guestLabel, money } from "@/lib/engine";
+import { EXAMPLE, STAY } from "@/lib/fixture";
+import { roam, useRoam } from "@/lib/store";
+import { cn } from "@/lib/utils";
+import { StayCard } from "./stay-card";
+
+export function ResumeCard() {
+  const c = { ...EXAMPLE, datesOpen: false, want: [...EXAMPLE.want], budget: null, walk: null };
+  return (
+    <Card className="border-dashed shadow-none"><CardContent className="flex flex-wrap items-center gap-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-xs uppercase tracking-wide text-muted-foreground">Saved trip</p>
+        <p className="mt-0.5 font-medium">{c.place} · {dateLabel(c)} · {guestLabel(c)}</p>
+      </div>
+      <Button className="h-11 px-5" onClick={() => roam.resume()}>Resume</Button>
+      <Button variant="ghost" className="h-11" onClick={() => roam.dismissResume()}>Dismiss</Button>
+    </CardContent></Card>
+  );
+}
+
+export function CircleCard() {
+  const a = STAY.pulitzer.circle!;
+  return (
+    <Card className="border-dashed shadow-none"><CardContent className="flex flex-wrap items-center gap-3">
+      <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-circle text-sm font-semibold text-white v2:rounded-none">{a.name.charAt(0)}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs uppercase tracking-wide text-muted-foreground">From your circle</p>
+        <p className="mt-0.5 font-medium">{a.name} stayed in Amsterdam · {a.how}</p>
+      </div>
+      <Button variant="outline" className="h-11 px-5" onClick={() => roam.circle(true)}>Use</Button>
+      <Button variant="ghost" className="h-11" onClick={() => roam.circle(false)}>Dismiss</Button>
+    </CardContent></Card>
+  );
+}
+
+export function Start({ missing }: { missing: string[] }) {
+  const s = useRoam();
+  const list = missing.length > 1 ? missing.slice(0, -1).join(", ") + " and " + missing[missing.length - 1] : missing[0];
+  return (
+    <div className="flex flex-col gap-4">
+      {s.example && s.resume === "offer" && <ResumeCard />}
+      <div className="rounded-xl border border-dashed px-6 py-12 text-center v2:rounded-none">
+        <h2 className="text-2xl v2:text-4xl">No search yet</h2>
+        <p className="mx-auto mt-2 max-w-sm text-muted-foreground">Add {list} to see stays.</p>
+        {!s.example && <Button variant="outline" className="mt-5 h-11 px-5" onClick={() => roam.loadExample()}>Load example</Button>}
+      </div>
+    </div>
+  );
+}
+
+function Calm({ r }: { r: Result }) {
+  return (
+    <div role="status" className="rounded-xl border px-6 py-10 text-center v2:rounded-none">
+      <h2 className="text-2xl v2:text-4xl">{r.state === "invalid" ? "This search cannot run" : "Nothing fits all of it"}</h2>
+      <p className="mx-auto mt-2 max-w-md text-muted-foreground">{r.reason}</p>
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
+        {r.bends.map((b) => <Button key={b.label} variant="outline" className="h-11 px-4" onClick={() => roam.set(b.patch, { label: b.label + "." })}>{b.label}</Button>)}
+        {roam.canUndo() && <Button variant="ghost" className="h-11 px-4" onClick={() => roam.undo()}><RotateCcw aria-hidden />Undo</Button>}
+      </div>
+    </div>
+  );
+}
+
+function Aside({ rows, open }: { rows: Row[]; open?: boolean }) {
+  if (!rows.length) return null;
+  return (
+    <Collapsible defaultOpen={open} className="rounded-xl border v2:rounded-none">
+      <CollapsibleTrigger className="group flex h-12 w-full items-center justify-between px-4 text-sm font-medium">
+        <span>Set aside <span className="num text-muted-foreground">({rows.length})</span></span>
+        <ChevronDown className="size-4 transition-transform group-data-[state=open]:rotate-180" aria-hidden />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <ul className="divide-y border-t">
+          {rows.map((r) => (
+            <li key={r.stay.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">{r.stay.name} <span className="num font-normal text-muted-foreground">· {money(r.total)}{r.perNight ? " a night" : ""}</span></p>
+                {r.reasons?.map((t) => <p key={t} className="text-sm text-muted-foreground">{t}</p>)}
+              </div>
+              {r.bend && <Button variant="outline" className="h-10" onClick={() => roam.set(r.bend!.patch, { label: r.bend!.label + "." })}>{r.bend.label}</Button>}
+            </li>
+          ))}
+        </ul>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+export function SkeletonCards({ n = 3 }: { n?: number }) {
+  return (
+    <div className="flex flex-col gap-5" aria-hidden>
+      {Array.from({ length: n }).map((_, i) => (
+        <div key={i} className="grid overflow-hidden rounded-xl border md:grid-cols-[44%_1fr] v2:rounded-none v2:border-0 v2:md:grid-cols-1">
+          <Skeleton className="aspect-[4/3] rounded-none md:aspect-auto md:min-h-56 v2:md:aspect-[16/10]" />
+          <div className="flex flex-col gap-3 p-5 v2:px-0"><Skeleton className="h-6 w-2/3" /><Skeleton className="h-4 w-1/2" /><Skeleton className="h-4 w-3/4" /><Skeleton className="mt-6 h-8 w-28" /></div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Progress({ on }: { on: boolean }) {
+  return (
+    <div className="h-0.5 overflow-hidden" role="progressbar" aria-label="Reading prices" aria-hidden={!on}>
+      {on && <motion.div className="h-full w-1/3 bg-roam v3:bg-foreground" initial={{ x: "-100%" }} animate={{ x: "320%" }} transition={{ duration: 1.1, repeat: Infinity, ease: "easeInOut" }} />}
+    </div>
+  );
+}
+
+function H({ children, n }: { children: React.ReactNode; n?: number }) {
+  return <h2 className="mb-3 mt-1 flex items-baseline gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground [font-family:var(--font-inter)] [letter-spacing:0.06em]">{children}{n !== undefined && <span className="num font-normal">{n}</span>}</h2>;
+}
+
+export function ResultList({ compact }: { compact?: boolean }) {
+  const s = useRoam(); const r = s.result;
+  if (s.first) return <div aria-busy="true"><p className="sr-only" role="status">Reading prices</p><SkeletonCards /></div>;
+  if (!r || r.state === "need") return <Start missing={r?.missing.length ? r.missing : missingText(s)} />;
+  if (r.state === "invalid" || r.state === "none")
+    return <div className={cn("flex flex-col gap-4 transition-opacity", s.pending && "opacity-60")} aria-busy={s.pending}><Calm r={r} /><Aside rows={r.aside} open /></div>;
+  return (
+    <div className={cn("flex flex-col gap-6 transition-opacity duration-200", s.pending && "opacity-60")} aria-busy={s.pending}>
+      {r.failed.length > 0 && (
+        <div role="status" className="flex flex-wrap items-center gap-3 rounded-lg border border-warn/40 bg-card px-4 py-2.5 text-sm v2:rounded-none">
+          <TriangleAlert className="size-4 text-warn" aria-hidden />
+          <span className="flex-1">{r.failed.join(", ")} did not reply. Prices are from {r.asked.length - r.failed.length} of {r.asked.length} sellers.</span>
+          {r.failed.map((f) => <Button key={f} variant="outline" className="h-10" onClick={() => roam.retry(f)}><RefreshCw aria-hidden />Retry {f}</Button>)}
+        </div>
+      )}
+      {s.circle === "offer" && <CircleCard />}
+      <p className="num -mb-2 text-sm text-muted-foreground" role="status">
+        {1 + r.others.length} fit · {r.tradeoffs.length} trade-off{r.tradeoffs.length === 1 ? "" : "s"} · {r.aside.length} set aside · read {r.readTime}
+      </p>
+      <AnimatePresence mode="popLayout" initial={false}>
+        <section key="pick" aria-label="Roam's pick"><StayCard row={r.pick!} kind="pick" compact={compact} /></section>
+        {r.others.length > 0 && (
+          <motion.section layout="position" key="others" aria-label="Also fits">
+            <H n={r.others.length}>Also fits</H>
+            <div className={cn("grid gap-5", compact && "gap-4")}><AnimatePresence mode="popLayout" initial={false}>{r.others.map((x) => <StayCard key={x.stay.id} row={x} kind="other" compact={compact} />)}</AnimatePresence></div>
+          </motion.section>
+        )}
+        {r.tradeoffs.length > 0 && (
+          <motion.section layout="position" key="trade" aria-label="Trade-offs">
+            <H n={r.tradeoffs.length}>Trade-offs</H>
+            <div className={cn("grid gap-5", compact && "gap-4")}><AnimatePresence mode="popLayout" initial={false}>{r.tradeoffs.map((x) => <StayCard key={x.stay.id} row={x} kind="trade" compact={compact} />)}</AnimatePresence></div>
+          </motion.section>
+        )}
+      </AnimatePresence>
+      <Aside rows={r.aside} />
+      <p className="sr-only" role="status" aria-live="polite">{s.note}</p>
+    </div>
+  );
+}
+function missingText(s: ReturnType<typeof useRoam>) {
+  const c = s.criteria; const m: string[] = [];
+  if (!c.place.trim()) m.push("a place"); if (!c.datesOpen && !(c.checkIn && c.checkOut)) m.push("dates"); if (!c.adults) m.push("guests"); if (c.adults && !c.rooms) m.push("rooms");
+  return m.length ? m : ["a place"];
+}
+
+export function mapRows(r: Result | null) {
+  if (!r || r.state !== "ok") return [];
+  return [{ row: r.pick!, kind: "pick" as const }, ...r.others.map((row) => ({ row, kind: "other" as const })), ...r.tradeoffs.map((row) => ({ row, kind: "trade" as const }))];
+}

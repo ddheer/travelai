@@ -3489,9 +3489,9 @@
     else if (H.chk === 'changed') put(stt, el('b', '', 'New total: ' + d$(H.p) + '. '), 'It was ' + d$(H.was) + ' in your search. Read at ' + H.chkAt + '.');
     else put(stt, H.at + ' could not be read again just now. This is the total from your search' + (clock(res.at) ? ', read at ' + clock(res.at) : '') + '.');
     put(pb, stt, el('p', 'r-night', [H.cancel || 'Cancellation is stated on ' + H.at, 'sold by ' + H.at].join(' · ')));
-    // How to book: three choices, said before anything opens.
+    // How to book: two choices, said before anything opens. "Book it for me" returns when the Book Together workspace works.
     var names = progsFor(s), saved = S.pref.mem.concat(S.pref.cards), fs = el('div', 'b-how'); fs.setAttribute('role', 'radiogroup'); fs.setAttribute('aria-label', 'How would you like to book?'); put(c, el('h2', 'r-h b-h', 'How would you like to book?'), fs);
-    [['self', 'I will book on ' + H.at, H.at + ' opens in a new tab. You sign in and pay there.'], ['cards', 'Check card and loyalty prices first', 'See which of your memberships and cards may have another price for this stay.'], ['roam', 'Book it for me', 'Not available yet. ' + NAME + ' does not book or take payment.']].forEach(function (x) {
+    [['self', 'I will book on ' + H.at, H.at + ' opens in a new tab. You sign in and pay there.'], ['cards', 'Check card and loyalty prices first', 'See which of your memberships and cards may have another price for this stay.']].forEach(function (x) {
       var lb = el('label', 'b-opt' + (H.how === x[0] ? ' on' : '') + (x[0] === 'roam' ? ' off' : '')), inp = el('input'); inp.type = 'radio'; inp.name = 'how'; inp.checked = H.how === x[0]; inp.disabled = x[0] === 'roam'; inp.setAttribute('data-k', 'how:' + x[0]);
       inp.addEventListener('change', function () { H.how = x[0]; var y = window.scrollY; show('approve'); window.scrollTo(0, y); var e = V.querySelector('[data-k="how:' + x[0] + '"]'); if (e) e.focus(); });
       put(lb, inp, put(el('span'), el('b', '', x[1]), el('small', '', x[2]))); put(fs, lb);

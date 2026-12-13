@@ -57,6 +57,25 @@ Every photograph below is from Wikimedia Commons under CC0, CC BY-SA 2.0 or CC B
 - Map: MapLibre GL JS 5.24.1 with the OpenFreeMap Positron style, recoloured in the page for each identity. Fonts: Inter, Bricolage Grotesque, Instrument Serif and Sora from Google Fonts (SIL Open Font Licence).
 - Walking routes: read once on 2026-12-12 from the OSRM foot service at routing.openstreetmap.de for the four hotel positions and Dam Square, and stored in `public/shells/ident.js`. Only coordinates were sent.
 
+## Library prototype (`shells-lab`, served at `/shells/lab/`)
+
+Source in `shells-lab/` (Next.js, React, Tailwind, shadcn/ui on Radix, Lucide, MapLibre, Motion, assistant-ui). The static export is copied to `public/shells/lab/` by `shells-lab/sync.sh`. A design prototype: it does not replace any page and it calls no Roam API.
+
+- Room photographs: the same eight Wikimedia Commons files recorded under "Identity variants" above, read from `public/shells/img/`.
+- Place photographs: three, listed below. Each was viewed before it was added. Each is shown only after a traveller chooses that place as the walking anchor: in the "Walk to" list and beside the route on the stay page.
+- The record for every photograph is carried in code (`shells-lab/src/lib/fixture-data.json`), shown on `/shells/lab/credits/`, and set as the title of each image.
+- Real: hotel names, areas and coordinates; photographs; map; walking routes and minutes.
+- Fixture: prices, ratings, rooms, bed and bathroom facts, sellers, cancellation terms, the read time, the saved trip, and the circle recommendation. "Anika" is an invented name. The footer of every page says so.
+- Walking routes: read once on 2026-12-12 from the OSRM foot service at routing.openstreetmap.de for the four hotels and three anchors (Dam Square, Amsterdam Centraal, Rijksmuseum), and stored in `fixture-data.json`. No route is requested when a traveller opens a page.
+- Map: MapLibre GL JS 6.22.0 (BSD-3-Clause), bundled. Style and tiles: OpenFreeMap Positron with OpenMapTiles and OpenStreetMap data, recoloured per identity and credited on the map. A prototype choice; the production map provider is not decided.
+- Icons: Lucide (ISC). Fonts: Inter, Bricolage Grotesque, Instrument Serif and Sora (SIL Open Font Licence), self-hosted by the build.
+
+| File | Place | What the photograph shows | Author, year | Licence | Source | Changes | Added |
+|---|---|---|---|---|---|---|---|
+| `place-dam-square-1280.jpg`, `-640.jpg` | Dam Square | Dam Square, Amsterdam: the Royal Palace and the Nieuwe Kerk. Photographed February 2017. | C messier, 2017 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Dam Amsterdam 7308.jpg](https://commons.wikimedia.org/wiki/File:Dam_Amsterdam_7308.jpg) | Resized | 2026-12-12 |
+| `place-centraal-1280.jpg`, `-640.jpg` | Amsterdam Centraal | Amsterdam Centraal: the station front seen from the water. Photographed September 2024. | Ibex73, 2024 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0) | [File:Amsterdam Centraal 2024 02.jpg](https://commons.wikimedia.org/wiki/File:Amsterdam_Centraal_2024_02.jpg) | Resized | 2026-12-12 |
+| `place-rijksmuseum-1280.jpg`, `-640.jpg` | Rijksmuseum | Rijksmuseum, Amsterdam: the south front seen from Museumplein. Photographed September 2016. | C messier, 2016 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) | [File:Rijksmuseum from Museumplein 2523.jpg](https://commons.wikimedia.org/wiki/File:Rijksmuseum_from_Museumplein_2523.jpg) | Resized | 2026-12-12 |
+
 ## No longer shown
 
 Two photographs from Wikimedia Commons were shown on the search card until 2026-12-11 and are no longer used: “Napali Coast” by Romain Guy (CC0 1.0) and “Amsterdam Canal Houses” by Kaci Baum (CC0 1.0). Neither was stored in this repository.
