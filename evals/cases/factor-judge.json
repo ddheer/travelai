@@ -352,6 +352,50 @@
    "priced_for": null,
    "expect": true,
    "note": "Rule to confirm: a price with no stated limit is taken as priced for the party that was searched."
+  },
+  {
+   "id": "fp-07",
+   "say": "4 adults, 2 rooms. The seller prices one room at a time, each sleeps 2, and shows 1 of this room left.",
+   "adults": 4,
+   "children": 0,
+   "rooms": 2,
+   "sleeps": 2,
+   "priced_for": null,
+   "per_room": true,
+   "left": 1,
+   "expect": false
+  },
+  {
+   "id": "fp-08",
+   "say": "4 adults, 2 rooms. The seller prices one room at a time, each sleeps 2, and shows 3 of this room left.",
+   "adults": 4,
+   "children": 0,
+   "rooms": 2,
+   "sleeps": 2,
+   "priced_for": null,
+   "per_room": true,
+   "left": 3,
+   "expect": true
+  },
+  {
+   "id": "fp-09",
+   "say": "7 adults and 1 child, 2 rooms. Each room sleeps 4.",
+   "adults": 7,
+   "children": 1,
+   "rooms": 2,
+   "sleeps": 4,
+   "priced_for": null,
+   "expect": true
+  },
+  {
+   "id": "fp-10",
+   "say": "7 adults and 1 child, 2 rooms. Each room sleeps 3.",
+   "adults": 7,
+   "children": 1,
+   "rooms": 2,
+   "sleeps": 3,
+   "priced_for": null,
+   "expect": false
   }
  ],
  "results": [

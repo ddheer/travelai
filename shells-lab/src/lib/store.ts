@@ -272,6 +272,12 @@ export const roam = {
     if (!stay || state.quoting.includes(id) || stay.quoted === "full" || (!full && stay.quoted)) return;
     rooms(stay, full);
   },
+  // Reads the prices of one stay again at every seller. The search is not run again, so the stay stays on screen.
+  reread(id: string) {
+    const stay = state.data?.stays.find((s) => s.id === id);
+    if (!stay || state.quoting.includes(id)) return;
+    rooms(stay, true);
+  },
   retry(seller: string) {
     if (state.data) { roam.again(); return; }
     const my = ++token; put({ pending: true });

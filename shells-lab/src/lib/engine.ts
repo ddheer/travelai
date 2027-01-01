@@ -11,6 +11,7 @@ export type Criteria = {
   datesOpen: boolean;          // "Not decided yet": prices are shown per night
   adults: number;
   children: number;
+  childAges: (number | null)[];   // one per child, empty until the traveller gives it: sellers price a child by age
   rooms: number;
   want: Want[];
   more: string[];              // what the traveller added in their own words; sellers' data cannot confirm these yet
@@ -58,7 +59,7 @@ export function fixtureData(c: Criteria): Dataset {
 }
 export function hasAnchor(c: Criteria) { return !!c.anchor || !!c.near.trim(); }
 export const EMPTY: Criteria = {
-  place: "", checkIn: null, checkOut: null, datesOpen: false, adults: 0, children: 0, rooms: 1,
+  place: "", checkIn: null, checkOut: null, datesOpen: false, adults: 0, children: 0, childAges: [], rooms: 1,
   want: [], more: [], budget: null, budgetPer: "total", anchor: null, near: "", walk: null,
 };
 // A search read from a link written before a field existed is completed with the empty values.
@@ -69,6 +70,9 @@ export function tidy(raw: Partial<Criteria> & { who?: unknown }): Criteria {
   c.want = Array.isArray(c.want) ? c.want.filter((w) => w in WANT_LABEL) : [];
   c.budgetPer = c.budgetPer === "night" ? "night" : "total";
   c.rooms = Math.max(1, Number(c.rooms) || 1);
+  c.children = Math.max(0, Math.min(8, Math.round(Number(c.children) || 0)));
+  const ages = Array.isArray(c.childAges) ? c.childAges : [];
+  c.childAges = Array.from({ length: c.children }, (_, i) => { const a = ages[i]; return typeof a === "number" && a >= 0 && a <= 17 ? Math.round(a) : null; });
   return c;
 }
 // The budget as a whole-stay total, whichever way it was typed.
@@ -157,16 +161,42 @@ export function cancelLabel(o: Offer) { return o.free === true ? "Free cancellat
 export function ten(s: Stay) { return s.rating == null ? null : s.scale === 5 ? s.rating * 2 : s.rating; }
 export function ratingText(s: Stay) { return s.rating == null ? "No rating" : s.scale === 5 ? `${s.rating.toFixed(1)} of 5` : s.rating.toFixed(1); }
 
+// The ages of the children, once every one is given.
+export function agesOf(c: Criteria): number[] { return (c.childAges ?? []).slice(0, c.children).filter((a): a is number => typeof a === "number"); }
+// Live: sellers are asked for the whole party and every room, so their total is the price of the stay.
+// A seller that prices one room at a time is marked, and only its total is multiplied by the rooms asked for.
 export function priceOf(o: Offer, c: Criteria) {
-  if (o.total != null) return Math.round(o.total * Math.max(1, c.rooms));   // live: the seller's total for one room, times the rooms asked
+  if (o.total != null) return Math.round(o.total * (o.perRoom ? Math.max(1, c.rooms) : 1));
   const perRoom = c.datesOpen ? (o.base3 ?? 0) / 3 : ((o.base3 ?? 0) / 3) * weight(c);
   return Math.round(perRoom * Math.max(1, c.rooms));
 }
 export function perRoomNeed(c: Criteria) { return Math.ceil((c.adults + c.children) / Math.max(1, c.rooms)); }
 export function roomsNeeded(c: Criteria, sleeps: number) { return Math.ceil((c.adults + c.children) / sleeps); }
 // Party fit is a hard check. A price whose room is not named was priced by the seller for the party that was searched.
-export function fitsParty(room: Room, o: Offer, need: number) { return (room.sleeps == null || room.sleeps >= need) && (o.pricedFor == null || o.pricedFor >= need); }
-export function holds(room: Room, o: Offer, need: number) { const n = Math.min(room.sleeps ?? Infinity, o.pricedFor ?? Infinity); return Number.isFinite(n) ? Math.max(1, n) : need; }
+// What one room must hold. An Airbnb listing is one place for everyone, so it must hold the whole party.
+export function needFor(room: Room, c: Criteria) { return room.from === "Airbnb" ? c.adults + c.children : perRoomNeed(c); }
+// A seller that prices one room at a time must also show enough of that room left, where it says how many.
+export function enoughLeft(o: Offer, c: Criteria) { return !o.perRoom || o.left == null || o.left >= Math.max(1, c.rooms); }
+export function fitsParty(room: Room, o: Offer, c: Criteria) { const need = needFor(room, c); return (room.sleeps == null || room.sleeps >= need) && (o.pricedFor == null || o.pricedFor >= need) && enoughLeft(o, c); }
+export function holds(room: Room, o: Offer, c: Criteria) { const need = needFor(room, c); const n = Math.min(room.sleeps ?? Infinity, o.pricedFor ?? Infinity); return Number.isFinite(n) ? Math.max(1, n) : need; }
+// The words beside a total. With more than one room it says whether the seller priced them together.
+// A rental or an Airbnb listing is one place for everyone, so its total is never called a total for rooms.
+export function totalWord(o: Offer, rooms: number, perNight: boolean, rental = false) {
+  if (perNight) return "a night";
+  if (!(rooms > 1) || o.total == null) return "total";
+  if (o.perRoom) return `for ${rooms} rooms, priced one room at a time`;
+  return rental || o.seller === "Airbnb" ? "total for the whole place" : `total for ${rooms} rooms`;
+}
+// What the seller's link tells the seller. It is shown before the traveller agrees to open it.
+export function linkCarries(o: Offer, c: Criteria) {
+  const need = perRoomNeed(c); const many = c.rooms > 1;
+  const who = c.children > 0 ? "your guests with each child's age" : "your guests";
+  if (o.perRoom && many && o.seller !== "Booking.com")
+    return `${o.seller} prices one room at a time. This link tells it the stay, your dates and one room for ${need} guest${need === 1 ? "" : "s"}. Set ${c.rooms} rooms there before you book.`;
+  if (o.perRoom && many)
+    return `This link tells ${o.seller} the stay, your dates, ${who} and your ${c.rooms} rooms. Roam read its price one room at a time, so check the total for ${c.rooms} rooms there.`;
+  return `This link tells ${o.seller} the stay, your dates${many && o.seller !== "Airbnb" ? `, ${who} and your ${c.rooms} rooms` : ` and ${who}`}.`;
+}
 export function partyReason(c: Criteria, sleeps: number) {
   const need = roomsNeeded(c, sleeps);
   return `Sleeps ${sleeps}. You are ${partyLabel(c)} in ${c.rooms} room${c.rooms === 1 ? "" : "s"}. ${need} rooms needed.`;
@@ -220,6 +250,7 @@ export function missingOf(c: Criteria) {
   if (!c.place.trim()) m.push("a place");
   if (!c.datesOpen && !(c.checkIn && c.checkOut)) m.push("dates");
   if (!c.adults) m.push("adults");
+  if (c.children > 0 && agesOf(c).length < c.children) m.push(c.children === 1 ? "your child's age" : "each child's age");
   return m;
 }
 
@@ -230,6 +261,8 @@ export function precheck(c: Criteria, live: boolean): { state: "need" | "invalid
   if (!c.datesOpen && nightsOf(c) < 1) return { state: "invalid", missing, reason: "Check-out is not after check-in." };
   if (live && c.datesOpen) return { state: "invalid", missing, reason: "A live price needs dates. Add your dates to search this place." };
   if (live && nightsOf(c) > 30) return { state: "invalid", missing, reason: "A stay can be searched for up to 30 nights." };
+  if (live && c.rooms > c.adults) return { state: "invalid", missing, reason: `Each room needs an adult. You asked for ${c.rooms} rooms and ${c.adults} adult${c.adults === 1 ? "" : "s"}.` };
+  if (live && c.adults + c.children > 16) return { state: "invalid", missing, reason: "A search can hold up to 16 guests." };
   return { state: "go", missing };
 }
 export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean } = {}, d: Dataset = fixtureData(c)): Result {
@@ -240,7 +273,7 @@ export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean
   if (pre.state === "invalid") return { ...base, state: "invalid", reason: pre.reason };
   if (d.live && !d.stays.length) return { ...base, state: "none", reason: `No seller returned a stay in ${c.place.trim()} for these dates.` };
 
-  const need = perRoomNeed(c); const cap = budgetTotal(c);
+  const cap = budgetTotal(c);
   const fits: Row[] = []; const maybe: Row[] = []; const aside: Row[] = [];
   for (const stay of d.stays) {
     const live = stay.offers.filter((o) => o.status === "ok" && (d.live || !failed.includes(o.seller)));
@@ -254,11 +287,16 @@ export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean
         others: d.live ? new Set(live.filter((x) => site(x) !== site(o)).map(site)).size : new Set(live.filter((x) => x.room === o.room && x !== o).map((x) => x.seller)).size, ...extra };
     };
     if (!live.length) { continue; }
-    const sized = live.filter((o) => fitsParty(room(o), o, need));
+    const sized = live.filter((o) => fitsParty(room(o), o, c));
     if (!sized.length) {
       // Party fit is a hard check: a room that sleeps too few is never offered.
-      const big = [...live].sort((a, b) => holds(room(b), b, need) - holds(room(a), a, need) || priceOf(a, c) - priceOf(b, c))[0];
-      const sleeps = holds(room(big), big, need); const n = roomsNeeded(c, sleeps);
+      const big = [...live].sort((a, b) => holds(room(b), b, c) - holds(room(a), a, c) || priceOf(a, c) - priceOf(b, c))[0];
+      const sleeps = holds(room(big), big, c); const n = roomsNeeded(c, sleeps);
+      // The room is large enough, but the seller shows fewer of it left than the rooms asked for.
+      if (sleeps >= needFor(room(big), c) && !enoughLeft(big, c)) {
+        aside.push(mk(big, { reasons: [`${big.seller} shows ${big.left} of this room left. You asked for ${c.rooms} rooms.`] }));
+        continue;
+      }
       aside.push(mk(big, { reasons: [partyReason(c, sleeps)], bend: { label: `Search ${n} rooms`, patch: { rooms: n } } }));
       continue;
     }
@@ -356,7 +394,6 @@ export type SellerLine = {
   note: string; best: boolean;
 };
 export function sellerLines(stay: Stay, c: Criteria, failed: string[] = [], d: Dataset = fixtureData(c)): SellerLine[] {
-  const need = perRoomNeed(c);
   const out: SellerLine[] = [];
   const sites = Array.from(new Set(stay.offers.map((o) => o.seller + "|" + (o.via ?? ""))));
   for (const site of sites) {
@@ -368,13 +405,13 @@ export function sellerLines(stay: Stay, c: Criteria, failed: string[] = [], d: D
       const room = stay.rooms.find((r) => r.id === o.room)!;
       const j = judge(stay, room, o, c, d);
       const roomFails = j.fails.filter((f) => f.subject === "room");
-      const small = !fitsParty(room, o, need);
+      const small = !fitsParty(room, o, c);
       const unknown = roomFails.length > 0 && roomFails.every((f) => f.unknown);
       return { o, room, small, roomFails, unknown, total: priceOf(o, c) };
     }).sort((a, b) => Number(a.small) - Number(b.small) || a.roomFails.length - b.roomFails.length || a.total - b.total)[0];
     const verdict = judged.small ? "small" : !judged.roomFails.length ? "fits" : judged.unknown ? "cannot" : "fails";
     const lack = (k: string) => (k === "queen" ? "bed size" : k === "bath" ? "bathroom" : "cancellation") + " not stated";
-    const note = verdict === "small" ? (judged.room.sleeps != null && judged.room.sleeps < need ? `Sleeps ${judged.room.sleeps}, too small for ${partyLabel(c)}` : `Priced for ${judged.o.pricedFor} guest${judged.o.pricedFor === 1 ? "" : "s"}, not for ${partyLabel(c)}`)
+    const note = verdict === "small" ? (!enoughLeft(judged.o, c) ? `${judged.o.left} of this room left, you asked for ${c.rooms} rooms` : judged.room.sleeps != null && judged.room.sleeps < needFor(judged.room, c) ? `Sleeps ${judged.room.sleeps}, too small for ${partyLabel(c)}` : `Priced for ${judged.o.pricedFor} guest${judged.o.pricedFor === 1 ? "" : "s"}, not for ${partyLabel(c)}`)
       : verdict === "fits" ? (judged.room.id === "_" ? "Priced for your party. The room is not named." : "Fits what you asked")
       : verdict === "cannot" ? `Cannot judge: ${judged.roomFails.filter((f) => f.unknown).map((f) => lack(f.key)).join(", ")}`
       : `Does not fit: ${judged.roomFails.filter((f) => !f.unknown).map((f) => f.actual.replace(/^has |^is /, "")).join(", ")}`;

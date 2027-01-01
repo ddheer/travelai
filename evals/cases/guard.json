@@ -98,6 +98,36 @@
    "how": "A room read is made without the bed request. The answer service must not be called, so the extra cost is not incurred."
   },
   {
+   "id": "g-21",
+   "rule": "Every seller is asked for the whole party and every room.",
+   "how": "A stay is read for 7 adults and a child of 9 in 2 rooms. What each seller was sent is compared with that party. Expedia has no rooms field, so it must be sent one room and nothing more."
+  },
+  {
+   "id": "g-22",
+   "rule": "A price for one room is marked as one room's, and is never compared with a price for all rooms.",
+   "how": "Booking.com's room list prices one room at a time. With 2 rooms asked, each room price must be marked, carry the price for both rooms beside it, carry the rooms left, and say so in plain words. Tax must not be judged from the all-rooms search price."
+  },
+  {
+   "id": "g-23",
+   "rule": "A seller with no price for the whole party shows no price.",
+   "how": "Trivago lists the stay but has no price for 8 guests in 2 rooms, as it did for the Milan stay a tester reported. No Trivago price may be shown."
+  },
+  {
+   "id": "g-24",
+   "rule": "A request that gives guests alone works as before.",
+   "how": "A stay is read with guests alone, as older links send it. Each seller must be asked for that many adults in one room, and no price may be marked as one room's."
+  },
+  {
+   "id": "g-25",
+   "rule": "A party no seller can be asked for is refused before any seller is asked.",
+   "how": "More rooms than adults, a child of 18, no adults, 7 rooms, 17 guests and an age that is not a number are each sent. Each must be refused. A valid party must be accepted."
+  },
+  {
+   "id": "g-26",
+   "rule": "The app does not multiply a price that already covers every room.",
+   "how": "A seller total for 2 rooms must be shown as it is. Only a price marked as one room's is multiplied by the rooms asked for, and its label and the link statement must say so."
+  },
+  {
    "id": "g-17",
    "rule": "A test run reaches no seller and costs nothing.",
    "how": "The network is switched off for the run and every seller call is counted. No call may have left the machine."

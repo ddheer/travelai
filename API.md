@@ -17,7 +17,10 @@ This version searches and quotes. It does not hold, book or take payment.
 |---|---|---|
 | `city` | Yes | City and country, for example "Lisbon, Portugal". |
 | `check_in`, `check_out` | Yes | Dates as `YYYY-MM-DD`, 1 to 30 nights apart. |
-| `guests` | No | Adults, 1 to 16. Default 2. |
+| `adults` | No | Adults in the whole party, 1 to 16. Default 2. |
+| `children_ages` | No | The age of each child, 0 to 17, up to 8. Sellers price a child by age. |
+| `rooms` | No | Rooms, 1 to 6, and no more than the adults. Default 1. |
+| `guests` | No | Older field: adults in one room. Used when `adults` is not sent. |
 | `near` | No | A landmark, area or address to stay near. Distances are measured to it. Without it, distances are measured to the city centre. A typed place that the map does not find is never replaced by the centre: see `place.anchor_state`. |
 | `anchor_point` | No | `latitude`, `longitude` and an optional `label`: the point to measure to, when the visitor confirmed a match or gave coordinates for the place they typed. |
 | `within_miles` | No | Leave out stays farther than this from the anchor. |
@@ -70,7 +73,10 @@ Rechecks one stay across its sellers before the traveller decides. The search re
 | `name` | Yes | The stay's name, as returned by the search. |
 | `city` | No | City and country. Expedia needs it, and it stops a stay of the same name in another city from being matched. |
 | `check_in`, `check_out` | Yes | Dates as `YYYY-MM-DD`. |
-| `guests` | No | Adults. Default 2. |
+| `adults` | No | Adults in the whole party, 1 to 16. Default 2. |
+| `children_ages` | No | The age of each child, 0 to 17, up to 8. Sellers price a child by age. |
+| `rooms` | No | Rooms, 1 to 6, and no more than the adults. Default 1. |
+| `guests` | No | Older field: adults in one room. Used when `adults` is not sent. |
 | `sellers` | No | Limit the checks, for example `["Booking.com","Trivago"]`. Default: all three. |
 | `booking_property_id` | No | Booking.com's own number for the property, as the search returned it. The rooms are then opened by this number. |
 | `airbnb_listing_id` | No | Airbnb's own number for the listing, as the search returned it. The listing page is then read for its beds, bathroom and guest limit. |
@@ -177,3 +183,7 @@ The click log is one line of JSON on the server's own log: `event`, `at`, `selle
 `lib/links.js` holds one row per seller: seller, addresses, network, programme status, ids, link template, commission and terms. An affiliate link is built only when a row's status is `active` and it has a template. Every other row gives a plain link. To add a programme, fill in that row's status, ids and template: `{url}` is the encoded seller page, `{sub}` is the sub-tracking value, and each id has its own `{name}`.
 
 The search, the quote and the page's ranking never read the registry. `GET /api/status` gives the page only the list of seller addresses (`link_hosts`), so that it can send seller links through `/go`. A link is built after the pick is made, when the traveller selects a seller.
+
+## The party and the rooms
+
+Every seller is asked for the whole party and every room, and a seller's total is shown as the seller gives it. Two sources price one room at a time: Expedia hotels, which have no rooms field, and Booking.com's room list. When more than one room is asked for, their prices carry `per_room: true`, and `stay_total_usd` gives that price times the rooms asked for, which is the figure used for ordering. A Booking.com room rate also carries `rooms_left`, the number of that room it shows as left, or null. With more than one room the Booking.com tax comparison is not made, because its search price covers all the rooms and each room total covers one. `query.party` in the answer states the party that was asked for. The links returned are the sellers' own, as they return them for that party; the app does not build or edit them.

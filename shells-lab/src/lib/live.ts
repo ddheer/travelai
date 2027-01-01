@@ -1,7 +1,7 @@
 "use client";
 // The live search: the existing Roam API, called as it is. Nothing here ranks, and nothing here builds a seller link.
 // The passcode the Roam app already keeps in this browser is read, never written. One typed on this page is held in memory only.
-import { Criteria, Dataset, perRoomNeed } from "./engine";
+import { Criteria, Dataset, agesOf } from "./engine";
 import { Offer, Room, Stay } from "./fixture";
 
 const PASS_KEY = "roam-stays-pass";
@@ -69,14 +69,16 @@ function clock(iso: string) {
 }
 
 export function fetchKey(c: Criteria) {
-  return [c.place.trim().toLowerCase(), c.checkIn, c.checkOut, perRoomNeed(c), c.near.trim().toLowerCase()].join("|");
+  return [c.place.trim().toLowerCase(), c.checkIn, c.checkOut, c.adults, agesOf(c).join("."), c.rooms, c.near.trim().toLowerCase()].join("|");
 }
 
-// One search of every connected source. The price is asked for one room and the guests that room must hold.
+// The party as every seller is asked for it: adults, the age of each child, and rooms.
+export function partyOf(c: Criteria) { const ages = agesOf(c); return { adults: c.adults, rooms: Math.max(1, c.rooms), ...(ages.length ? { children_ages: ages } : {}) }; }
+// One search of every connected source, for the whole party and every room.
 // With sources, only those sellers are asked: used for the first prices while the slower sellers are still being read.
 export async function liveSearch(c: Criteria, stage: (text: string) => void, sources?: string[]): Promise<Dataset> {
   const near = c.near.trim();
-  const j = await api("search", { city: c.place.trim(), check_in: c.checkIn, check_out: c.checkOut, guests: Math.min(16, perRoomNeed(c)), ...(near ? { near } : {}), ...(sources ? { sources } : {}) });
+  const j = await api("search", { city: c.place.trim(), check_in: c.checkIn, check_out: c.checkOut, ...partyOf(c), ...(near ? { near } : {}), ...(sources ? { sources } : {}) });
   const seen = new Set<string>(); const stays: Stay[] = []; let dropped = 0;
   for (const x of (j.stays ?? []) as any[]) {
     const offers: Offer[] = []; const sites = new Set<string>(); let ab: Room | null = null; let aid = "";
@@ -87,7 +89,7 @@ export async function liveSearch(c: Criteria, stage: (text: string) => void, sou
       const notes = Array.isArray(p.notes) ? p.notes.map(String) : [];
       const mine = s.seller === "Airbnb" && !s.via && p.airbnb && /^\d{1,24}$/.test(String(p.airbnb.listing_id ?? "")) ? p.airbnb : null;
       if (mine) { ab = airbnbRoom(mine); aid = String(mine.listing_id); }
-      offers.push({ ...s, room: mine ? AB : "_", total: p.total_usd, taxIn: p.tax_included === true ? true : p.tax_included === false ? false : null, checked: false, free: mine?.free_cancellation === true ? true : freeOf(notes), url: String(p.url ?? ""), notes, status: "ok" });
+      offers.push({ ...s, room: mine ? AB : "_", total: p.total_usd, taxIn: p.tax_included === true ? true : p.tax_included === false ? false : null, checked: false, free: mine?.free_cancellation === true ? true : freeOf(notes), url: String(p.url ?? ""), notes, status: "ok", ...(p.per_room === true ? { perRoom: true } : {}) });
     }
     if (!offers.length || typeof x.latitude !== "number" || typeof x.longitude !== "number") { dropped++; continue; }
     let id = slug(String(x.name ?? "")); for (let n = 2; seen.has(id); n++) id = slug(String(x.name ?? "")) + "-" + n; seen.add(id);
@@ -143,7 +145,7 @@ const IDENTITY: Record<string, string> = {
 
 // Rechecks one stay. The quick form reads the rooms at Booking.com. The full form also asks the other sellers again.
 export async function liveQuote(d: Dataset, stay: Stay, c: Criteria, full: boolean): Promise<Stay> {
-  const body: Record<string, unknown> = { name: stay.name, city: c.place.trim(), check_in: c.checkIn, check_out: c.checkOut, guests: Math.min(16, perRoomNeed(c)), latitude: stay.lat, longitude: stay.lng };
+  const body: Record<string, unknown> = { name: stay.name, city: c.place.trim(), check_in: c.checkIn, check_out: c.checkOut, ...partyOf(c), latitude: stay.lat, longitude: stay.lng };
   if (stay.ref?.bid) { body.booking_property_id = stay.ref.bid; if (stay.ref.bbt) body.booking_search_usd = stay.ref.bbt; }
   if (d.at) { body.anchor_latitude = d.at.lat; body.anchor_longitude = d.at.lng; }
   const aid = stay.ref?.aid;
@@ -179,7 +181,7 @@ export function applyQuote(stay: Stay, q: any, full: boolean): Stay {
       const free = rates.find((x) => x.free_cancellation === true);
       for (const x of free && free !== rates[0] ? [rates[0], free] : [rates[0]])
         offers.push({ seller: "Booking.com", sellerRoom: String(r.room ?? ""), room: id, total: x.total_usd, taxIn: x.tax_included === true ? true : null, checked: true,
-          free: x.free_cancellation === true ? true : x.free_cancellation === false ? false : null, pricedFor: num(x.priced_for_guests), url: String(x.url ?? ""), status: "ok" });
+          free: x.free_cancellation === true ? true : x.free_cancellation === false ? false : null, pricedFor: num(x.priced_for_guests), url: String(x.url ?? ""), status: "ok", ...(x.per_room === true ? { perRoom: true, left: num(x.rooms_left) } : {}) });
     });
     if (rooms.length > base) offers = offers.filter((o) => !(o.seller === "Booking.com" && !o.via && o.room === "_"));   // the room prices replace the headline price
   } else if (!src) note = "";   // Booking.com was not asked: this stay is one Airbnb listing
@@ -187,13 +189,19 @@ export function applyQuote(stay: Stay, q: any, full: boolean): Stay {
   if (full && Array.isArray(q?.offers)) {
     const again = (q.offers as any[]).filter((o) => o.level === "stay" && typeof o.total_usd === "number" && o.total_usd > 0);
     for (const from of ["Trivago", "Expedia"]) {
-      const mine = again.filter((o) => o.found_on === from); if (!mine.length) continue;
+      const mine = again.filter((o) => o.found_on === from);
+      if (!mine.length) {
+        // The seller answered for this stay and has no price for this party now, so its earlier price is not kept.
+        const s = ((q?.sources ?? []) as any[]).find((x) => x.name === from);
+        if (s && s.ok === true && s.name_matches === true) offers = offers.filter((o) => o.seller !== from);
+        continue;
+      }
       const old = offers.filter((o) => o.seller === from); offers = offers.filter((o) => o.seller !== from);
       for (const o of mine) {
         const via = from === "Trivago" ? (/own site/i.test(String(o.seller)) ? "the stay's own site" : String(o.seller)) : undefined;
         const was = old.find((p) => (p.via ?? "") === (via ?? ""));
         offers.push({ seller: from, via, room: "_", total: o.total_usd, taxIn: o.tax_included === true ? true : was?.taxIn ?? null, checked: false,
-          free: o.free_cancellation === true ? true : o.free_cancellation === false ? false : null, url: String(o.url ?? ""), notes: Array.isArray(o.terms) ? o.terms.map(String) : [], status: "ok" });
+          free: o.free_cancellation === true ? true : o.free_cancellation === false ? false : null, url: String(o.url ?? ""), notes: Array.isArray(o.terms) ? o.terms.map(String) : [], status: "ok", ...(o.per_room === true ? { perRoom: true } : {}) });
       }
     }
   }

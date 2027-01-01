@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CardCheck } from "@/components/roam/cards";
 import { Memberships } from "@/components/roam/memberships";
 import { Footer, Header, StayPhoto, useSearch } from "@/components/roam/shell";
-import { cancelLabel, dateLabel, guestLabel, missingOf, money, roomFacts, sellerLines, sellerName, taxLabel } from "@/lib/engine";
+import { cancelLabel, dateLabel, guestLabel, linkCarries, missingOf, money, roomFacts, sellerLines, sellerName, taxLabel } from "@/lib/engine";
 import { PATHS, approvedRequest, route } from "@/lib/routing";
 import { dataOf, isLive, query, roam } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -75,7 +75,7 @@ export default function BookPage() {
   const r = line ? route(line.offer.seller, line.offer.via) : null;
   const was = key ? base[key] : undefined;
   const changed = line?.total != null && was !== undefined && was !== line.total;
-  const reading = live && (s.pending || s.first);
+  const reading = live && (s.pending || s.first || (!!stay && s.quoting.includes(stay.id)));
   const sawN = /^\d{2,6}$/.test(saw.replace(/[$,\s]/g, "")) ? Number(saw.replace(/[$,\s]/g, "")) : null;
   const request = line && r ? approvedRequest({ stay: stay.name, place: c.place.trim(), dates: dateLabel(c), guests: guestLabel(c), room: line.room!.id === "_" ? "the room at this price; the seller did not name it" : roomFacts(line.room!), total: `${money(line.total!)}, ${taxLabel(line.offer)}`, seller: r.seller }) : "";
   const full = line ? sellerName(line.offer) : "";
@@ -102,7 +102,7 @@ export default function BookPage() {
                   {line.offer.via && <p className="mt-1 text-sm text-muted-foreground">{site} passes you to {r.seller}, which takes the booking.</p>}
                   <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" role="status">
                     <span><b className="num text-base">{money(line.total!)}</b> <span className="text-muted-foreground">read at {d.readTime}{live ? "" : " · sample data"}</span></span>
-                    {live && <Button variant="outline" className="h-10" onClick={() => roam.again()}><RefreshCw aria-hidden className={cn(reading && "animate-spin")} />{reading ? "Reading the price again" : "Read the price again"}</Button>}
+                    {live && <Button variant="outline" className="h-10" disabled={!!reading} onClick={() => roam.reread(stay.id)}><RefreshCw aria-hidden className={cn(reading && "animate-spin")} />{reading ? "Reading the price again" : "Read the price again"}</Button>}
                   </div>
                   {changed ? (
                     <div role="alert" className="mt-3 rounded-lg border border-warn/50 bg-card p-3">
@@ -121,7 +121,7 @@ export default function BookPage() {
                     </Button>
                   ) : ask ? (
                     <div role="group" aria-label="Before you go" className="mt-3 rounded-lg border bg-muted/50 p-3">
-                      <p className="text-sm font-medium">This link tells {r.seller} the stay, your dates and the number of guests.</p>
+                      <p className="text-sm font-medium">{linkCarries(line.offer, c)}</p>
                       <p className="mt-1 text-sm text-muted-foreground">Nothing else about you leaves Roam. {r.tracked ? "Roam adds its own reference so a booking can be credited to it." : "It carries no reference from Roam."}</p>
                       <div className="mt-3 flex flex-wrap gap-2">
                         <Button asChild className="h-11 px-5"><a href={href} target="_blank" rel="noopener" onClick={() => { setAgreed((x) => [...x, key]); open(full); }}>Agree and {r.button.charAt(0).toLowerCase() + r.button.slice(1)}<ExternalLink aria-hidden /><span className="sr-only">, opens in a new tab</span></a></Button>
@@ -162,6 +162,11 @@ export default function BookPage() {
                     <CardCheck bare stayName={stay.name} cash={best?.total ?? line?.total ?? null} cashSeller={best ? sellerName(best.offer) : full} onOpen={open} />
                   </Way>
                 </div>
+              ) : searchable && live ? (
+                <div role="status" className="px-4 pb-4 pt-2 text-sm md:px-5">
+                  <p>{reading ? "Reading the price again." : "No seller Roam asked has a price for this stay for your dates, guests and rooms now."}</p>
+                  {!reading && <Button asChild variant="outline" className="mt-3 h-11 px-5"><Link href={"/results/" + query()}>See the results again</Link></Button>}
+                </div>
               ) : <p className="px-4 pb-4 pt-2 text-sm text-muted-foreground md:px-5">Add dates and guests in the search to see the seller, room and total here.</p>}
               {line && r && <p className="border-t px-4 py-3 text-[13px] text-foreground/70 md:px-5">Whichever you choose, you sign in and approve the payment yourself. Roam asks before any trip detail is passed on, and it stops if the price changes.</p>}
             </section>
@@ -186,7 +191,7 @@ export default function BookPage() {
                       {sawN === line.total ? `The same total Roam read: ${money(line.total!)}.` : `${money(Math.abs(sawN - line.total!))} ${sawN > line.total! ? "more" : "less"} than the ${money(line.total!)} Roam read at ${d.readTime}.${sawN > line.total! && answer === "no" ? " Another seller may now be lower." : ""}`}
                     </p>
                   )}
-                  {sawN !== null && sawN > line.total! && answer === "no" && live && <Button variant="outline" className="mt-2 h-10" onClick={() => roam.again()}><RefreshCw aria-hidden />Read the prices again</Button>}
+                  {sawN !== null && sawN > line.total! && answer === "no" && live && <Button variant="outline" className="mt-2 h-10" onClick={() => roam.reread(stay.id)}><RefreshCw aria-hidden />Read the prices again</Button>}
                 </div>
               )}
               {answer === "yes" && !booked && (
@@ -239,7 +244,7 @@ export default function BookPage() {
                   <Item k="Price read" v={<span className="num">{d.readTime}{live ? "" : " · sample data"}</span>} />
                 </dl>
               ) : (
-                <p className="border-t p-4 text-sm text-muted-foreground">Add dates and guests in the search to see the room, total and seller here.</p>
+                <p className="border-t p-4 text-sm text-muted-foreground">{searchable && live ? "No price to show for this stay now." : "Add dates and guests in the search to see the room, total and seller here."}</p>
               )}
             </div>
           </aside>

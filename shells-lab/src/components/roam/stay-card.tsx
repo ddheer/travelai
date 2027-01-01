@@ -4,7 +4,7 @@ import { motion } from "motion/react";
 import { Check, CircleHelp, Clock, Footprints, Home, Star, X, CalendarCheck, CalendarX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Row, cancelLabel, dateLabel, guestLabel, money, nightsOf, ratingText, sellerName, taxLabel } from "@/lib/engine";
+import { Row, cancelLabel, dateLabel, guestLabel, money, nightsOf, ratingText, sellerName, taxLabel, totalWord } from "@/lib/engine";
 import { query, roam, useRoam } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { StayPhoto } from "./shell";
@@ -38,7 +38,7 @@ export function Price({ row, className }: { row: Row; className?: string }) {
     <div className={cn("num leading-tight", className)}>
       <p>
         <span className="font-heading text-2xl v2:text-3xl">{money(row.total)}</span>
-        <span className={cn("ml-1.5 text-[13px]", row.offer.taxIn ? "text-muted-foreground" : "font-medium text-warn")}>{row.perNight ? "a night" : row.rooms > 1 && row.offer.total != null ? `total for ${row.rooms} rooms` : "total"} · {taxLabel(row.offer)}</span>
+        <span className={cn("ml-1.5 text-[13px]", row.offer.taxIn ? "text-muted-foreground" : "font-medium text-warn")}>{totalWord(row.offer, row.rooms, row.perNight, row.stay.type === "rental")} · {taxLabel(row.offer)}</span>
       </p>
       {/* The same price by the night, with the dates and guests it was read for. */}
       {!row.perNight && n > 0 && (

@@ -1,5 +1,6 @@
 'use strict';
 const { send, sendError, readJson, passcodeOk } = require('../lib/http');
+const { readParty } = require('../lib/party');
 const { search } = require('../lib/search');
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -15,7 +16,6 @@ module.exports = async function (req, res) {
     near: String(b.near || '').replace(/\s+/g, ' ').trim().slice(0, 160),
     check_in: String(b.check_in || ''),
     check_out: String(b.check_out || ''),
-    guests: Math.round(Number(b.guests === undefined ? 2 : b.guests)),
     within_miles: Number(b.within_miles) > 0 ? Math.min(50, Number(b.within_miles)) : 0,
     limit: Number(b.limit) > 0 ? Math.min(200, Math.round(Number(b.limit))) : 0,
     sources: Array.isArray(b.sources) ? b.sources.filter(function (n) { return NAMES.indexOf(n) >= 0; }) : []
@@ -30,7 +30,10 @@ module.exports = async function (req, res) {
   if (!DATE.test(q.check_in) || !DATE.test(q.check_out)) return sendError(res, 400, 'bad_request', 'check_in and check_out are needed as YYYY-MM-DD.');
   const n = Math.round((Date.parse(q.check_out + 'T00:00:00Z') - Date.parse(q.check_in + 'T00:00:00Z')) / 86400000);
   if (!(n >= 1 && n <= 30)) return sendError(res, 400, 'bad_request', 'check_out must be 1 to 30 nights after check_in.');
-  if (!(q.guests >= 1 && q.guests <= 16)) return sendError(res, 400, 'bad_request', 'guests must be 1 to 16.');
+  // The party: adults, the age of each child, and rooms. "guests" alone is still read, as adults in one room.
+  const who = readParty(b);
+  if (who.error) return sendError(res, 400, 'bad_request', who.error);
+  Object.assign(q, who);
   if (Array.isArray(b.sources) && b.sources.length && !q.sources.length) return sendError(res, 400, 'bad_request', 'sources may hold: ' + NAMES.join(', ') + '.');
   try {
     send(res, 200, await search(q));

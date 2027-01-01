@@ -14,7 +14,7 @@ import { PlaceWash } from "@/components/roam/room-backdrop";
 import { usePlaceScene } from "@/lib/scene";
 import { Footer, Header, Photo, StayPhoto, useSearch, useWide } from "@/components/roam/shell";
 import { CircleBadge } from "@/components/roam/stay-card";
-import { Row, SellerLine, sameTrip, cancelLabel, dateLabel, fitsParty, guestLabel, holds, judge, missingOf, money, partyLabel, partyReason, perRoomNeed, priceOf, ratingText, roomCheck, roomFacts, roomsNeeded, sellerLines, sellerName, taxLabel } from "@/lib/engine";
+import { Row, SellerLine, sameTrip, cancelLabel, dateLabel, fitsParty, guestLabel, holds, judge, missingOf, money, partyLabel, partyReason, priceOf, ratingText, roomCheck, roomFacts, roomsNeeded, totalWord, sellerLines, sellerName, taxLabel } from "@/lib/engine";
 import { ANCHORS, type Stay } from "@/lib/fixture";
 import { dataOf, isLive, query, roam } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -30,7 +30,6 @@ export default function StayPage() {
   const d = dataOf(s);
   const stay = id === null ? null : d.stays.find((x) => x.id === id) ?? (!live && id === "" ? d.stays[0] : null);
   const searchable = missingOf(c).length === 0;
-  const need = perRoomNeed(c);
   const readTime = d.readTime;
 
   // The stay page asks every seller again, once, and reads the rooms.
@@ -44,9 +43,9 @@ export default function StayPage() {
     return stay.rooms.filter((r) => r.id !== "_").map((room) => {
       const offers = stay.offers.filter((o) => o.status === "ok" && o.room === room.id && (d.live || !s.failed.includes(o.seller))).sort((a, b) => priceOf(a, c) - priceOf(b, c));
       const offer = offers[0]; const j = offer ? judge(stay, room, offer, c, d) : { checks: [], fails: [] };
-      return { room, offer, sellers: new Set(offers.map((o) => o.seller)).size, checks: j.checks.filter((k) => k.key === "queen" || k.key === "bath" || k.key === "free"), small: searchable && !!offer && !fitsParty(room, offer, need), total: offer && searchable ? priceOf(offer, c) : null };
+      return { room, offer, sellers: new Set(offers.map((o) => o.seller)).size, checks: j.checks.filter((k) => k.key === "queen" || k.key === "bath" || k.key === "free"), small: searchable && !!offer && !fitsParty(room, offer, c), total: offer && searchable ? priceOf(offer, c) : null };
     }).filter((r) => r.offer);
-  }, [stay, c, d, s.failed, searchable, need]);
+  }, [stay, c, d, s.failed, searchable]);
   const firstOk = rooms.find((r) => !r.small && r.checks.every((k) => k.ok)) ?? rooms.find((r) => !r.small);
   const [picked, setPicked] = useState<string | null>(null);
   const chosen = rooms.find((r) => r.room.id === picked && !r.small) ?? firstOk;
@@ -98,7 +97,7 @@ export default function StayPage() {
               <div className="rounded-xl border bg-card p-4 v2:rounded-none v3:rounded-[10px]">
                 <p className="text-xs uppercase tracking-wide text-muted-foreground">{best.room!.id !== "_" ? "Lowest price for a room that fits" : best.verdict === "fits" && (s.criteria.want.length > 0 || s.criteria.budget) ? "Lowest price that fits what you asked" : "Lowest price for your party"}</p>
                 <p className="num mt-1"><span className="font-heading text-4xl">{money(best.total!)}</span>
-                  <span className={cn("ml-2 text-sm", best.offer.taxIn ? "text-muted-foreground" : "font-medium text-warn")}>{c.datesOpen ? "a night" : c.rooms > 1 && best.offer.total != null ? `total for ${c.rooms} rooms` : "total"} · {taxLabel(best.offer)}</span></p>
+                  <span className={cn("ml-2 text-sm", best.offer.taxIn ? "text-muted-foreground" : "font-medium text-warn")}>{totalWord(best.offer, c.rooms, c.datesOpen, stay.type === "rental")} · {taxLabel(best.offer)}</span></p>
                 <p className="mt-1 text-sm">{roomFacts(best.room!)}</p>
                 <p className="mt-1 text-[13px] text-foreground/70">{sellerName(best.offer)} · {best.room!.id === "_" ? "room not named" : best.offer.checked ? "room checked" : "room not yet checked"} · {cancelLabel(best.offer).toLowerCase()} · read {readTime}</p>
                 <Button asChild className="mt-4 h-12 w-full text-base"><Link href={"/book/" + query({ id: stay.id, seller: sellerName(best.offer) })}>Book this stay</Link></Button>
@@ -174,7 +173,7 @@ export default function StayPage() {
             {!rooms.length && <p className="text-sm text-muted-foreground">{busy ? "Reading the rooms." : stay.quoteNote ?? "No seller named a room for this stay, so no room can be checked against what you asked."}</p>}
             <RadioGroup value={chosen?.room.id ?? ""} onValueChange={setPicked} className="grid gap-3 md:grid-cols-2" aria-label="Rooms">
               {rooms.map((r) => {
-                const sleeps = holds(r.room, r.offer!, need);
+                const sleeps = holds(r.room, r.offer!, c);
                 return (
                   <div key={r.room.id} data-room={r.room.id} className={cn("flex gap-3 rounded-xl border bg-card p-4 v2:rounded-none v3:rounded-[10px]", chosen?.room.id === r.room.id && "border-foreground", r.small && "bg-muted/60")}>
                     <RadioGroupItem value={r.room.id} id={"room-" + r.room.id} disabled={r.small} className="mt-1 size-5" aria-describedby={r.small ? "why-" + r.room.id : undefined} />

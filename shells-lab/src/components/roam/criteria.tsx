@@ -257,6 +257,23 @@ export function SearchFields({ entry }: { entry?: boolean }) {
         <StepField id="f-children" label="Children" value={c.children} min={0} max={6} onChange={(n) => roam.set({ children: n }, { typing: true, label: `${n} child${n === 1 ? "" : "ren"}.` })} />
         <StepField id="f-rooms" label="Rooms" value={c.rooms} min={1} max={4} onChange={(n) => roam.set({ rooms: n }, { typing: true, label: `${n} room${n === 1 ? "" : "s"}.` })} />
       </div>
+      {c.children > 0 && (
+        // Sellers price a child by age, so each age is asked. The fields start empty.
+        <div role="group" aria-label="Age of each child" className="grid grid-cols-3 gap-2 md:grid-cols-6">
+          {Array.from({ length: c.children }, (_, i) => (
+            <Field key={i} label={c.children === 1 ? "Child's age" : `Child ${i + 1} age`} htmlFor={`f-age-${i}`}>
+              <Select id={`f-age-${i}`} value={typeof c.childAges?.[i] === "number" ? String(c.childAges[i]) : ""} onChange={(v) => {
+                const ages = Array.from({ length: c.children }, (_, k) => c.childAges?.[k] ?? null);
+                ages[i] = v === "" ? null : Number(v);
+                roam.set({ childAges: ages }, { typing: true, label: v === "" ? "" : `Child ${i + 1}: ${v === "0" ? "under 1" : v}.` });
+              }}>
+                <option value="">Age</option>
+                {Array.from({ length: 18 }, (_, a) => <option key={a} value={a}>{a === 0 ? "Under 1" : a}</option>)}
+              </Select>
+            </Field>
+          ))}
+        </div>
+      )}
       <div className={cn("grid grid-cols-2 gap-2", walkRow && "md:grid-cols-[2fr_1fr_1.15fr_1fr]")}>
         {walkRow && <>
           <Field label="Walk to" htmlFor="f-walk" className="col-span-2 md:col-span-1"><WalkField c={c} /></Field>

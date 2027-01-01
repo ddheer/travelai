@@ -1,5 +1,6 @@
 'use strict';
 const { send, sendError, readJson, passcodeOk } = require('../lib/http');
+const { readParty } = require('../lib/party');
 const { quote } = require('../lib/quote');
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -16,7 +17,6 @@ module.exports = async function (req, res) {
     city: String(b.city || '').trim().slice(0, 80),
     check_in: String(b.check_in || ''),
     check_out: String(b.check_out || ''),
-    guests: Math.round(Number(b.guests === undefined ? 2 : b.guests)),
     sellers: Array.isArray(b.sellers) ? b.sellers.map(function (x) { return String(x).slice(0, 30); }).slice(0, 6) : null,
     // Booking.com's own number for the property, as the search returned it. The rooms are opened by this number, never by name.
     booking_id: Number.isInteger(b.booking_property_id) && b.booking_property_id > 0 ? b.booking_property_id : 0,
@@ -34,7 +34,10 @@ module.exports = async function (req, res) {
   if (!DATE.test(q.check_in) || !DATE.test(q.check_out)) return sendError(res, 400, 'bad_request', 'check_in and check_out are needed as YYYY-MM-DD.');
   const n = Math.round((Date.parse(q.check_out + 'T00:00:00Z') - Date.parse(q.check_in + 'T00:00:00Z')) / 86400000);
   if (!(n >= 1 && n <= 30)) return sendError(res, 400, 'bad_request', 'check_out must be 1 to 30 nights after check_in.');
-  if (!(q.guests >= 1 && q.guests <= 16)) return sendError(res, 400, 'bad_request', 'guests must be 1 to 16.');
+  // The party: adults, the age of each child, and rooms. "guests" alone is still read, as adults in one room.
+  const who = readParty(b);
+  if (who.error) return sendError(res, 400, 'bad_request', who.error);
+  Object.assign(q, who);
   try {
     send(res, 200, await quote(q));
   } catch (e) {

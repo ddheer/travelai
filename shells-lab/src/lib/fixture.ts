@@ -38,6 +38,8 @@ export type Offer = {
   checked?: boolean;           // room details read on the seller's room page
   free?: boolean | null;       // free cancellation; null: not stated
   pricedFor?: number | null;   // live: the number of guests the seller priced this rate for
+  perRoom?: boolean;           // live: the seller priced one room; the traveller asked for more than one
+  left?: number | null;        // live: how many of this room the seller shows as left, when it says
   url?: string;                // live: the seller's page for this price
   notes?: string[];
   status: "ok" | "noreply" | "notsold";

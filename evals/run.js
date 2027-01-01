@@ -31,11 +31,12 @@ function loadLib(dir) {
   const mcp = require(path.join(dir, 'mcp.js'));
   const real = mcp.callTool;
   let airbnb = {}; try { airbnb = require(path.join(dir, 'airbnb.js')); } catch (e) { airbnb = {}; }
-  const ctx = { answers: {}, listing: '', calls: [] };
+  const ctx = { answers: {}, listing: '', calls: [], inputs: [] };
   mcp.available = function () { return ['Booking.com', 'Trivago', 'Expedia', 'Tripadvisor', 'Apify']; };
   mcp.callTool = async function (source, tool, input) {
     const key = source + '/' + tool;
     ctx.calls.push(key);
+    ctx.inputs.push({ key: key, input: input });
     if (Object.prototype.hasOwnProperty.call(ctx.answers, key)) return JSON.parse(JSON.stringify(ctx.answers[key]));
     if (source === 'Apify') {
       const m = /\/rooms\/(\d+)\?/.exec(String(input && input.query && input.query.url));
@@ -185,7 +186,7 @@ function factorJudge(app, set) {
   });
   set.party.forEach(function (p) {
     const c = crit({ adults: p.adults, children: p.children, rooms: p.rooms });
-    const got = E.fitsParty({ id: 'r0', bed: '', queen: null, bath: null, sleeps: p.sleeps, m2: null }, { seller: 'x', status: 'ok', pricedFor: p.priced_for }, E.perRoomNeed(c));
+    const got = E.fitsParty({ id: 'r0', bed: '', queen: null, bath: null, sleeps: p.sleeps, m2: null }, Object.assign({ seller: 'x', status: 'ok', pricedFor: p.priced_for }, p.per_room ? { perRoom: true, left: p.left == null ? null : p.left } : {}), c);
     out.push({ id: p.id, say: p.say, expect: { fits: p.expect }, got: { fits: got }, ok: got === p.expect });
   });
   set.results.forEach(function (r) { const res = resultOf(app, r); out.push({ id: r.id, say: r.say, waits: r.waits_for || '', expect: r.expect, got: res.got, ok: res.ok }); });
@@ -211,7 +212,7 @@ async function guard(lib, app, sets) {
   const out = [], T = sets.rooms.trip, AMS = { lat: 52.3731, lng: 4.8932 }, PARIS = { lat: 48.8566, lng: 2.3522 };
   const base = { city: T.city, check_in: T.check_in, check_out: T.check_out, guests: 2 };
   const quote = function (q) { return lib.quote(Object.assign({}, base, q)); };
-  const reset = function () { lib.ctx.answers = {}; lib.ctx.listing = ''; lib.ctx.calls = []; };
+  const reset = function () { lib.ctx.answers = {}; lib.ctx.listing = ''; lib.ctx.calls = []; lib.ctx.inputs = []; };
   const add = function (id, ok, detail) { out.push({ id: id, ok: ok === null ? null : !!ok, detail: detail }); };
   const needApp = function (id) { if (app) return true; add(id, null, 'Not run: the app source is not in this folder.'); return false; };
   const E = app && app.engine, L = app && app.live;
@@ -303,7 +304,7 @@ async function guard(lib, app, sets) {
     const c = crit({ adults: 3 }), res = E.evaluate(c, {}, data([s]));
     reset(); const g = await quote({ name: 'Generator Amsterdam', sellers: ['Booking.com'], booking_id: 1670531, booking_listed: 208.43, at: { lat: 52.360994, lng: 4.919036 } });
     const gs = L.applyQuote({ id: 'g', name: 'Generator Amsterdam', rooms: [UNNAMED], offers: [], live: true }, g, false), bed = gs.rooms.filter(function (r) { return r.name === 'Bed in 6-Bed Dormitory Room'; })[0];
-    const bedOffer = bed && gs.offers.filter(function (o) { return o.room === bed.id; })[0], bedFits = bed ? E.fitsParty(bed, bedOffer, 2) : null;
+    const bedOffer = bed && gs.offers.filter(function (o) { return o.room === bed.id; })[0], bedFits = bed ? E.fitsParty(bed, bedOffer, crit({ adults: 2 })) : null;
     add('g-11', q.airbnb && q.airbnb.holds_party === false && !res.pick && res.aside.length === 1 && /Sleeps 2/.test((res.aside[0].reasons || []).join(' ')) && bedFits === false,
       'Listing for 2 with a party of 3: offered ' + (res.pick ? 'yes' : 'no') + '. Reason shown: ' + ((res.aside[0] && res.aside[0].reasons || [])[0] || 'none') + ' One dormitory bed with a party of 2: offered ' + (bedFits ? 'yes' : 'no') + '.');
   }
@@ -351,6 +352,55 @@ async function guard(lib, app, sets) {
     const q20 = await quote({ name: 'Test Hotel', sellers: ['Booking.com'], booking_id: 5, at: AMS });
     const called = lib.ctx.calls.filter(function (c) { return c === 'Booking.com/answer_property_qa_by_ids_v2'; }).length;
     add('g-20', called === 0 && q20.rooms.every(function (r) { return r.beds == null; }), 'Calls to the answer service without the bed request: ' + called + '.');
+  }
+  // g-21 to g-25: the whole party and every room
+  {
+    const sent = function (key) { const x = lib.ctx.inputs.filter(function (i) { return i.key === key; })[0]; return x ? x.input : null; };
+    const TRV = 'Trivago/trivago-accommodation-search', BKG = 'Booking.com/accommodations_room_search', EXP = 'Expedia/search_hotels';
+    const rate = function (total, left) { return { price_total: total, currency: 'USD', cancellation_type: 'free_cancellation', availability_count: left, checkout_url: 'https://www.booking.com/hotel/nl/test.html?highlighted_blocks=1_2_2_0_0' }; };
+    const list = { property_name: 'Test Hotel', property_url: 'https://www.booking.com/hotel/nl/test.html', rooms: [{ name: 'Family Room', max_occupancy: 4, facilities: ['Private bathroom'], rates: [rate(900, 3)] }, { name: 'Last Room', max_occupancy: 4, facilities: ['Private bathroom'], rates: [rate(700, 1)] }] };
+    let partyLib = null; try { partyLib = require(path.join(lib.dir, 'party.js')); } catch (e) { partyLib = null; }
+    if (!partyLib) ['g-21', 'g-22', 'g-23', 'g-24', 'g-25'].forEach(function (id) { add(id, false, 'This version of the code has no party rules.'); });
+    else {
+      reset(); lib.ctx.answers[BKG] = list;
+      const q21 = await quote({ name: 'Test Hotel', city: 'Amsterdam', sellers: ['Booking.com', 'Trivago', 'Expedia'], booking_id: 5, at: AMS, adults: 7, ages: [9], rooms: 2 });
+      const t = sent(TRV) || {}, b = sent(BKG) || {}, e = sent(EXP) || {};
+      const okT = t.adults === 7 && t.rooms === 2 && t.children === 1 && t.children_ages === '9';
+      const okB = b.number_of_adults === 7 && b.number_of_rooms === 2 && JSON.stringify(b.children_ages) === '[9]';
+      const okE = e.adult_count === 4 && e.children_age_list === undefined;
+      add('g-21', okT && okB && okE && q21.query.guests === 8 && q21.query.party.rooms === 2, 'Trivago was sent ' + t.adults + ' adults, child age ' + t.children_ages + ', ' + t.rooms + ' rooms. Booking.com was sent ' + b.number_of_adults + ' adults, child ages ' + JSON.stringify(b.children_ages) + ', ' + b.number_of_rooms + ' rooms. Expedia, which has no rooms field, was sent one room for ' + e.adult_count + '.');
+
+      const rates = []; q21.rooms.forEach(function (r) { r.rates.forEach(function (x) { rates.push(x); }); });
+      const bo = q21.offers.filter(function (o) { return o.seller === 'Booking.com'; });
+      const marked = rates.length === 2 && rates.every(function (x) { return x.per_room === true && x.stay_total_usd === x.total_usd * 2; }) && bo.length === 2 && bo.every(function (o) { return o.per_room === true && o.stay_total_usd === o.total_usd * 2; });
+      const left = bo.map(function (o) { return o.rooms_left; }).sort().join(',') === '1,3';
+      const said = q21.notes.some(function (n) { return /one room at a time/.test(n); });
+      reset(); lib.ctx.answers[BKG] = list;
+      const q22 = await quote({ name: 'Test Hotel', sellers: ['Booking.com'], booking_id: 5, booking_listed: 1500, at: AMS, adults: 7, ages: [9], rooms: 2 });
+      add('g-22', marked && left && said && !q22.tax && q22.rooms.every(function (r) { return r.rates.every(function (x) { return x.tax_included !== true; }); }), 'Room prices marked as one room: ' + rates.filter(function (x) { return x.per_room; }).length + ' of ' + rates.length + '. Rooms left carried: ' + (left ? 'yes' : 'no') + '. Said in plain words: ' + (said ? 'yes' : 'no') + '. Tax judged from the all-rooms search price: ' + (q22.tax ? 'yes' : 'no') + '.');
+
+      reset(); lib.ctx.answers[TRV] = { accommodations: [{ accommodation_name: 'Test Hotel', latitude: AMS.lat, longitude: AMS.lng, accommodation_url: 'https://www.trivago.com/', deals: [] }] };
+      const q23 = await quote({ name: 'Test Hotel', city: 'Amsterdam', sellers: ['Trivago'], at: AMS, adults: 7, ages: [9], rooms: 2 });
+      add('g-23', q23.offers.length === 0 && q23.lowest === null && q23.notes.some(function (n) { return /no seller with a price/.test(n); }), 'Trivago listed the stay with no price for 8 guests in 2 rooms. Prices shown from Trivago: ' + q23.offers.length + '.');
+
+      reset(); lib.ctx.answers[BKG] = list;
+      const q24 = await quote({ name: 'Test Hotel', city: 'Amsterdam', sellers: ['Booking.com', 'Trivago', 'Expedia'], booking_id: 5, at: AMS, guests: 3 });
+      const t4 = sent(TRV) || {}, b4 = sent(BKG) || {}, e4 = sent(EXP) || {};
+      const plain = q24.offers.every(function (o) { return !o.per_room && o.stay_total_usd === undefined; });
+      add('g-24', t4.adults === 3 && t4.rooms === 1 && t4.children === undefined && b4.number_of_adults === 3 && b4.number_of_rooms === 1 && e4.adult_count === 3 && plain && q24.query.guests === 3, 'A request with guests alone: Trivago ' + t4.adults + ' adults in ' + t4.rooms + ' room, Booking.com ' + b4.number_of_adults + ' in ' + b4.number_of_rooms + ', Expedia ' + e4.adult_count + '. Prices marked as one room: ' + q24.offers.filter(function (o) { return o.per_room; }).length + '.');
+
+      const bad = [{ adults: 1, rooms: 2 }, { adults: 2, children_ages: [18] }, { adults: 0 }, { adults: 2, rooms: 7 }, { adults: 10, children_ages: [1, 2, 3, 4, 5, 6, 7] }, { adults: 2, children_ages: 'nine' }];
+      const refused = bad.filter(function (x) { return !!partyLib.readParty(x).error; }).length;
+      const good = partyLib.readParty({ adults: 7, children_ages: [9], rooms: 2 });
+      add('g-25', refused === bad.length && !good.error && good.adults === 7 && good.rooms === 2 && JSON.stringify(good.ages) === '[9]', 'Parties no seller can be asked for that were refused: ' + refused + ' of ' + bad.length + '. A party of 7 adults and a child of 9 in 2 rooms: ' + (good.error ? 'refused' : 'accepted') + '.');
+    }
+  }
+  // g-26: the app does not multiply a price that already covers every room
+  if (needApp('g-26')) {
+    const c = crit({ adults: 4, rooms: 2 });
+    const whole = E.priceOf({ seller: 'Trivago', status: 'ok', total: 999 }, c), one = E.priceOf({ seller: 'Booking.com', status: 'ok', total: 400, perRoom: true }, c);
+    const words = E.totalWord({ total: 400, perRoom: true }, 2, false), carries = E.linkCarries({ seller: 'Expedia', perRoom: true }, c);
+    add('g-26', whole === 999 && one === 800 && /one room at a time/.test(words) && /one room for 2 guests/.test(carries), 'A seller total of $999 for 2 rooms is shown as $' + whole + '. A price of $400 for one room is shown as $' + one + ', labelled “' + words + '”.');
   }
   // g-14, g-15
   if (needApp('g-14')) {
