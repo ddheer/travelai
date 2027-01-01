@@ -99,7 +99,7 @@ export default function StayPage() {
                 <p className="num mt-1"><span className="font-heading text-4xl">{money(best.total!)}</span>
                   <span className={cn("ml-2 text-sm", best.offer.taxIn ? "text-muted-foreground" : "font-medium text-warn")}>{totalWord(best.offer, c.rooms, c.datesOpen, stay.type === "rental")} · {taxLabel(best.offer)}</span></p>
                 <p className="mt-1 text-sm">{roomFacts(best.room!)}</p>
-                <p className="mt-1 text-[13px] text-foreground/70">{sellerName(best.offer)} · {best.room!.id === "_" ? "room not named" : best.offer.checked ? "room checked" : "room not yet checked"} · {cancelLabel(best.offer).toLowerCase()} · read {readTime}</p>
+                <p className="mt-1 text-[13px] text-foreground/70">{sellerName(best.offer)} · {best.room!.id === "_" ? "room not named" : best.offer.checked ? "room checked" : "room not yet checked"} · {cancelLabel(best.offer).toLowerCase()} · price checked {readTime}</p>
                 <Button asChild className="mt-4 h-12 w-full text-base"><Link href={"/book/" + query({ id: stay.id, seller: sellerName(best.offer) })}>Book this stay</Link></Button>
               </div>
             ) : searchable ? (
@@ -160,7 +160,7 @@ export default function StayPage() {
                       <div className="flex items-baseline justify-between gap-3"><span className="font-medium">{sellerName(l.offer)}</span>
                         <span className="num text-right">{l.total !== null ? <><b>{money(l.total)}</b> <span className={cn("text-[13px]", l.offer.taxIn ? "text-muted-foreground" : "text-warn")}>{taxLabel(l.offer)}</span></> : l.note}</span></div>
                       {l.room && <p className="mt-1 text-sm">{roomFacts(l.room)}</p>}
-                      {l.room && <p className={cn("text-[13px]", l.verdict === "fits" ? "text-muted-foreground" : "text-warn")}>{l.best ? (l.room.id === "_" ? "Lowest price" : "Lowest price that fits") : l.note} · {checkedText(stay, l).toLowerCase()} · {cancelLabel(l.offer).toLowerCase()} · read {readTime}</p>}
+                      {l.room && <p className={cn("text-[13px]", l.verdict === "fits" ? "text-muted-foreground" : "text-warn")}>{l.best ? (l.room.id === "_" ? "Lowest price" : "Lowest price that fits") : l.note} · {checkedText(stay, l).toLowerCase()} · {cancelLabel(l.offer).toLowerCase()} · price checked {readTime}</p>}
                       {roomCheck(stay, l.offer, l.room).why && <p className="text-[13px] text-foreground/70">{roomCheck(stay, l.offer, l.room).why}</p>}
                     </li>
                   ))}

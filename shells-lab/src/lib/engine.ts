@@ -1,6 +1,8 @@
 // The criteria engine for the prototype: pure functions, a set of stays in, sections out.
 // The set is either the live search answer or the labelled example. The rules are the same for both.
-// Order rule: fit first, then whole-stay cash total. Commission, points and cards never enter this file.
+// Order rule: fit first, then the best balance of everything the traveller asked for: whole-stay total (tax compared
+// like for like), walk to the place they want to stay near, cancellation terms and rating. The weights are in RANK below.
+// Commission, points and cards never enter this file.
 import { ANCHORS, AnchorId, Offer, READ_TIME, ROUTES, Room, SELLERS, STAYS, Stay } from "./fixture";
 
 export type Want = "queen" | "bath" | "kit" | "r8" | "r9" | "free";
@@ -101,6 +103,8 @@ export type Row = {
   saving?: number; head?: string; body?: string;   // trade-offs
   reasons?: string[]; bend?: Bend;                  // set aside
   others: number;                                   // other sellers with a price
+  why?: string;                                     // the pick: the reason it is first, in plain words
+  flex?: string;                                    // a nudge about cancellation at another seller of the same room
   unread?: boolean;                                 // live: the rooms of this stay have not been read yet
 };
 export type Result = {
@@ -245,6 +249,15 @@ export function judge(stay: Stay, room: Room, offer: Offer, c: Criteria, d: Data
     if (!ok) fails.push({ key: "free", factor: "cancellation", subject: "room", asked: "free cancellation", unknown,
       actual: unknown ? "does not state the cancellation terms" : "is non-refundable", accept: unknown ? "cancellation terms the seller does not state" : "a non-refundable room", bend: drop("free") });
   }
+  if (hasAnchor(c) && !c.walk) {
+    // A place to stay near, with no limit typed: a walk past RANK.far minutes is not near, so it is shown as a trade-off.
+    const r = d.walks[stay.id]; const a = d.anchor?.name ?? c.near.trim();
+    if (r && r.min > RANK.far) {
+      checks.push({ key: "walk", label: `${r.min} min walk`, ok: false });
+      fails.push({ key: "walk", factor: "walk", subject: "stay", asked: `a stay near ${a}`, actual: `is a ${r.min} minute walk away`,
+        accept: `a ${r.min} minute walk`, bend: { label: `Allow a ${Math.ceil(r.min / 5) * 5} minute walk`, patch: { walk: Math.ceil(r.min / 5) * 5 } } });
+    }
+  }
   if (hasAnchor(c) && c.walk) {
     const r = d.walks[stay.id]; const a = d.anchor?.name ?? c.near.trim();
     const ok = !!r && r.min <= c.walk;
@@ -276,6 +289,48 @@ export function precheck(c: Criteria, live: boolean): { state: "need" | "invalid
   if (live && c.rooms > c.adults) return { state: "invalid", missing, reason: `Each room needs an adult. You asked for ${c.rooms} rooms and ${c.adults} adult${c.adults === 1 ? "" : "s"}.` };
   if (live && c.adults + c.children > 16) return { state: "invalid", missing, reason: "A search can hold up to 16 guests." };
   return { state: "go", missing };
+}
+// How the stays that fit are ordered. Every number here is a judgement, kept in one place so it can be tuned and explained.
+export const RANK = {
+  far: 40,          // minutes: with a place to stay near and no limit typed, a longer walk is not "near"
+  easy: 10,         // minutes: walks up to this cost nothing in the order
+  perMin: 0.01,     // each minute past "easy" counts as 1% more on the total
+  taxGuess: 0.15,   // a total whose tax is not stated, or not included, is compared as if this much tax were still to come
+  flexMin: 25,      // free cancellation is worth at least $25 ...
+  flexPct: 0.05,    // ... or 5% of the total, whichever is more, when the traveller did not make it a must
+  noFlex: 0.05,     // a non-refundable stay counts as 5% more in the order
+  perPoint: 0.02,   // each rating point past 8 counts as 2% less
+};
+// The total as compared with others: a total without tax is raised by the guess. The price shown is never changed.
+export function fairTotal(r: Pick<Row, "total" | "offer">) { return r.offer.taxIn === true ? r.total : r.total * (1 + RANK.taxGuess); }
+const flexWorth = (total: number) => Math.max(RANK.flexMin, total * RANK.flexPct);
+// Which seller's price stands for a stay: fewest misses, then the lowest total once free cancellation is valued.
+function offerCost(r: Row) { return fairTotal(r) + (r.offer.free === true ? 0 : flexWorth(r.total)); }
+// The order of the stays that fit. Lower is better.
+export function score(r: Row) {
+  const walk = r.walk ? Math.max(0, r.walk.min - RANK.easy) * RANK.perMin : 0;
+  const flex = r.offer.free === true ? 0 : RANK.noFlex;
+  const t = ten(r.stay); const rate = t == null ? 0 : Math.max(-0.1, Math.min(0.1, (t - 8) * RANK.perPoint));
+  return fairTotal(r) * (1 + walk + flex - rate);
+}
+const both = (a: Row, b: Row) => a.offer.taxIn === true && b.offer.taxIn === true;
+// The reason the pick is first, from the facts that put it there.
+function pickWhy(pick: Row, fits: Row[], c: Criteria) {
+  const low = [...fits].sort((a, b) => fairTotal(a) - fairTotal(b))[0];
+  const facts: string[] = [];
+  if (pick.walk) facts.push(`${pick.walk.min} min to ${pick.walk.anchor}`);
+  if (pick.offer.free === true && !c.want.includes("free")) facts.push("free cancellation");
+  const t = ten(pick.stay); if (t != null && t >= 9) facts.push(`rated ${ratingText(pick.stay)}`);
+  const has = facts.length ? `: ${facts.join(", ")}` : "";
+  if (fits.length === 1) return `The one stay that fits everything you asked${has}.`;
+  if (low === pick) return `Lowest total that fits everything you asked${has}.`;
+  const gap = both(pick, low) ? `${money(pick.total - low.total)} more than` : "Costs more than";
+  const lack: string[] = [];
+  if (low.walk && pick.walk && low.walk.min > pick.walk.min + 5) lack.push(`a ${low.walk.min} min walk`);
+  if (low.offer.free !== true && pick.offer.free === true) lack.push("non-refundable");
+  if (low.offer.taxIn !== true) lack.push("tax not stated");
+  const why = lack.length ? `, which is ${lack.join(" and ")}` : "";
+  return `Best balance of what you asked${has}. ${gap} ${low.stay.name}${why}.`;
 }
 export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean } = {}, d: Dataset = fixtureData(c)): Result {
   const failed = d.live ? d.failed : opt.failed ?? [];
@@ -312,7 +367,17 @@ export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean
       aside.push(mk(big, { reasons: [partyReason(c, sleeps)], bend: { label: `Search ${n} rooms`, patch: { rooms: n } } }));
       continue;
     }
-    const best = sized.map((o) => mk(o, {})).sort((a, b) => a.fails.length - b.fails.length || a.total - b.total)[0];
+    const rows = sized.map((o) => mk(o, {})).sort((a, b) => a.fails.length - b.fails.length || offerCost(a) - offerCost(b));
+    const best = rows[0];
+    // Same misses, another seller: say what cancellation costs or saves, so the choice is the traveller's.
+    const peers = rows.filter((x) => x.fails.length === best.fails.length && x !== best && both(x, best));
+    if (best.offer.free !== true) {
+      const f = peers.filter((x) => x.offer.free === true).sort((a, b) => a.total - b.total)[0];
+      if (f) best.flex = `Free cancellation at ${sellerName(f.offer)} for ${money(f.total - best.total)} more.`;
+    } else {
+      const n = peers.filter((x) => x.offer.free !== true && x.total < best.total).sort((a, b) => a.total - b.total)[0];
+      if (n) best.flex = `Free cancellation for ${money(best.total - n.total)} more than ${sellerName(n.offer)}'s non-refundable price.`;
+    }
     if (cap && best.total > cap) {
       const over = best.total - cap;
       aside.push({ ...best, reasons: [`Over your budget of ${budgetText(c)} by ${money(over)}${c.budgetPer === "night" ? " for the stay" : ""}.`, ...best.fails.map((f) => sentence(f))], bend: { label: `Raise budget to ${money(budgetPatch(c, best.total).budget!)}${c.budgetPer === "night" ? " a night" : ""}`, patch: budgetPatch(c, best.total) } });
@@ -320,13 +385,16 @@ export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean
     else if (best.fails.length === 1) maybe.push(best);
     else aside.push({ ...best, reasons: best.fails.map((f) => sentence(f)) });
   }
-  fits.sort((a, b) => a.total - b.total);
+  fits.sort((a, b) => score(a) - score(b));
   const pick = fits[0] ?? null;
+  if (pick) pick.why = pickWhy(pick, fits, c);
+  // After the pick, the rest that fit are listed by total, as their heading says.
+  fits.splice(1, fits.length, ...fits.slice(1).sort((a, b) => a.total - b.total));
   const tradeoffs: Row[] = [];
   for (const r of maybe) {
     const f = r.fails[0];
-    if (pick && r.total < pick.total) {
-      const saving = pick.total - r.total;
+    if (pick && fairTotal(r) < fairTotal(pick)) {
+      const saving = Math.round(fairTotal(pick) - fairTotal(r));
       tradeoffs.push({ ...r, saving, head: `Cheaper if you accept ${f.accept}`,
         body: `You asked ${f.asked}. This ${f.subject} ${f.actual}. It saves ${r.offer.checked ? "" : "up to "}${money(saving)}${r.perNight ? " a night" : ""}. ${r.offer.checked ? "Room checked."
           : r.stay.quoted === "failed" ? "Booking.com did not return the rooms of this stay."

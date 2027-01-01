@@ -53,7 +53,7 @@ export function SourceLine({ row, className }: { row: Row; className?: string })
   return (
     <p className={cn("flex items-center gap-1.5 text-[13px] text-foreground/75", className)}>
       <Clock className="size-3.5" aria-hidden />
-      <span>{sellerName(row.offer)} · read {READ_TIME}{row.others > 0 && ` · ${row.others} more seller${row.others === 1 ? "" : "s"}`}</span>
+      <span>{sellerName(row.offer)} · price checked {READ_TIME}{row.others > 0 && ` · ${row.others} more seller${row.others === 1 ? "" : "s"}`}</span>
     </p>
   );
 }
@@ -96,6 +96,7 @@ export function StayCard({ row, kind, compact, tag, why }: { row: Row; kind: "pi
           </p>
         </div>
         {why && <p className="text-sm">{why}</p>}
+        {row.flex && kind !== "trade" && <p className="text-sm text-muted-foreground">{row.flex}</p>}
         <Ticks row={row} />
         {live && row.unread && kind === "trade" && (
           <Button variant="outline" className="h-10 w-fit" disabled={quoting.includes(id)} onClick={() => roam.rooms(id)}>{quoting.includes(id) ? "Reading the rooms" : "Read the rooms"}</Button>

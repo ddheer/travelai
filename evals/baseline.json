@@ -1,6 +1,6 @@
 {
- "at": "2027-01-01T10:38:57.534Z",
- "commit": "8cf1631",
+ "at": "2027-01-01T10:50:40.544Z",
+ "commit": "5d650de",
  "note": "Verdicts of the run kept as the baseline. Made by node evals/run.js --save-baseline.",
  "summary": {
   "room_auditor": {
@@ -11,7 +11,7 @@
   },
   "factor_judge": {
    "cases": 39,
-   "pass": 37
+   "pass": 39
   },
   "guard": {
    "cases": 32,
@@ -174,7 +174,7 @@
   "fj-17": "pass",
   "fj-18": "pass",
   "fj-19": "pass",
-  "fj-20": "fail",
+  "fj-20": "pass",
   "fj-21": "pass",
   "fj-22": "pass",
   "fp-01": "pass",
@@ -193,7 +193,7 @@
   "fr-04": "pass",
   "fr-05": "pass",
   "fr-06": "pass",
-  "fr-07": "fail",
+  "fr-07": "pass",
   "g-01": "pass",
   "g-02": "pass",
   "g-03": "pass",

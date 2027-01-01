@@ -35,7 +35,7 @@ function found(j: Record<string, unknown>): Found {
   if (c.place) rows.push(["Place", c.place]); else open.push("the place");
   if (c.checkIn && c.checkOut) rows.push(["Dates", dateLabel(c)]); else if (c.checkIn) { rows.push(["Check-in", dateLabel({ ...c, checkOut: null })]); open.push("the check-out date"); } else open.push("the dates");
   if (c.adults) rows.push(["Travellers", guestLabel(c)]); else open.push("how many adults");
-  if (c.near) rows.push(["Walk to", c.near + (c.walk ? `, within ${c.walk} minutes` : "")]);
+  if (c.near) rows.push(["Stay near", c.near + (c.walk ? `, within ${c.walk} minutes` : "")]);
   if (c.budget) rows.push(["Budget", budgetText(c)]);
   if (c.want.length) rows.push(["What matters", c.want.map((w) => WANT_LABEL[w]).join(", ")]);
   if (c.more.length) rows.push(["In your words", c.more.join(" · ")]);

@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Result, Row, SHOW_LABEL, Show, dateLabel, guestLabel, kindOf, missingOf, money, tidy, whyShort, whyText } from "@/lib/engine";
+import { Result, Row, SHOW_LABEL, Show, dateLabel, fairTotal, score, guestLabel, kindOf, missingOf, money, tidy, whyShort, whyText } from "@/lib/engine";
 import { EXAMPLE, STAY } from "@/lib/fixture";
 import { Progress as Prog, query, roam, useRoam } from "@/lib/store";
 import { Toggle } from "@/components/ui/toggle";
@@ -222,7 +222,7 @@ export function ResultList({ compact }: { compact?: boolean }) {
         </div>
       )}
       <p className="num -mb-2 text-sm text-muted-foreground" role="status">
-        {r.live && show === "all" && `${r.read} stays read · `}{fit.length} fit · {trade.length} trade-off{trade.length === 1 ? "" : "s"} · {aside.length} set aside · read {r.readTime}{s.stage && !s.progress && ` · ${s.stage}`}
+        {show === "all" && `Checked ${r.read} stay${r.read === 1 ? "" : "s"} across ${r.asked.length - r.failed.length} seller${r.asked.length - r.failed.length === 1 ? "" : "s"} · `}{fit.length} fit everything you asked · {trade.length} trade-off{trade.length === 1 ? "" : "s"}{aside.length > 0 && ` · ${aside.length} set aside`} · prices checked {r.readTime}{s.stage && !s.progress && ` · ${s.stage}`}
       </p>
       <AnimatePresence mode="popLayout" initial={false}>
         {show !== "all" && fit.length === 0 && <p key="nofit" className="rounded-lg border px-4 py-3 text-sm">No {SHOW_LABEL[show].toLowerCase()} fit everything you asked.{trade.length > 0 && " The closest are below, each with what it gives up."}</p>}
@@ -264,16 +264,21 @@ const of = (rows: Row[], show: Show) => show === "all" ? rows : rows.filter((x) 
 type Top = { row: Row; tag: string; why: string };
 function topOf(fit: Row[], noun: string, first: string): { top: Top[]; rest: Row[] } {
   if (!fit.length) return { top: [], rest: [] };
-  const low = fit[0]; const more = (x: Row) => x.total > low.total ? ` ${money(x.total - low.total)} more than the lowest.` : "";
-  const top: Top[] = [{ row: low, tag: first, why: fit.length > 1 ? `Lowest total of the ${fit.length} ${noun} that fit.` : `The one ${noun.replace(/s$/, "")} that fits.` }];
+  // The first is the engine's pick: the best balance of everything asked. A filtered list starts from its own best.
+  const lead = [...fit].sort((a, b) => score(a) - score(b))[0];
+  const low = [...fit].sort((a, b) => fairTotal(a) - fairTotal(b))[0];
+  // "More than the lowest" only where both totals include tax; otherwise the gap is not known.
+  const more = (x: Row) => x === low || x.total <= low.total ? "" : x.offer.taxIn === true && low.offer.taxIn === true ? ` ${money(x.total - low.total)} more than the lowest.` : " Tax is not stated on both, so the gap is not known.";
+  const top: Top[] = [{ row: lead, tag: first, why: lead.why ?? (fit.length > 1 ? (lead === low ? `Lowest total of the ${fit.length} ${noun} that fit.` : `Best balance of the ${fit.length} ${noun} that fit.`) : `The one ${noun.replace(/s$/, "")} that fits.`) }];
   const has = (x: Row) => top.some((t) => t.row === x);
   const r10 = (x: Row) => x.stay.rating == null ? 0 : x.stay.scale === 5 ? x.stay.rating * 2 : x.stay.rating;
   const rated = fit.filter((x) => r10(x) > 0 && (x.stay.reviews == null || x.stay.reviews >= 25)).sort((a, b) => r10(b) - r10(a) || (b.stay.reviews ?? 0) - (a.stay.reviews ?? 0) || a.total - b.total)[0];
-  if (rated && !has(rated) && r10(rated) > r10(low)) top.push({ row: rated, tag: "Highest rated", why: `Highest rated that fits${rated.stay.reviews ? `, from ${rated.stay.reviews.toLocaleString("en-US")} reviews` : ""}.${more(rated)}` });
+  if (rated && !has(rated) && r10(rated) > r10(lead)) top.push({ row: rated, tag: "Highest rated", why: `Highest rated that fits${rated.stay.reviews ? `, from ${rated.stay.reviews.toLocaleString("en-US")} reviews` : ""}.${more(rated)}` });
   const near = fit.filter((x) => x.walk).sort((a, b) => a.walk!.min - b.walk!.min || a.total - b.total)[0];
-  if (near && !has(near) && (!low.walk || near.walk!.min < low.walk.min)) top.push({ row: near, tag: `Closest to ${near.walk!.anchor}`, why: `Shortest walk that fits: ${near.walk!.min} min.${more(near)}` });
+  if (near && !has(near) && (!lead.walk || near.walk!.min < lead.walk.min)) top.push({ row: near, tag: `Closest to ${near.walk!.anchor}`, why: `Shortest walk that fits: ${near.walk!.min} min.${more(near)}` });
+  if (!has(low)) top.push({ row: low, tag: "Lowest total", why: `Lowest total that fits.` });
   const free = fit.find((x) => x.offer.free === true);
-  if (free && !has(free) && low.offer.free !== true) top.push({ row: free, tag: "Free cancellation", why: `Lowest total with free cancellation.${more(free)}` });
+  if (free && !has(free) && lead.offer.free !== true) top.push({ row: free, tag: "Free cancellation", why: `Lowest total with free cancellation.${more(free)}` });
   return { top, rest: fit.filter((x) => !has(x)) };
 }
 // The stays drawn on the map: the same type of stay as the list, the pick first.

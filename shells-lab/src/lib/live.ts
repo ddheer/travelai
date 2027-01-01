@@ -221,7 +221,7 @@ export async function livePlaces(q: string): Promise<{ label: string }[]> {
   try { const j = await api("places", { q }, 15000); return ((j.places ?? []) as any[]).slice(0, 5).map((p) => ({ label: String(p.label) })); } catch { return []; }
 }
 
-// A walk-to place as the map understands it, inside the searched place. Used for suggestions under the Walk to field.
+// A walk-to place as the map understands it, inside the searched place. Used for suggestions under the Stay near field.
 export async function liveLocate(city: string, near: string): Promise<string[]> {
   if (!pass() || !city.trim() || near.trim().length < 3) return [];
   try {

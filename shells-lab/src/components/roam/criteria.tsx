@@ -1,13 +1,13 @@
 "use client";
 // The search pattern, used on the Stays entry and again, on a solid surface, when the search is edited on the results page.
-// Place, Check-in and Check-out are separate fields. Adults, Children and Rooms are steppers. Walk to is a text field with a walking limit.
+// Place, Check-in and Check-out are separate fields. Adults, Children and Rooms are steppers. Stay near is an optional text field with a walking limit.
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronDown, Footprints, MapPin, Minus, Plus, RotateCcw, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Toggle } from "@/components/ui/toggle";
+import { Toggle, toggleVariants } from "@/components/ui/toggle";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Criteria, WANT_LABEL, Want, budgetText, dateLabel, guestLabel, isoDay, money, parseDay } from "@/lib/engine";
 import { ANCHORS, AnchorId } from "@/lib/fixture";
@@ -133,8 +133,8 @@ function StepField({ id, label, value, min, max, onChange }: { id: string; label
 }
 
 const LIMITS = [10, 15, 20, 30, 45];
-// Walk to: any landmark, area or address, typed. Suggestions come from the map inside the place searched. The limit is in walking minutes.
-function WalkField({ c }: { c: Criteria }) {
+// Stay near: optional. Any landmark, area or address, typed. Suggestions come from the map inside the place searched. The limit is in walking minutes.
+function WalkField({ c, onEnter }: { c: Criteria; onEnter?: () => void }) {
   const live = isLive(c);
   const shown = c.anchor ? ANCHORS[c.anchor].name : c.near;
   const [text, setText] = useState(shown); const [open, setOpen] = useState(false); const [hi, setHi] = useState(-1); const [found, setFound] = useState<string[]>([]);
@@ -149,17 +149,17 @@ function WalkField({ c }: { c: Criteria }) {
   const commit = (v: string) => {
     const t = v.replace(/\s+/g, " ").trim(); if (t.toLowerCase() === shown.trim().toLowerCase()) return;
     const id = live ? null : (Object.keys(ANCHORS) as AnchorId[]).find((a) => ANCHORS[a].name.toLowerCase() === t.toLowerCase()) ?? null;
-    roam.set({ anchor: id, near: id ? "" : t }, { label: t ? `Walking to ${t}.` : "Walk-to place removed." });
+    roam.set({ anchor: id, near: id ? "" : t }, { label: t ? `Staying near ${t}.` : "Stay-near place removed." });
   };
   const pick = (l: string) => { setText(l); setOpen(false); setHi(-1); commit(l); };
   return (
     <div className="relative">
       <Footprints className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
       <Input id="f-walk" role="combobox" aria-autocomplete="list" aria-expanded={list.length > 0} aria-controls="walk-list" aria-activedescendant={hi >= 0 ? `walk-list-${hi}` : undefined}
-        placeholder="A landmark, area or address" value={text} autoComplete="off"
+        placeholder="Optional: a landmark, office or address" value={text} autoComplete="off"
         onChange={(e) => { setText(e.target.value); setOpen(true); setHi(-1); }} onFocus={() => setOpen(true)} onBlur={() => { setTimeout(() => setOpen(false), 120); commit(text); }}
-        onKeyDown={keys(list, hi, setHi, pick, () => setOpen(false), () => { setOpen(false); commit(text); })}
-        className={cn(box, "pl-9")} />
+        onKeyDown={keys(list, hi, setHi, pick, () => setOpen(false), () => { setOpen(false); commit(text); onEnter?.(); })}
+        autoFocus className={cn(box, "pl-9")} />
       <Suggest id="walk-list" list={list} hi={hi} onPick={pick} onHover={setHi} note={live ? "found on the map" : undefined} />
     </div>
   );
@@ -194,6 +194,38 @@ function BudgetField({ c }: { c: Criteria }) {
   );
 }
 
+// Stay near: an optional chip. Chosen, it opens a small panel to type a landmark, office or address, and an optional
+// walk limit. Without a limit, a walk over 40 minutes is shown as a trade-off rather than a pick.
+function NearChip({ h }: { h: string }) {
+  const { criteria: c } = useRoam();
+  const [open, setOpen] = useState(false);
+  const name = c.anchor ? ANCHORS[c.anchor].name : c.near.trim();
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button type="button" data-slot="toggle" data-state={name ? "on" : "off"} aria-pressed={!!name}
+          className={cn(toggleVariants({ variant: "outline" }), "shrink-0 px-3.5 active:scale-[0.98]", h)}>
+          <MapPin aria-hidden />{name ? `Near ${name}${c.walk ? ` · ${c.walk} min` : ""}` : "Stay near…"}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-80 p-3">
+        <div className="flex flex-col gap-3">
+          <Field label="Stay near" htmlFor="f-walk"><WalkField c={c} onEnter={() => setOpen(false)} /></Field>
+          <Field label="Max walk (optional)" htmlFor="f-limit">
+            <Select id="f-limit" value={c.walk ? String(c.walk) : ""} onChange={(v) => roam.set({ walk: v ? Number(v) : null }, { label: v ? `Walking limit ${v} minutes.` : "Walking limit removed." })}>
+              <option value="">Any walk</option>{LIMITS.map((m) => <option key={m} value={m}>{m} minutes</option>)}
+            </Select>
+          </Field>
+          <div className="flex items-center justify-between">
+            {name ? <Button type="button" variant="ghost" className="h-10 px-2" onClick={() => { roam.set({ anchor: null, near: "", walk: null }, { label: "Stay-near place removed." }); setOpen(false); }}>Remove</Button> : <span />}
+            <Button type="button" className="h-10 px-4" onClick={() => setOpen(false)}>Done</Button>
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 // What matters: the chips Roam can check, then anything the traveller adds in their own words.
 export function WantChips({ className, tall }: { className?: string; tall?: boolean }) {
   const { criteria: c } = useRoam();
@@ -203,6 +235,7 @@ export function WantChips({ className, tall }: { className?: string; tall?: bool
       {WANTS.map((w) => (
         <Toggle key={w} variant="outline" pressed={c.want.includes(w)} onPressedChange={() => roam.toggleWant(w)} className={cn("shrink-0 px-3.5 active:scale-[0.98]", h)}>{WANT_LABEL[w]}</Toggle>
       ))}
+      <NearChip h={h} />
       {c.more.map((m, i) => (
         <span key={m} className={cn("inline-flex shrink-0 items-center rounded-md border border-dashed border-foreground/40 bg-card pl-3 text-sm", h)}>
           <Tooltip><TooltipTrigger asChild><span tabIndex={0} className="max-w-48 truncate outline-none focus-visible:underline">{m}</span></TooltipTrigger>
@@ -239,11 +272,6 @@ function AddMore() {
 export function SearchFields({ entry }: { entry?: boolean }) {
   const { criteria: c } = useRoam();
   const [cal, setCal] = useState<"in" | "out" | null>(null);
-  // The first screen does not ask for a place to walk to. The row appears there only when the search already carries one
-  // (from the traveller's plans or a saved trip), so it is never applied out of sight. Edit search on the results page has it.
-  const carried = useRef(!!(c.anchor || c.near.trim() || c.walk));
-  if (c.anchor || c.near.trim() || c.walk) carried.current = true;
-  const walkRow = !entry || carried.current;
   const nights = c.checkIn && c.checkOut ? Math.round((parseDay(c.checkOut).getTime() - parseDay(c.checkIn).getTime()) / 86400000) : 0;
   return (
     <div role="search" aria-label="Stay search" className="flex flex-col gap-3">
@@ -274,15 +302,7 @@ export function SearchFields({ entry }: { entry?: boolean }) {
           ))}
         </div>
       )}
-      <div className={cn("grid grid-cols-2 gap-2", walkRow && "md:grid-cols-[2fr_1fr_1.15fr_1fr]")}>
-        {walkRow && <>
-          <Field label="Walk to" htmlFor="f-walk" className="col-span-2 md:col-span-1"><WalkField c={c} /></Field>
-          <Field label="Walking limit" htmlFor="f-limit" className="col-span-2 md:col-span-1">
-            <Select id="f-limit" value={c.walk ? String(c.walk) : ""} onChange={(v) => roam.set({ walk: v ? Number(v) : null }, { label: v ? `Walking limit ${v} minutes.` : "Walking limit removed." })}>
-              <option value="">No limit</option>{LIMITS.map((m) => <option key={m} value={m}>{m} minutes</option>)}
-            </Select>
-          </Field>
-        </>}
+      <div className="grid grid-cols-2 gap-2">
         <Field label="Budget" htmlFor="f-budget"><BudgetField c={c} /></Field>
         <Field label="Budget is for" htmlFor="f-per">
           <Select id="f-per" value={c.budgetPer} onChange={(v) => roam.set({ budgetPer: v === "night" ? "night" : "total" }, { label: v === "night" ? "Budget is per night." : "Budget is for the whole stay." })}>
@@ -290,7 +310,6 @@ export function SearchFields({ entry }: { entry?: boolean }) {
           </Select>
         </Field>
       </div>
-      {c.walk && !c.anchor && !c.near.trim() && <p role="status" className="-mt-1 text-xs text-foreground/70">Add a place to walk to, and the limit is applied.</p>}
       {c.budget && c.budgetPer === "night" && nights === 0 && <p role="status" className="-mt-1 text-xs text-foreground/70">A budget per night is applied once both dates are set.</p>}
       <div>
         <span className="mb-1 block text-xs font-medium text-foreground/70">What matters in this accommodation?</span>
@@ -306,19 +325,19 @@ export function CriteriaBar() {
   const s = useRoam(); const c = s.criteria;
   const [open, setOpen] = useState(false);
   const walkTo = c.anchor ? ANCHORS[c.anchor].name : c.near.trim();
-  const parts = [c.place.trim(), dateLabel(c), guestLabel(c), walkTo ? `Walk to ${walkTo}${c.walk ? `, ${c.walk} min` : ""}` : "", budgetText(c) ? `Budget ${budgetText(c)}` : ""].filter(Boolean);
+  const parts = [c.place.trim(), dateLabel(c), guestLabel(c), walkTo ? `Near ${walkTo}${c.walk ? `, up to ${c.walk} min walk` : ""}` : "", budgetText(c) ? `Budget ${budgetText(c)}` : ""].filter(Boolean);
   return (
     <div className="border-b bg-background">
       <div className="mx-auto max-w-[1440px] px-4 py-3 md:px-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <p className={cn("num min-w-0 flex-1 basis-56 text-sm font-medium", !parts.length && "font-normal text-muted-foreground")}>{parts.length ? parts.join(" · ") : "No search yet"}</p>
           <Button variant="outline" className="h-11 px-4" aria-expanded={open} aria-controls="edit-search" onClick={() => setOpen(!open)}>{open ? "Close" : "Edit search"}</Button>
-          {roam.canUndo() && <Button variant="ghost" className="h-11 px-3" onClick={() => roam.undo()}><RotateCcw aria-hidden />Undo</Button>}
+          {roam.canUndo() && <Button variant="ghost" className="h-11 px-3" onClick={() => roam.undo()}><RotateCcw aria-hidden />Undo last change</Button>}
         </div>
         {open ? (
           <div id="edit-search" className="mt-3 max-w-3xl rounded-xl border bg-card p-3 md:p-4">
             <SearchFields />
-            <p className="mt-3 text-[13px] text-foreground/70">Results follow each change. Place, dates, guests, the walk-to place and Kitchen ask the sellers again. Everything else re-orders the stays already read.</p>
+            <p className="mt-3 text-[13px] text-foreground/70">Results follow each change. Place, dates, guests, the stay-near place and Kitchen ask the sellers again. Everything else re-orders the stays already read.</p>
           </div>
         ) : (
           <div className="-mx-4 mt-3 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0"><WantChips /></div>

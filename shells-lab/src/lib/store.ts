@@ -189,7 +189,8 @@ export const roam = {
     state = { ...state, ready: true, variant, example: !!ex, resume, circle, criteria, result, failed, sel: q.get("sel"), show: q.get("t") === "hotel" || q.get("t") === "rental" ? (q.get("t") as Show) : "all" };
     subs.forEach((f) => f()); syncUrl();
   },
-  loadExample() { put({ example: true, resume: "offer" }); },
+  // The example fills the form at once: no saved-trip card to resume first.
+  loadExample() { put({ example: true }); roam.resume(); },
   resume() {
     const criteria: Criteria = tidy({ ...EXAMPLE, want: [...EXAMPLE.want] });
     put({ resume: "used", circle: "offer" });
