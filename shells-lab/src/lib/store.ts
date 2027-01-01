@@ -134,13 +134,13 @@ function rooms(stay: Stay, full: boolean): Promise<void> {
     if (state.data && state.data.key === nd.key) show(state.criteria, nd, "", true, { quoting }); else put({ quoting });
   });
 }
-// When a bed or a bathroom is asked for, the rooms of the lowest-priced candidates are read, four at a time, twice at most.
+// When a bed, a bathroom or a kitchen is asked for, the rooms of the lowest-priced candidates are read, four at a time, twice at most.
 function sweep(my: number, round = 0) {
   const d = state.data; const r = state.result; const c = state.criteria;
   if (!d || d.partial || !r || r.state === "need" || r.state === "invalid" || round > 1) return;
-  if (!c.want.includes("queen") && !c.want.includes("bath")) return;
+  if (!c.want.includes("queen") && !c.want.includes("bath") && !c.want.includes("kit")) return;
   const done = swept.get(d.key) ?? 0; if (done >= SWEEP_MAX) return;
-  const roomOnly = (x: Row) => x.unread && x.fails.length > 0 && x.fails.every((f) => f.key === "queen" || f.key === "bath") && (!budgetTotal(c) || x.total <= budgetTotal(c)!);
+  const roomOnly = (x: Row) => x.unread && x.fails.length > 0 && x.fails.every((f) => f.key === "queen" || f.key === "bath" || f.key === "kit") && (!budgetTotal(c) || x.total <= budgetTotal(c)!);
   const cand = [...r.tradeoffs, ...r.aside].filter(roomOnly).filter((x) => !r.pick || x.total < r.pick.total).sort((a, b) => a.total - b.total).slice(0, Math.min(4, SWEEP_MAX - done));
   if (!cand.length) return;
   swept.set(d.key, done + cand.length);
@@ -210,7 +210,7 @@ export const roam = {
   // What the traveller adds in their own words. A phrase Roam can check turns its chip on; anything else is kept as written.
   addMore(text: string): string {
     const t = text.replace(/\s+/g, " ").trim().slice(0, 80); if (!t) return "";
-    const k: Want | null = /\b(queen|king)\b/i.test(t) ? "queen" : /private\s+bath/i.test(t) ? "bath" : /free\s+cancel|refundable/i.test(t) ? "free" : /\b9(\.0)?\s*(\+|or more|and up)|rated\s*9/i.test(t) ? "r9" : /\b8(\.0)?\s*(\+|or more|and up)|rated\s*8/i.test(t) ? "r8" : null;
+    const k: Want | null = /\b(queen|king)\b/i.test(t) ? "queen" : /private\s+bath/i.test(t) ? "bath" : /\bkitchen(ette)?\b/i.test(t) ? "kit" : /free\s+cancel|refundable/i.test(t) ? "free" : /\b9(\.0)?\s*(\+|or more|and up)|rated\s*9/i.test(t) ? "r9" : /\b8(\.0)?\s*(\+|or more|and up)|rated\s*8/i.test(t) ? "r8" : null;
     if (k) { if (!state.criteria.want.includes(k)) roam.toggleWant(k); return `Roam can check that: ${label(k)} is on.`; }
     if (state.criteria.more.some((x) => x.toLowerCase() === t.toLowerCase())) return "That is already added.";
     if (state.criteria.more.length >= 8) return "Eight is the most Roam keeps for one search.";
@@ -297,4 +297,4 @@ export const roam = {
   hover(id: string | null) { if (state.hover !== id) { state = { ...state, hover: id }; subs.forEach((f) => f()); } },
   members(p: Partial<Pick<State, "members" | "membersUndecided" | "membersOpen">>) { put(p); },
 };
-function label(w: Want) { return { queen: "Queen bed", bath: "Private bathroom", r8: "Rated 8+", r9: "Rated 9+", free: "Free cancellation" }[w]; }
+function label(w: Want) { return { queen: "Queen bed", bath: "Private bathroom", kit: "Kitchen", r8: "Rated 8+", r9: "Rated 9+", free: "Free cancellation" }[w]; }

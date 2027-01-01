@@ -16,3 +16,8 @@ roam-fix-list*.md
 evals/raw/
 evals/.build/
 evals/results/
+
+# Affiliate ids and link formats: never committed (this repository is public)
+roam-all-affiliate-links*.md
+roam-affiliate-*.md
+roam-affiliate-*.json

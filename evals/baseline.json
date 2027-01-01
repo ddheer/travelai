@@ -1,6 +1,6 @@
 {
- "at": "2027-01-01T09:37:14.275Z",
- "commit": "57ba345",
+ "at": "2027-01-01T10:34:35.549Z",
+ "commit": "d83a79c",
  "note": "Verdicts of the run kept as the baseline. Made by node evals/run.js --save-baseline.",
  "summary": {
   "room_auditor": {
@@ -14,8 +14,8 @@
    "pass": 37
   },
   "guard": {
-   "cases": 26,
-   "pass": 26
+   "cases": 31,
+   "pass": 31
   }
  },
  "verdicts": {
@@ -216,6 +216,11 @@
   "g-24": "pass",
   "g-25": "pass",
   "g-26": "pass",
+  "g-27": "pass",
+  "g-28": "pass",
+  "g-29": "pass",
+  "g-30": "pass",
+  "g-31": "pass",
   "g-14": "pass",
   "g-15": "pass",
   "g-16": "pass",

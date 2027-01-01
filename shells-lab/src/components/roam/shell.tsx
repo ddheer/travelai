@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { PHOTOS, IMG, Stay } from "@/lib/fixture";
+import { LINKS_NOTE } from "@/lib/routing";
 import { query, roam, useRoam } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -50,7 +51,7 @@ function Info({ label, title, rows, note, link }: { label: string; title: string
 export function FooterLinks() {
   return (
     <>
-      <Info label="What we do" title="What we do" rows={ABOUT} note="Roam may earn a commission from some sellers. It never affects ranking." />
+      <Info label="What we do" title="What we do" rows={ABOUT} note={LINKS_NOTE} />
       <Info label="Privacy" title="Privacy" rows={PRIVACY} link />
       <span>© 2026 Roam Stays</span>
     </>

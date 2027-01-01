@@ -16,7 +16,7 @@ import { suggest } from "@/lib/place-images";
 import { isLive, roam, useRoam } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
-const WANTS: Want[] = ["queen", "bath", "r8", "r9", "free"];
+const WANTS: Want[] = ["queen", "bath", "kit", "r8", "r9", "free"];
 const local = (s: string) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]; const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function dayText(s: string) { const d = parseDay(s); return `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; }
@@ -318,7 +318,7 @@ export function CriteriaBar() {
         {open ? (
           <div id="edit-search" className="mt-3 max-w-3xl rounded-xl border bg-card p-3 md:p-4">
             <SearchFields />
-            <p className="mt-3 text-[13px] text-foreground/70">Results follow each change. Place, dates, guests and the walk-to place ask the sellers again. Everything else re-orders the stays already read.</p>
+            <p className="mt-3 text-[13px] text-foreground/70">Results follow each change. Place, dates, guests, the walk-to place and Kitchen ask the sellers again. Everything else re-orders the stays already read.</p>
           </div>
         ) : (
           <div className="-mx-4 mt-3 overflow-x-auto px-4 [scrollbar-width:none] md:mx-0 md:px-0"><WantChips /></div>

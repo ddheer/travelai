@@ -3,7 +3,7 @@
 // Order rule: fit first, then whole-stay cash total. Commission, points and cards never enter this file.
 import { ANCHORS, AnchorId, Offer, READ_TIME, ROUTES, Room, SELLERS, STAYS, Stay } from "./fixture";
 
-export type Want = "queen" | "bath" | "r8" | "r9" | "free";
+export type Want = "queen" | "bath" | "kit" | "r8" | "r9" | "free";
 export type Criteria = {
   place: string;
   checkIn: string | null;
@@ -84,7 +84,7 @@ export function budgetTotal(c: Criteria): number | null {
 export function budgetText(c: Criteria) { return c.budget ? money(c.budget) + (c.budgetPer === "night" ? " a night" : " total") : ""; }
 function budgetPatch(c: Criteria, total: number): Partial<Criteria> { const n = nightsOf(c); return { budget: c.budgetPer === "night" && n > 0 ? Math.ceil(total / n) : Math.ceil(total) }; }
 export const WANT_LABEL: Record<Want, string> = {
-  queen: "Queen bed", bath: "Private bathroom", r8: "Rated 8+", r9: "Rated 9+", free: "Free cancellation",
+  queen: "Queen bed", bath: "Private bathroom", kit: "Kitchen", r8: "Rated 8+", r9: "Rated 9+", free: "Free cancellation",
 };
 // A Circle note is "the same kind of trip" only where the party itself shows it: a family note and a search with children.
 export const sameTrip = (c: Criteria, who: string) => who === "family" && c.children > 0;
@@ -219,6 +219,18 @@ export function judge(stay: Stay, room: Room, offer: Offer, c: Criteria, d: Data
     if (!ok) fails.push({ key: "bath", factor: "bathroom", subject: "room", asked: "a private bathroom", unknown: room.bath === null,
       actual: room.id === "_" ? "is not named by the seller, so its bathroom is not known" : room.bath === null ? "does not state the bathroom" : "has a shared bathroom",
       accept: room.id === "_" ? "a room the seller does not name" : room.bath === null ? "a bathroom the seller does not state" : "a shared bathroom", bend: drop("bath") });
+  }
+  if (c.want.includes("kit")) {
+    // A kitchen counts only where a seller says so. A room's own facts come first. A seller that lists a kitchen at the
+    // stay settles it for a whole place (a rental or an Airbnb listing), and leaves a hotel room unconfirmed.
+    const by = stay.kitchenBy ?? []; const whole = stay.type === "rental" || room.from === "Airbnb";
+    const k = room.kitchen ?? null; const who = by.join(" and ");
+    const st = k === "own" ? "yes" : k === "shared" ? "shared" : k === "no" ? "no" : by.length && whole ? "yes" : by.length ? "stay" : "unknown";
+    const ok = st === "yes"; const unknown = st === "stay" || st === "unknown";
+    checks.push({ key: "kit", ok, unknown, label: st === "yes" ? (room.kitchenWords || (k ? "Kitchen" : `Kitchen, listed by ${who}`)) : st === "shared" ? (room.kitchenWords || "Shared kitchen") : st === "no" ? "No kitchen" : st === "stay" ? `${who} lists a kitchen at this stay; this room is not confirmed` : "Kitchen not stated" });
+    if (!ok) fails.push({ key: "kit", factor: "kitchen", subject: "room", asked: "a kitchen", unknown,
+      actual: st === "shared" ? "has a shared kitchen" : st === "no" ? "has no kitchen" : st === "stay" ? `is at a stay ${who} lists with a kitchen, but no seller says this room has one` : room.id === "_" ? "is not named by the seller, so its kitchen is not known" : "does not state a kitchen",
+      accept: st === "shared" ? "a shared kitchen" : st === "no" ? "a room with no kitchen" : st === "stay" ? "a kitchen that is listed for the stay and not confirmed for the room" : "a kitchen the seller does not state", bend: drop("kit") });
   }
   for (const [w, floor] of [["r8", 8], ["r9", 9]] as const) {
     if (!c.want.includes(w)) continue;

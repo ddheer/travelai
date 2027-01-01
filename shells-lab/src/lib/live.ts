@@ -44,7 +44,8 @@ function airbnbRoom(a: any): Room {
   const bedLine = beds.length ? beds.join(" and ") + (named ? "" : ", size not stated") : "";
   return { id: AB, name: String(a?.title || a?.kind || "Airbnb listing"), bed: [bedrooms, bedLine].filter(Boolean).join(", "), queen: q,
     bath: a?.private_bathroom === true ? "private" : a?.private_bathroom === false ? "shared" : null,
-    sleeps: typeof a?.max_guests === "number" && a.max_guests > 0 ? a.max_guests : null, m2: null, from: "Airbnb" };
+    sleeps: typeof a?.max_guests === "number" && a.max_guests > 0 ? a.max_guests : null, m2: null, from: "Airbnb",
+    ...(a?.kitchen === true ? { kitchen: "own" as const } : a?.kitchen === false ? { kitchen: "no" as const } : {}) };
 }
 const num = (v: unknown) => (typeof v === "number" && isFinite(v) && v > 0 ? v : null);
 function slug(s: string) { return s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9\s-]/g, "").trim().replace(/\s+/g, "-").slice(0, 48) || "stay"; }
@@ -69,16 +70,20 @@ function clock(iso: string) {
 }
 
 export function fetchKey(c: Criteria) {
-  return [c.place.trim().toLowerCase(), c.checkIn, c.checkOut, c.adults, agesOf(c).join("."), c.rooms, c.near.trim().toLowerCase()].join("|");
+  return [c.place.trim().toLowerCase(), c.checkIn, c.checkOut, c.adults, agesOf(c).join("."), c.rooms, c.near.trim().toLowerCase(), c.want.includes("kit") ? "kit" : ""].join("|");
 }
 
+// The sellers this server has a tracked link for. Names only.
+export async function trackedSellers(): Promise<string[] | null> {
+  try { const r = await fetch("/api/status"); const j = await r.json(); return Array.isArray(j?.tracked_sellers) ? (j.tracked_sellers as unknown[]).map(String) : null; } catch { return null; }
+}
 // The party as every seller is asked for it: adults, the age of each child, and rooms.
 export function partyOf(c: Criteria) { const ages = agesOf(c); return { adults: c.adults, rooms: Math.max(1, c.rooms), ...(ages.length ? { children_ages: ages } : {}) }; }
 // One search of every connected source, for the whole party and every room.
 // With sources, only those sellers are asked: used for the first prices while the slower sellers are still being read.
 export async function liveSearch(c: Criteria, stage: (text: string) => void, sources?: string[]): Promise<Dataset> {
   const near = c.near.trim();
-  const j = await api("search", { city: c.place.trim(), check_in: c.checkIn, check_out: c.checkOut, ...partyOf(c), ...(near ? { near } : {}), ...(sources ? { sources } : {}) });
+  const j = await api("search", { city: c.place.trim(), check_in: c.checkIn, check_out: c.checkOut, ...partyOf(c), ...(c.want.includes("kit") ? { kitchen: true } : {}), ...(near ? { near } : {}), ...(sources ? { sources } : {}) });
   const seen = new Set<string>(); const stays: Stay[] = []; let dropped = 0;
   for (const x of (j.stays ?? []) as any[]) {
     const offers: Offer[] = []; const sites = new Set<string>(); let ab: Room | null = null; let aid = "";
@@ -98,7 +103,7 @@ export async function liveSearch(c: Criteria, stage: (text: string) => void, sou
       rating: num(x.guest_rating), scale: x.rating_scale === 5 ? 5 : 10, reviews: num(x.reviews),
       image: /^https:\/\//.test(String(x.image ?? "")) ? String(x.image) : undefined,
       type: rentalWord(String(x.type ?? "")) ? "rental" : "hotel",
-      rooms: ab ? [UNNAMED, ab] : [UNNAMED], offers, live: true, ref: { bid: num(x.booking_property_id), bbt: num(x.booking_search_usd), ...(aid ? { aid } : {}) },
+      rooms: ab ? [UNNAMED, ab] : [UNNAMED], offers, live: true, ...(Array.isArray(x.kitchen_listed_by) && x.kitchen_listed_by.length ? { kitchenBy: (x.kitchen_listed_by as unknown[]).map(String).slice(0, 4) } : {}), ref: { bid: num(x.booking_property_id), bbt: num(x.booking_search_usd), ...(aid ? { aid } : {}) },
     });
   }
   const P = j.place ?? {}; const notes: string[] = [];
@@ -176,7 +181,7 @@ export function applyQuote(stay: Stay, q: any, full: boolean): Stay {
       // Where Booking.com states the beds, they are shown in its words and outrank the room name.
       const beds = Array.isArray(r.beds) ? (r.beds as unknown[]).map(String).filter(Boolean) : [];
       const large = r.queen_or_larger === true ? true : r.queen_or_larger === false ? false : null;
-      rooms.push({ id, name: String(r.room ?? ""), bed: beds.length ? beds.join(" and ") + (large === null ? ", size not stated" : "") : bedText(r.bed_from_name), queen: beds.length ? large : queenOf(r.bed_from_name), bath: r.private_bathroom === true ? "private" : r.private_bathroom === false ? "shared" : null, sleeps: num(r.max_occupancy), m2: num(r.size_sqm) });
+      rooms.push({ id, name: String(r.room ?? ""), bed: beds.length ? beds.join(" and ") + (large === null ? ", size not stated" : "") : bedText(r.bed_from_name), queen: beds.length ? large : queenOf(r.bed_from_name), bath: r.private_bathroom === true ? "private" : r.private_bathroom === false ? "shared" : null, ...(r.kitchen === "own" || r.kitchen === "shared" ? { kitchen: r.kitchen, kitchenWords: String(r.kitchen_words ?? "").slice(0, 40) || undefined } : {}), sleeps: num(r.max_occupancy), m2: num(r.size_sqm) });
       // The lowest rate, and the lowest rate with free cancellation where that is a different one.
       const free = rates.find((x) => x.free_cancellation === true);
       for (const x of free && free !== rates[0] ? [rates[0], free] : [rates[0]])

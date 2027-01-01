@@ -42,19 +42,19 @@ export const PATHS: Record<Path, PathDef> = {
   },
   affiliate: {
     name: "Tracked link", what: "Opens the seller in a new tab through Roam's tracked link.",
-    open: true, status: "", needs: "A live programme and a link format on file. Today: Expedia.",
+    open: true, status: "", needs: "A live programme, and its own link format set on the server. Where the server has none, the link is plain.",
     consent: "The link carries the stay and Roam's reference. Nothing about the traveller.",
-    known: "Later, in the programme's report after the stay. Sooner if the traveller answers Did you book.", revshare: "Yes, where the programme is live: Expedia hotels 4%, vacation rentals 2%.", confidence: "medium",
+    known: "Later, in the programme's report after the stay. Sooner if the traveller answers Did you book.", revshare: "Yes, where the programme is live: Expedia and Hotels.com hotels 4%, Vrbo 2%, Booking.com 4%.", confidence: "medium",
   },
   blocked: {
     name: "New tab, seller keeps Roam out", what: "Opens the seller's own site in a new tab. Its terms keep it outside Roam, so you bring back the price you saw.",
-    open: true, status: "", needs: "Nothing. Used for card and bank travel sites and for Agoda.",
+    open: true, status: "", needs: "Nothing. Used for card and bank travel sites.",
     consent: "Nothing leaves Roam. The traveller searches the seller's site themselves.",
     known: "Only if the traveller answers Did you book.", revshare: "No.", confidence: "none",
   },
   plain: {
     name: "Plain link", what: "Opens the seller's page for this stay in a new tab. No tracking.",
-    open: true, status: "", needs: "Nothing. Used for Airbnb, a hotel's own site and any seller without a live programme.",
+    open: true, status: "", needs: "Nothing. Used for Airbnb, Agoda, Priceline, EaseMyTrip, a hotel's own site and any seller without a live programme.",
     consent: "The link carries the stay, dates and guests, as the seller's own search returned it.",
     known: "Only if the traveller answers Did you book.", revshare: "No.", confidence: "none",
   },
@@ -94,48 +94,48 @@ export const RULES: Rule[] = [
     partner: "Expedia Group Travel Creator Program. Active for Roam.",
     hostedBrowser: "Not permitted without a contract.",
     terms: "Site terms ban robots, spiders and scrapers. A framing clause was not confirmed.",
-    deepLink: "Yes, to a specific stay page.", subId: "Carried in Roam's link (adref). The programme's own sub-ID report is not known.",
+    deepLink: "Yes, to a specific stay page.", subId: "None from Roam. The adref in the link is the one Expedia's link builder made; Roam does not write its own.",
     window: "7 days, last click, same device.", postback: "Dashboard. An API or server postback is not publicly stated.",
     commission: "Hotels 4%, vacation rentals 2%, on completed stays.", clawback: "Pending until the trip is completed. Rejected if cancelled.",
     ...STOP, confidence: "medium", path: "affiliate",
-    why: "The programme is live and a link format is on file. The click is logged with a sub-ID. A booking shows in the dashboard after the stay.",
+    why: "The programme is live and the link builder's format is set on the server. Roam logs the click. A booking shows in the dashboard after the stay.",
     booking: "On Expedia. Expedia or the property takes the payment.", revshare: "Hotels 4%, vacation rentals 2%",
     sources: ["partner.expediagroup.com/en-us/join-us/rapid-api", "help.creator.expediagroup.com/hc/en-us/articles/13164005434519", "expedia.com/terms"],
   },
   {
     seller: "Hotels.com", kind: "seller", hosts: ["hotels.com"],
-    api: "Rapid API, as Expedia. Not applied.", partner: "Expedia Group Travel Creator Program. Active, but no Hotels.com link format is on file.",
+    api: "Rapid API, as Expedia. Not applied.", partner: "Expedia Group Travel Creator Program. Active for Roam.",
     hostedBrowser: "Not permitted without a contract.", terms: "Expedia Group site terms: robots and scrapers banned.",
     deepLink: "Not known for this brand.", subId: "Not known.", window: "7 days, last click, same device.", postback: "Dashboard.",
     commission: "Up to 4%, on completed stays.", clawback: "Rejected if cancelled.",
-    ...STOP, confidence: "none", path: "plain",
-    why: "No link format has been supplied for this brand, so the link carries no tracking. Roam does not invent one.",
-    booking: "On Hotels.com.", revshare: "None today. Up to 4% once a link format is on file.",
+    ...STOP, confidence: "low", path: "affiliate",
+    why: "The programme is live and the link builder's format is set on the server. Today no seller search gives Roam a Hotels.com stay page: Hotels.com prices reach Roam through Trivago, whose link is Trivago's own and is left as it is.",
+    booking: "On Hotels.com.", revshare: "4% on a tracked link. None when the link is Trivago's.",
     sources: ["help.creator.expediagroup.com/hc/en-us/articles/13164005434519"],
   },
   {
     seller: "Vrbo", kind: "seller", hosts: ["vrbo.com"],
-    api: "Rapid API with an extra Vrbo launch checklist. Not applied.", partner: "Expedia Group Travel Creator Program. Active, but no Vrbo link format is on file.",
+    api: "Rapid API with an extra Vrbo launch checklist. Not applied.", partner: "Expedia Group Travel Creator Program. Active for Roam.",
     hostedBrowser: "Not permitted without a contract.", terms: "Expedia Group site terms: robots and scrapers banned.",
     deepLink: "Not known for this brand.", subId: "Not known.", window: "7 days, last click, same device.", postback: "Dashboard.",
     commission: "Vacation rentals 2%, on completed stays.", clawback: "Rejected if cancelled.",
-    ...STOP, signIn: "Traveller. Vrbo asks for an account at booking.", confidence: "none", path: "plain",
-    why: "No link format has been supplied for this brand, so the link carries no tracking.",
-    booking: "On Vrbo.", revshare: "None today. 2% once a link format is on file.",
+    ...STOP, signIn: "Traveller. Vrbo asks for an account at booking.", confidence: "low", path: "affiliate",
+    why: "The programme is live and the link builder's format is set on the server. Today no seller search gives Roam a Vrbo stay page, so no Vrbo link is shown yet.",
+    booking: "On Vrbo.", revshare: "2% on a tracked link.",
     sources: ["developers.expediagroup.com/rapid/setup/launch-requirements/vrbo-launch-requirements", "help.vrbo.com/articles/What-is-a-traveler-account"],
   },
   {
     seller: "Booking.com", kind: "seller", hosts: ["booking.com"],
     api: "Demand API. Managed Affiliate Partners only, by contract through an account manager. No self-serve route. Not applied.",
-    partner: "CJ. Roam's application is pending.",
+    partner: "CJ (Booking.com North America). Active for Roam.",
     hostedBrowser: "Not permitted without written permission.",
     terms: "Terms A15.2 ban scraping, and automated or AI assistants that book, without written permission.",
-    deepLink: "Yes once approved (aid and label on the link).", subId: "label, returned by the Demand API order details. Not available to Roam yet.",
-    window: "Two readings: 2 days (network profile) and in-session only (2023 article). Not confirmed.", postback: "Through the network once approved. Delay not publicly stated.",
+    deepLink: "Yes: the stay page Booking.com returned goes inside the CJ link whole.", subId: "Roam's click label, sent as the CJ sid.",
+    window: "In-session only, no cookie. A booking made later is not credited.", postback: "Through CJ. Delay not publicly stated.",
     commission: "4%, approved on completed stays.", clawback: "Cancelled stays and no-shows are unpaid.",
-    ...STOP, confidence: "none", path: "plain",
-    why: "The programme is pending, so the link carries no tracking. The terms do not allow the site to be operated inside Roam.",
-    booking: "On Booking.com, which takes the payment or passes it to the property.", revshare: "None today. 4% once approved.",
+    ...STOP, confidence: "medium", path: "affiliate",
+    why: "The programme is live and CJ's link format is set on the server. Tracking lasts for the session only. The terms do not allow the site to be operated inside Roam.",
+    booking: "On Booking.com, which takes the payment or passes it to the property.", revshare: "4% when booked in the same session.",
     sources: ["developers.booking.com/demand/docs/getting-started/prerequisites", "booking.com/content/terms.html", "ui.awin.com/merchant-profile/6776"],
   },
   {
@@ -147,10 +147,54 @@ export const RULES: Rule[] = [
     deepLink: "Yes for partners (cid in the link).", subId: "Not known.", window: "Not publicly stated by Agoda.", postback: "Partner Center shows bookings within 24 hours.",
     commission: "4% for 1 to 50 departed stays a month, 4.5% for 51 to 300, 5% for 301 or more. The FAQ says up to 7%; which is current is not confirmed.",
     clawback: "Paid only on stays that took place. Later adjustments are netted the next month. US$200 minimum payout.",
-    ...STOP, confidence: "none", path: "blocked",
-    why: "Agoda's terms block its site inside Roam, and Roam is not a partner. It opens in a new tab, labelled, with no tracking.",
+    ...STOP, confidence: "none", path: "plain",
+    why: "Roam is not an Agoda partner. Agoda prices reach Roam through Trivago, and the link shown is the one Trivago returned, with no tracking.",
     booking: "On Agoda.", revshare: "None today. 4% to 5% as a partner, after Agoda's written consent.",
     sources: ["agoda.com/info/termsofuse.html", "partners.agoda.com/Content/pdf/Agoda_OnlineAffiliateAgreement.pdf", "developer.agoda.com/demand/docs/getting-started"],
+  },
+  {
+    seller: "Travelocity", kind: "seller", hosts: ["travelocity.com"],
+    api: "None applied for.", partner: "CJ. Active for Roam. The link format was saved on 19 December 2026 and is to be retested.",
+    hostedBrowser: "Not permitted without a contract.", terms: "Not read in full.",
+    deepLink: "Yes, with CJ's link format.", subId: "CJ sid.", window: "Not known.", postback: "Through CJ.",
+    commission: "As the programme states.", clawback: "Not known.",
+    ...STOP, confidence: "low", path: "affiliate",
+    why: "The programme is live and CJ's link format is set on the server. Today no seller search gives Roam a Travelocity stay page, so no Travelocity link is shown yet.",
+    booking: "On Travelocity.", revshare: "On a tracked link.",
+    sources: [],
+  },
+  {
+    seller: "CheapTickets", kind: "seller", hosts: ["cheaptickets.com"],
+    api: "None applied for.", partner: "CJ. Active for Roam.",
+    hostedBrowser: "Not permitted without a contract.", terms: "Not read in full.",
+    deepLink: "Yes, with CJ's link format.", subId: "CJ sid.", window: "Not known.", postback: "Through CJ.",
+    commission: "As the programme states.", clawback: "Not known.",
+    ...STOP, confidence: "low", path: "affiliate",
+    why: "The programme is live and CJ's link format is set on the server. Today no seller search gives Roam a CheapTickets stay page, so no CheapTickets link is shown yet.",
+    booking: "On CheapTickets.", revshare: "On a tracked link.",
+    sources: [],
+  },
+  {
+    seller: "Priceline", kind: "seller", hosts: ["priceline.com"],
+    api: "None applied for.", partner: "CJ. Pending.",
+    hostedBrowser: "Not permitted without a contract.", terms: "Not read in full.",
+    deepLink: "None on file.", subId: "None.", window: "Not known.", postback: "None.",
+    commission: "As the programme states.", clawback: "Not known.",
+    ...STOP, confidence: "none", path: "plain",
+    why: "The programme is pending, so the link carries no tracking.",
+    booking: "On Priceline.", revshare: "None today.",
+    sources: [],
+  },
+  {
+    seller: "EaseMyTrip", kind: "seller", hosts: ["easemytrip.com"],
+    api: "None applied for.", partner: "None.",
+    hostedBrowser: "Not permitted without a contract.", terms: "Not read in full.",
+    deepLink: "None on file.", subId: "None.", window: "Not known.", postback: "None.",
+    commission: "As the programme states.", clawback: "Not known.",
+    ...STOP, confidence: "none", path: "plain",
+    why: "Roam has no programme with EaseMyTrip, so the link carries no tracking.",
+    booking: "On EaseMyTrip.", revshare: "None.",
+    sources: [],
   },
   {
     seller: "Trivago", kind: "comparison", hosts: ["trivago.com"],
@@ -275,6 +319,11 @@ export function ruleFor(name: string): Rule | null {
   const n = ALIAS[name] ?? name;
   return RULES.find((r) => r.seller.toLowerCase() === n.toLowerCase()) ?? null;
 }
+// The wording shown once beside a booking hand-off, and in What we do.
+export const LINKS_NOTE = "Links are based on your preferences, not our affiliations. Roam may earn a commission, and it never affects ranking.";
+// The sellers the server has a tracked link for (names only). Null until the server has answered.
+let TRACKED: Set<string> | null = null;
+export function setTracked(names: string[]) { TRACKED = new Set(names.map((n) => n.toLowerCase())); }
 // The routing decision. It runs after the pick and reads only the seller: fit and total were settled before it.
 // "site" is where the price was read; "via" is the seller a comparison site passes the traveller to, which is where the booking happens.
 export type Route = { path: Path; def: PathDef; seller: string; tracked: boolean; button: string; line: string; pay: string };
@@ -286,8 +335,10 @@ export function route(site: string, via?: string | null): Route {
   let path: Path = r && PATHS[r.path].open ? r.path : "plain";
   // A tracked link exists only for a price read at the seller itself. A comparison site's link is that site's own.
   if (path === "affiliate" && via) path = "plain";
+  // A link is called tracked only where the server has that seller's link format. Otherwise it is the plain link it is.
+  if (path === "affiliate" && TRACKED && !TRACKED.has(seller.toLowerCase())) path = "plain";
   const def = PATHS[path];
-  const line = path === "affiliate" ? `Roam's tracked link. If you book, ${seller} may pay Roam a commission. It never affects ranking.`
+  const line = path === "affiliate" ? `Roam's tracked link to ${seller}.`
     : path === "blocked" ? `${cap(seller)} keeps its site outside Roam. You sign in there, then bring back the price you saw.`
     : "A plain link. Roam earns nothing from it.";
   return { path, def, seller, tracked: path === "affiliate", button: `Open ${via ? site : seller}`, line, pay: r?.booking ?? `On ${seller}.` };

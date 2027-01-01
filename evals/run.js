@@ -37,6 +37,7 @@ function loadLib(dir) {
     const key = source + '/' + tool;
     ctx.calls.push(key);
     ctx.inputs.push({ key: key, input: input });
+    if (typeof ctx.answers[key] === 'function') return JSON.parse(JSON.stringify(ctx.answers[key](input)));
     if (Object.prototype.hasOwnProperty.call(ctx.answers, key)) return JSON.parse(JSON.stringify(ctx.answers[key]));
     if (source === 'Apify') {
       const m = /\/rooms\/(\d+)\?/.exec(String(input && input.query && input.query.url));
@@ -81,13 +82,13 @@ function loadApp() {
   let ts; try { ts = require(path.join(ROOT, 'shells-lab', 'node_modules', 'typescript')); } catch (e) { return null; }
   const out = path.join(HERE, '.build', 'app');
   fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
-  ['engine', 'fixture', 'live'].forEach(function (n) {
+  ['engine', 'fixture', 'live', 'routing'].forEach(function (n) {
     const js = ts.transpileModule(fs.readFileSync(path.join(src, n + '.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true, resolveJsonModule: true } }).outputText;
     fs.writeFileSync(path.join(out, n + '.js'), js);
   });
   fs.copyFileSync(path.join(src, 'fixture-data.json'), path.join(out, 'fixture-data.json'));
   Object.keys(require.cache).forEach(function (k) { if (k.indexOf(out + path.sep) === 0) delete require.cache[k]; });
-  return { engine: require(path.join(out, 'engine.js')), live: require(path.join(out, 'live.js')), src: path.join(ROOT, 'shells-lab', 'src') };
+  return { engine: require(path.join(out, 'engine.js')), live: require(path.join(out, 'live.js')), routing: (function () { try { return require(path.join(out, 'routing.js')); } catch (e) { return null; } })(), src: path.join(ROOT, 'shells-lab', 'src') };
 }
 
 const UNNAMED = { id: '_', bed: '', queen: null, bath: null, sleeps: null, m2: null };
@@ -401,6 +402,95 @@ async function guard(lib, app, sets) {
     const whole = E.priceOf({ seller: 'Trivago', status: 'ok', total: 999 }, c), one = E.priceOf({ seller: 'Booking.com', status: 'ok', total: 400, perRoom: true }, c);
     const words = E.totalWord({ total: 400, perRoom: true }, 2, false), carries = E.linkCarries({ seller: 'Expedia', perRoom: true }, c);
     add('g-26', whole === 999 && one === 800 && /one room at a time/.test(words) && /one room for 2 guests/.test(carries), 'A seller total of $999 for 2 rooms is shown as $' + whole + '. A price of $400 for one room is shown as $' + one + ', labelled “' + words + '”.');
+  }
+  // g-27 to g-29: a kitchen counts only where a seller says so
+  {
+    let K = null; try { K = require(path.join(lib.dir, 'kitchen.js')); } catch (e) { K = null; }
+    if (!K) ['g-27', 'g-28'].forEach(function (id) { add(id, false, 'This version of the code has no kitchen rules.'); });
+    else {
+      const w = function (l) { const x = K.inWords(l); return x ? x.state : 'none'; };
+      const words = w(['Kitchenware', 'Shower']) === 'none' && w(['Kitchenette']) === 'own' && w(['Shared kitchen']) === 'shared' && w(['No kitchen']) === 'none' && w([]) === 'none';
+      reset(); const g = await quote({ name: 'Generator Amsterdam', sellers: ['Booking.com'], booking_id: 1670531, at: { lat: 52.360994, lng: 4.919036 } });
+      const withK = g.rooms.filter(function (r) { return r.kitchen === 'own'; }).map(function (r) { return r.room + ' (' + r.kitchen_words + ')'; });
+      const amen = function (title, available) { return { sections: [{ section: { seeAllAmenitiesGroups: [{ amenities: [{ __typename: 'AmenityItem', title: 'Wifi', available: true }, { __typename: 'AmenityItem', title: title, available: available }] }] } }] }; };
+      const a1 = { kitchen: K.inAirbnb(amen('Kitchen', false)) }, a2 = { kitchen: K.inAirbnb(amen('Kitchen', true)) }, a3 = K.inAirbnb(amen('Kitchenware', true));
+      add('g-27', words && withK.length === 1 && /Kitchenette/.test(withK[0]) && g.rooms.length > 3 && a1.kitchen === false && a2.kitchen === true && a3 === null,
+        'Kitchenware alone is not read as a kitchen: ' + (w(['Kitchenware']) === 'none' ? 'correct' : 'wrong') + '. Rooms at the saved hostel given a kitchen: ' + (withK.join(', ') || 'none') + ' of ' + g.rooms.length + '. Airbnb listing that says no kitchen: ' + (a1 ? a1.kitchen : 'not read') + '. Airbnb listing that says kitchen: ' + (a2 ? a2.kitchen : 'not read') + '.');
+
+      // The search asks Trivago and Expedia through their own kitchen filters only when a kitchen is wanted.
+      let searchLib = null;
+      try { require(path.join(lib.dir, 'locate.js')).locate = async function () { return { destination: 'Amsterdam', anchor: 'Amsterdam', lat: AMS.lat, lng: AMS.lng, anchorFound: false, anchor_state: 'centre', anchor_typed: '', anchor_label: '', anchor_kind: '', centre: null, candidates: [] }; };
+        delete require.cache[path.join(lib.dir, 'search.js')]; searchLib = require(path.join(lib.dir, 'search.js')).search; } catch (e) { searchLib = null; }
+      const deal = function (n) { return [{ advertiser: 'Trip.com', price_per_stay: '$' + n, currency: 'USD', deal_url: 'https://www.trivago.com/' }]; };
+      const tv = function (name, n) { return { accommodation_name: name, latitude: AMS.lat, longitude: AMS.lng, deals: deal(n) }; };
+      const bk = function (id, name, fac) { return { id: id, name: name, price: { book: 300, currency: 'USD' }, url: 'https://www.booking.com/hotel/nl/x' + id + '.html', facilities: fac, location: { city_name: 'Amsterdam', coordinates: { latitude: AMS.lat, longitude: AMS.lng } } }; };
+      const setAnswers = function () {
+        reset();
+        lib.ctx.answers['Trivago/trivago-accommodation-radius-search'] = function (input) { return { accommodations: input && input.filters && input.filters.kitchen ? [tv('Canal Suites', 500)] : [tv('Canal Suites', 500), tv('Plain Hotel', 400)] }; };
+        lib.ctx.answers['Booking.com/accommodations_search'] = { accommodations: [bk(11, 'Harbour Aparthotel', ['Kitchen', 'Free WiFi']), bk(12, 'Cutlery Inn', ['Kitchenware'])] };
+        lib.ctx.answers['Expedia/search_hotels'] = { data: [] };
+        lib.ctx.answers['Tripadvisor/search_hotels'] = {};
+        lib.ctx.answers['Apify/apify--web-fetch'] = {};
+      };
+      if (!searchLib) add('g-28', false, 'The search could not be loaded.');
+      else {
+        const by = function (r, name) { const s = (r.stays || []).filter(function (x) { return x.name === name; })[0]; return s ? (s.kitchen_listed_by || []).join('+') || 'none' : 'missing'; };
+        const asked = function () { return { trivago: lib.ctx.inputs.filter(function (i) { return /Trivago/.test(i.key) && i.input.filters && i.input.filters.kitchen === true; }).length, expedia: lib.ctx.inputs.filter(function (i) { return /Expedia/.test(i.key) && (i.input.amenities || []).indexOf('KITCHEN') >= 0; }).length }; };
+        setAnswers(); const r1 = await searchLib({ city: 'Amsterdam', check_in: T.check_in, check_out: T.check_out, guests: 2, kitchen: true }); const a = asked();
+        setAnswers(); const r0 = await searchLib({ city: 'Amsterdam', check_in: T.check_in, check_out: T.check_out, guests: 2 }); const b = asked();
+        const marks = by(r1, 'Canal Suites') === 'Trivago' && by(r1, 'Plain Hotel') === 'none' && by(r1, 'Harbour Aparthotel') === 'Booking.com' && by(r1, 'Cutlery Inn') === 'none';
+        const prices = (r1.stays || []).filter(function (x) { return x.name === 'Canal Suites'; })[0];
+        add('g-28', marks && a.trivago === 1 && a.expedia === 2 && b.trivago === 0 && b.expedia === 0 && by(r0, 'Canal Suites') === 'none' && !!prices && prices.prices.length === 1,
+          'With a kitchen wanted: Trivago asked through its kitchen filter ' + a.trivago + ' time, Expedia ' + a.expedia + ' times. Listed with a kitchen: Canal Suites by ' + by(r1, 'Canal Suites') + ', Harbour Aparthotel by ' + by(r1, 'Harbour Aparthotel') + ', Plain Hotel ' + by(r1, 'Plain Hotel') + ', Cutlery Inn (kitchenware only) ' + by(r1, 'Cutlery Inn') + '. Without it: filter calls ' + (b.trivago + b.expedia) + '.');
+      }
+    }
+  }
+  if (needApp('g-29')) {
+    const c = crit({ want: ['kit'] });
+    const judgeOf = function (room, stay) { const r = Object.assign({ id: 'r0', bed: 'Queen bed', queen: true, bath: 'private', sleeps: 2, m2: null }, room); const s = Object.assign({ id: 's', name: 'S', area: '', lat: 52.37, lng: 4.89, rating: 8.5, scale: 10, rooms: [r], offers: [], live: true }, stay); const j = E.judge(s, r, { seller: 'x', status: 'ok', total: 100 }, c, data([s])); const k = j.checks.filter(function (x) { return x.key === 'kit'; })[0]; return k.ok ? 'yes' : k.unknown ? 'unknown' : 'no'; };
+    const got = { room: judgeOf({ kitchen: 'own', kitchenWords: 'Kitchenette' }, {}), shared: judgeOf({ kitchen: 'shared' }, {}), none: judgeOf({ kitchen: 'no' }, {}), silent: judgeOf({}, {}), hotel: judgeOf({}, { kitchenBy: ['Trivago'] }), rental: judgeOf({}, { kitchenBy: ['Expedia'], type: 'rental' }), rentalSilent: judgeOf({}, { type: 'rental' }) };
+    const fit = E.evaluate(c, {}, data([stayOf('A', 300, { kitchenBy: ['Trivago'] }), stayOf('B', 500, {})]));
+    add('g-29', got.room === 'yes' && got.shared === 'no' && got.none === 'no' && got.silent === 'unknown' && got.hotel === 'unknown' && got.rental === 'yes' && got.rentalSilent === 'unknown' && !fit.pick,
+      'A room the seller gives a kitchen: ' + got.room + '. Shared kitchen: ' + got.shared + '. Nothing stated: ' + got.silent + '. A hotel a seller lists with a kitchen, room not confirmed: ' + got.hotel + '. A whole rental a seller lists with a kitchen: ' + got.rental + '. A rental with nothing stated: ' + got.rentalSilent + '. A stay with an unconfirmed kitchen chosen as the pick: ' + (fit.pick ? 'yes' : 'no') + '.');
+  }
+  // g-30, g-31: tracked links
+  {
+    let Lk = null; try { delete require.cache[path.join(lib.dir, 'links.js')]; Lk = require(path.join(lib.dir, 'links.js')); } catch (e) { Lk = null; }
+    if (!Lk || typeof Lk.tracked !== 'function') add('g-30', false, 'This version of the code keeps link formats in the code.');
+    else {
+      const was = process.env.ROAM_AFFILIATE_LINKS;
+      const page = 'https://www.booking.com/hotel/nl/test.html?checkin=2027-01-12&checkout=2027-01-15&no_rooms=2&group_adults=3&group_children=1&age=8&highlighted_blocks=1_2_3';
+      const ex = 'https://www.expedia.com/Test.h1.Hotel-Information?chkin=2027-01-12&chkout=2027-01-15&rm1=a2';
+      delete process.env.ROAM_AFFILIATE_LINKS;
+      const none = Lk.tracked().length === 0 && Lk.build(page, 'L1').affiliate === false && Lk.build(page, 'L1').url === page;
+      process.env.ROAM_AFFILIATE_LINKS = JSON.stringify({ 'Booking.com': 'https://www.dpbolvw.net/click-TESTPID-TESTLINK?sid={sub}&url={url}', Expedia: 'https://expedia.com/affiliate?landingPage={url}&camref=TESTCAM&adref=BUILDERMADE', Airbnb: 'https://www.dpbolvw.net/click-1-2?url={url}' });
+      const b = Lk.build(page, 'L1'), e = Lk.build(ex, 'L1'), ab = Lk.build('https://www.airbnb.com/rooms/1', 'L1'), tv = Lk.build('https://www.trivago.com/x', 'L1'), off = Lk.build('https://example.com/x', 'L1');
+      const bu = new URL(b.url), eu = new URL(e.url);
+      const whole = b.affiliate && bu.hostname === 'www.dpbolvw.net' && bu.searchParams.get('url') === page && bu.searchParams.get('sid') === 'L1' && e.affiliate && eu.searchParams.get('landingPage') === ex;
+      const adref = eu.searchParams.get('adref') === 'BUILDERMADE' && e.url.indexOf('L1') < 0;
+      const plain = ab.affiliate === false && tv.affiliate === false && off === null;
+      process.env.ROAM_AFFILIATE_LINKS = JSON.stringify({ 'Booking.com': 'https://elsewhere.example/c?url={url}', Expedia: 'https://expedia.com/affiliate?landingPage={url}&adref={made}', Vrbo: 'http://vrbo.com/affiliate?landingPage={url}' });
+      const bad = Lk.tracked().length;
+      if (was === undefined) delete process.env.ROAM_AFFILIATE_LINKS; else process.env.ROAM_AFFILIATE_LINKS = was;
+      const src = stripComments(fs.readFileSync(path.join(lib.dir, 'links.js'), 'utf8'));
+      const inCode = /camref=|creativeref=|click-\d{6,}|adref=[A-Za-z0-9]/.test(src);
+      add('g-30', none && whole && adref && plain && bad === 0 && !inCode,
+        'With no server setting every link is plain: ' + (none ? 'yes' : 'no') + '. With one, the seller page goes inside the tracked link whole, with the party and the room: ' + (whole ? 'yes' : 'no') + '. Expedia carries the link builder’s own adref and none made by Roam: ' + (adref ? 'yes' : 'no') + '. Airbnb and Trivago stay plain, and an unknown site is refused: ' + (plain ? 'yes' : 'no') + '. Wrong settings accepted: ' + bad + '. An id or link format in the public code: ' + (inCode ? 'found' : 'none') + '.');
+    }
+  }
+  if (needApp('g-31')) {
+    const R = app.routing, WORDS = 'Links are based on your preferences, not our affiliations. Roam may earn a commission, and it never affects ranking.';
+    if (!R || typeof R.setTracked !== 'function') add('g-31', false, 'This version of the app has no tracked-link labels.');
+    else {
+      R.setTracked(['Booking.com', 'Expedia']);
+      const t = { booking: R.route('Booking.com').tracked, expedia: R.route('Expedia').tracked, viaTrivago: R.route('Trivago', 'Hotels.com').tracked, agoda: R.route('Trivago', 'Agoda').path, airbnb: R.route('Airbnb').path };
+      R.setTracked([]);
+      const off = R.route('Booking.com').tracked === false && R.route('Expedia').tracked === false;
+      const book = fs.readFileSync(path.join(app.src, 'app', 'book', 'page.tsx'), 'utf8'), shell = fs.readFileSync(path.join(app.src, 'components', 'roam', 'shell.tsx'), 'utf8');
+      const placed = (book.match(/\{LINKS_NOTE\}/g) || []).length === 2 && /note=\{LINKS_NOTE\}/.test(shell) && (shell.match(/LINKS_NOTE/g) || []).length === 2;
+      add('g-31', R.LINKS_NOTE === WORDS && t.booking && t.expedia && !t.viaTrivago && t.agoda === 'plain' && t.airbnb === 'plain' && off && placed,
+        'The wording is exact: ' + (R.LINKS_NOTE === WORDS ? 'yes' : 'no') + '. It sits beside the seller hand-off and the card hand-off, one open at a time, and in What we do: ' + (placed ? 'yes' : 'no') + '. Called tracked only where the server has a format: Booking.com ' + t.booking + ', Expedia ' + t.expedia + ', Hotels.com through Trivago ' + t.viaTrivago + ', and neither when the server has none: ' + (off ? 'yes' : 'no') + '. Agoda: ' + t.agoda + ' link. Airbnb: ' + t.airbnb + ' link.');
+    }
   }
   // g-14, g-15
   if (needApp('g-14')) {

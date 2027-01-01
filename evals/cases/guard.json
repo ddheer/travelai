@@ -128,6 +128,31 @@
    "how": "A seller total for 2 rooms must be shown as it is. Only a price marked as one room's is multiplied by the rooms asked for, and its label and the link statement must say so."
   },
   {
+   "id": "g-27",
+   "rule": "A kitchen is read only from a seller's own words.",
+   "how": "Kitchenware alone must not be read as a kitchen. At a saved hostel only the room Booking.com lists with a kitchenette may be given one. An Airbnb amenity list that says kitchen, one that says no kitchen and one with kitchenware only must each be read as stated."
+  },
+  {
+   "id": "g-28",
+   "rule": "A kitchen is asked of sellers through their own filters, and only when it is wanted.",
+   "how": "A search with Kitchen on must ask Trivago and Expedia through their kitchen filters and mark only the stays they return. A stay Booking.com lists with a kitchen is marked; one with kitchenware only is not. A search without Kitchen must make no filter call."
+  },
+  {
+   "id": "g-29",
+   "rule": "A kitchen a seller lists for a stay is not passed off as a kitchen in the room.",
+   "how": "A room the seller gives a kitchen passes. A shared kitchen and no kitchen fail. A hotel a seller lists with a kitchen stays unconfirmed and cannot be the pick. A whole rental a seller lists with a kitchen passes."
+  },
+  {
+   "id": "g-30",
+   "rule": "No affiliate id or link format is in the public code, and Roam writes no format of its own.",
+   "how": "With no server setting every link must be plain. With a stand-in setting the seller page must sit inside the tracked link whole. Expedia's link must carry the builder's adref and nothing made by Roam. A setting that points elsewhere must be ignored. The code is scanned for ids."
+  },
+  {
+   "id": "g-31",
+   "rule": "The links wording is exact and a link is called tracked only where it is.",
+   "how": "The wording is compared letter by letter. It must sit beside the seller hand-off and the card hand-off and in What we do. A seller is labelled tracked only when the server has its format, and never for a comparison site's link. Agoda and Airbnb must be plain links."
+  },
+  {
    "id": "g-17",
    "rule": "A test run reaches no seller and costs nothing.",
    "how": "The network is switched off for the run and every seller call is counted. No call may have left the machine."

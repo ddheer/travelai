@@ -187,3 +187,11 @@ The search, the quote and the page's ranking never read the registry. `GET /api/
 ## The party and the rooms
 
 Every seller is asked for the whole party and every room, and a seller's total is shown as the seller gives it. Two sources price one room at a time: Expedia hotels, which have no rooms field, and Booking.com's room list. When more than one room is asked for, their prices carry `per_room: true`, and `stay_total_usd` gives that price times the rooms asked for, which is the figure used for ordering. A Booking.com room rate also carries `rooms_left`, the number of that room it shows as left, or null. With more than one room the Booking.com tax comparison is not made, because its search price covers all the rooms and each room total covers one. `query.party` in the answer states the party that was asked for. The links returned are the sellers' own, as they return them for that party; the app does not build or edit them.
+
+## Kitchen
+
+`POST /api/search` takes `kitchen: true` when the traveller wants a kitchen. Trivago and Expedia are then also asked through their own kitchen filters, and each stay carries `kitchen_listed_by`: the sellers that list a kitchen at that stay, by their filter or their own words. It says nothing about one room. In `POST /api/quote`, each Booking.com room carries `kitchen` (`own`, `shared` or null when its facilities name none) and `kitchen_words`, and `airbnb.kitchen` is true, false or null as the listing page states. Nothing is guessed from the kind of stay.
+
+## Tracked links
+
+No affiliate id or link format is in this repository. The server setting `ROAM_AFFILIATE_LINKS` holds one JSON object, seller name to link format, each copied from the programme's own link builder. `{url}` is the seller page exactly as the seller returned it; `{sub}` is Roam's click label. A seller with no format on the server gets a plain link. `GET /api/status` returns `tracked_sellers`, the names only. Links are built in `/go` after the pick is made; the search, the quote and the ranking never read this.

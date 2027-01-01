@@ -18,7 +18,8 @@ module.exports = async function (req, res) {
     check_out: String(b.check_out || ''),
     within_miles: Number(b.within_miles) > 0 ? Math.min(50, Number(b.within_miles)) : 0,
     limit: Number(b.limit) > 0 ? Math.min(200, Math.round(Number(b.limit))) : 0,
-    sources: Array.isArray(b.sources) ? b.sources.filter(function (n) { return NAMES.indexOf(n) >= 0; }) : []
+    sources: Array.isArray(b.sources) ? b.sources.filter(function (n) { return NAMES.indexOf(n) >= 0; }) : [],
+    kitchen: b.kitchen === true
   };
   // A place the visitor chose from the suggestions arrives with its coordinates, so it is not looked up again.
   const c = b.centre || {}, clat = Number(c.latitude), clng = Number(c.longitude);

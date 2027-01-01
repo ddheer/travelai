@@ -12,7 +12,8 @@ import { CardCheck } from "@/components/roam/cards";
 import { Memberships } from "@/components/roam/memberships";
 import { Footer, Header, StayPhoto, useSearch } from "@/components/roam/shell";
 import { cancelLabel, dateLabel, guestLabel, linkCarries, missingOf, money, roomFacts, sellerLines, sellerName, taxLabel } from "@/lib/engine";
-import { PATHS, approvedRequest, route } from "@/lib/routing";
+import { LINKS_NOTE, PATHS, approvedRequest, route, setTracked } from "@/lib/routing";
+import { trackedSellers } from "@/lib/live";
 import { dataOf, isLive, query, roam } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +30,9 @@ function readConfirmation(text: string): { number: string; total: number | null 
 export default function BookPage() {
   const s = useSearch(); const c = s.criteria;
   const [q, setQ] = useState<{ id: string; seller: string | null } | null>(null);
+  // Which sellers have a tracked link on this server. The labels below follow it.
+  const [, setKnown] = useState(0);
+  useEffect(() => { let on = true; trackedSellers().then((t) => { if (on && t) { setTracked(t); setKnown((n) => n + 1); } }); return () => { on = false; }; }, []);
   useEffect(() => { const p = new URLSearchParams(window.location.search); setQ({ id: p.get("id") ?? "", seller: p.get("seller") }); }, []);
   const live = s.ready && isLive(c); const d = dataOf(s);
   const stay = q ? d.stays.find((x) => x.id === q.id) ?? (!live && !q.id ? d.stays[0] : null) : null;
@@ -125,7 +129,7 @@ export default function BookPage() {
                   ) : ask ? (
                     <div role="group" aria-label="Before you go" className="mt-3 rounded-lg border bg-muted/50 p-3">
                       <p className="text-sm font-medium">{linkCarries(line.offer, c)}</p>
-                      <p className="mt-1 text-sm text-muted-foreground">Nothing else about you leaves Roam. {r.tracked ? "Roam adds its own reference so a booking can be credited to it." : "It carries no reference from Roam."}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">Nothing else about you leaves Roam. {r.tracked ? "Roam's affiliate reference is added so a booking can be credited to it." : "It carries no reference from Roam."}</p>
                       <div className="mt-3 flex flex-wrap gap-2">
                         <Button asChild className="h-11 px-5"><a href={href} target="_blank" rel="noopener" onClick={() => { setAgreed((x) => [...x, key]); open(full); }}>Agree and {r.button.charAt(0).toLowerCase() + r.button.slice(1)}<ExternalLink aria-hidden /><span className="sr-only">, opens in a new tab</span></a></Button>
                         <Button variant="ghost" className="h-11" onClick={() => setAsk(false)}>Not now</Button>
@@ -135,6 +139,7 @@ export default function BookPage() {
                     <Button className="mt-3 h-12 px-6 text-base" onClick={() => setAsk(true)}>{r.button}<ExternalLink aria-hidden /></Button>
                   )}
                   <p className="mt-3 text-sm text-muted-foreground">Opens in a new tab. {r.line}</p>
+                  <p data-links-note className="mt-1 text-sm">{LINKS_NOTE}</p>
                   <p className="mt-1 text-sm text-muted-foreground">You sign in and pay there. Roam never sees or stores your password, codes, card or points.</p>
                   {lines.length > 1 && (
                     <div className="mt-4 border-t pt-3">
@@ -163,6 +168,7 @@ export default function BookPage() {
                   </Way>
                   <Way n={4} title="Book with your membership or card" side={<span className="text-sm text-muted-foreground">Check your price</span>} open={way === 4} onToggle={() => setWay(way === 4 ? 0 : 4)}>
                     <CardCheck bare stayName={stay.name} cash={best?.total ?? line?.total ?? null} cashSeller={best ? sellerName(best.offer) : full} onOpen={open} />
+                    <p data-links-note className="mt-3 text-sm">{LINKS_NOTE}</p>
                   </Way>
                 </div>
               ) : searchable && live ? (

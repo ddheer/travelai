@@ -43,7 +43,7 @@ export default function StayPage() {
     return stay.rooms.filter((r) => r.id !== "_").map((room) => {
       const offers = stay.offers.filter((o) => o.status === "ok" && o.room === room.id && (d.live || !s.failed.includes(o.seller))).sort((a, b) => priceOf(a, c) - priceOf(b, c));
       const offer = offers[0]; const j = offer ? judge(stay, room, offer, c, d) : { checks: [], fails: [] };
-      return { room, offer, sellers: new Set(offers.map((o) => o.seller)).size, checks: j.checks.filter((k) => k.key === "queen" || k.key === "bath" || k.key === "free"), small: searchable && !!offer && !fitsParty(room, offer, c), total: offer && searchable ? priceOf(offer, c) : null };
+      return { room, offer, sellers: new Set(offers.map((o) => o.seller)).size, checks: j.checks.filter((k) => k.key === "queen" || k.key === "bath" || k.key === "kit" || k.key === "free"), small: searchable && !!offer && !fitsParty(room, offer, c), total: offer && searchable ? priceOf(offer, c) : null };
     }).filter((r) => r.offer);
   }, [stay, c, d, s.failed, searchable]);
   const firstOk = rooms.find((r) => !r.small && r.checks.every((k) => k.ok)) ?? rooms.find((r) => !r.small);
