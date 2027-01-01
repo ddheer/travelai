@@ -165,24 +165,30 @@ See `.env.example`. A source that needs a key is left out, and reported as not c
 | `/` | The public page that explains Roam Stays. It can be indexed and needs no passcode. |
 | `/app` | The stays app: the journey (itinerary or from scratch, the trip, how you always stay, each stop, the answer, the stay, the hand-off to the seller). Script `public/roam-journey.js`, styles `public/roam.css` and `public/journey.css`. It is marked `noindex`, and every request it makes needs the passcode. The trip is kept in the browser (`localStorage`, key `roam-journey-v1`); nothing about a trip is stored on the server. |
 | `/four` | The earlier four-question version of the app, kept for comparison. Script `public/roam-app.js`. |
-| `/go` | Roam's own link to a seller. It logs the click and sends the browser on to the seller in the same session. |
+| `/go/{token}` | Roam's own link to a seller. It opens a click token this server issued, logs the click and sends the browser on to the seller in the same session. |
 
-### `GET /go`
+### `GET /go/{token}`
 
-| Field | Meaning |
+The token is the only input. It is issued by the server with a search or stay-read answer: every priced seller link in `POST /api/search` and `POST /api/quote` carries `go` (the token) and `go_until` (when it ends, in seconds since 1970). The page opens `/go/{go}` and never builds or sends an address itself.
+
+A token is one seller link sealed with the key from the server setting `ROAM_CLICK_SECRET`: a random id, the end time (two hours after issue), the seller page exactly as the seller returned it, the seller, the stay, the room, the place, the dates, the guests, the rooms and the currency. It cannot be read or changed without the key, and it holds no affiliate id.
+
+| Answer | When |
 | --- | --- |
-| `u` | The seller page to open. It must be `https` and belong to a seller in the registry, or the link is refused with `400`. |
-| `stay` | The name of the stay, for the click log. |
-| `trip` | The place and the dates, for the click log. |
-| `room` | The room, when the link is for a named room. |
+| `302` | The token is good. The browser goes to the seller: a tracked link where the server has that seller's format, a plain link otherwise. |
+| `400` | The token is malformed, was changed, was made with another key, or its address is not a seller in the registry. An address sent by the page (`?u=`) is never read. |
+| `403` | An automated reader, or a script fetching the link, and not a browser opening it. |
+| `404` | This server has no `ROAM_CLICK_SECRET`. It issues no tokens, and the page opens the seller's own link as it is. |
+| `410` | The token has ended. The traveller reads the price again, which gives a new one. |
+| `429` | Too many links opened from one visitor in a minute, or one token opened more than five times in a minute. Held in the memory of one running copy of the server; the firm limit belongs in the host's firewall. |
 
-The click log is one line of JSON on the server's own log: `event`, `at`, `seller`, `network`, `programme`, `affiliate`, `sub`, `stay`, `room`, `trip`. It holds no personal detail.
+The click log is one line of JSON on the server's own log: `event`, `at`, `result` (`opened`, `expired`, `malformed`, `refused_address`, `automated`, `rate_limited`, `reused`, `not_set_up`), `token` (its id), `seller`, `network`, `programme`, `affiliate`, `sub`, `stay`, `room`, `trip`, `rooms`, `currency`. It holds no personal detail: no address of the visitor and no browser details.
 
 ### The link registry
 
-`lib/links.js` holds one row per seller: seller, addresses, network, programme status, ids, link template, commission and terms. An affiliate link is built only when a row's status is `active` and it has a template. Every other row gives a plain link. To add a programme, fill in that row's status, ids and template: `{url}` is the encoded seller page, `{sub}` is the sub-tracking value, and each id has its own `{name}`.
+`lib/links.js` holds one row per seller: seller, addresses, network, programme status, commission and terms. It holds no id and no link format. A tracked link is built only inside `/go`, when a row's status is `active`, the server has that seller's format and a good token was opened. Every other row gives a plain link.
 
-The search, the quote and the page's ranking never read the registry. `GET /api/status` gives the page only the list of seller addresses (`link_hosts`), so that it can send seller links through `/go`. A link is built after the pick is made, when the traveller selects a seller.
+The search, the quote and the page's ranking never read the registry. `GET /api/status` gives the page the list of seller addresses (`link_hosts`), the names of the sellers with a tracked link (`tracked_sellers`) and whether this server issues click links (`click_links`). No answer to the page carries a tracked link.
 
 ## The party and the rooms
 
@@ -194,4 +200,4 @@ Every seller is asked for the whole party and every room, and a seller's total i
 
 ## Tracked links
 
-No affiliate id or link format is in this repository. The server setting `ROAM_AFFILIATE_LINKS` holds one JSON object, seller name to link format, each copied from the programme's own link builder. `{url}` is the seller page exactly as the seller returned it; `{sub}` is Roam's click label. A seller with no format on the server gets a plain link. `GET /api/status` returns `tracked_sellers`, the names only. Links are built in `/go` after the pick is made; the search, the quote and the ranking never read this.
+No affiliate id or link format is in this repository. The server setting `ROAM_AFFILIATE_LINKS` holds one JSON object, seller name to link format, each copied from the programme's own link builder. `{url}` is the seller page exactly as the seller returned it; `{sub}` is Roam's click label. A seller with no format on the server gets a plain link. `GET /api/status` returns `tracked_sellers`, the names only. Tracked links are built in `/go/{token}` at the moment of the click, and only for a token this server issued; the search, the quote and the ranking never read this. With no `ROAM_CLICK_SECRET` on the server nothing is tracked.

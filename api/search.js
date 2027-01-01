@@ -2,6 +2,8 @@
 const { send, sendError, readJson, passcodeOk } = require('../lib/http');
 const { readParty } = require('../lib/party');
 const { search } = require('../lib/search');
+const { sellerOf } = require('../lib/links');
+const click = require('../lib/click');
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const NAMES = ['Expedia', 'Booking.com', 'Trivago', 'Tripadvisor', 'Airbnb'];
@@ -37,7 +39,8 @@ module.exports = async function (req, res) {
   Object.assign(q, who);
   if (Array.isArray(b.sources) && b.sources.length && !q.sources.length) return sendError(res, 400, 'bad_request', 'sources may hold: ' + NAMES.join(', ') + '.');
   try {
-    send(res, 200, await search(q));
+    // Each seller link in the answer gets Roam's click token beside it, sealed for this place, these dates and this party.
+    send(res, 200, click.stamp(await search(q), { place: q.city, check_in: q.check_in, check_out: q.check_out, adults: q.adults, ages: q.ages, rooms: q.rooms }, sellerOf));
   } catch (e) {
     sendError(res, 502, 'failed', 'The search could not be completed.');
   }

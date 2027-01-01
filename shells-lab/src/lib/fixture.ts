@@ -43,6 +43,8 @@ export type Offer = {
   perRoom?: boolean;           // live: the seller priced one room; the traveller asked for more than one
   left?: number | null;        // live: how many of this room the seller shows as left, when it says
   url?: string;                // live: the seller's page for this price
+  go?: string;                 // live: Roam's click token for that page, issued by the server with the price
+  goUntil?: number;            // live: when the token ends, in seconds since 1970
   notes?: string[];
   status: "ok" | "noreply" | "notsold";
 };

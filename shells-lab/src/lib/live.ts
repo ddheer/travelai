@@ -73,9 +73,14 @@ export function fetchKey(c: Criteria) {
   return [c.place.trim().toLowerCase(), c.checkIn, c.checkOut, c.adults, agesOf(c).join("."), c.rooms, c.near.trim().toLowerCase(), c.want.includes("kit") ? "kit" : ""].join("|");
 }
 
-// The sellers this server has a tracked link for. Names only.
-export async function trackedSellers(): Promise<string[] | null> {
-  try { const r = await fetch("/api/status"); const j = await r.json(); return Array.isArray(j?.tracked_sellers) ? (j.tracked_sellers as unknown[]).map(String) : null; } catch { return null; }
+// What this server does with seller links: the sellers it has a tracked link for (names only), and whether it issues
+// Roam's click links. Null when the server did not answer.
+export async function linkStatus(): Promise<{ tracked: string[]; click: boolean } | null> {
+  try { const r = await fetch("/api/status"); const j = await r.json(); return Array.isArray(j?.tracked_sellers) ? { tracked: (j.tracked_sellers as unknown[]).map(String), click: j.click_links === true } : null; } catch { return null; }
+}
+// Roam's click token for a seller link, as the server issued it with the price.
+function goOf(x: any): { go?: string; goUntil?: number } {
+  return typeof x?.go === "string" && /^[A-Za-z0-9_-]{40,4000}$/.test(x.go) && typeof x.go_until === "number" ? { go: x.go, goUntil: x.go_until } : {};
 }
 // The party as every seller is asked for it: adults, the age of each child, and rooms.
 export function partyOf(c: Criteria) { const ages = agesOf(c); return { adults: c.adults, rooms: Math.max(1, c.rooms), ...(ages.length ? { children_ages: ages } : {}) }; }
@@ -94,7 +99,7 @@ export async function liveSearch(c: Criteria, stage: (text: string) => void, sou
       const notes = Array.isArray(p.notes) ? p.notes.map(String) : [];
       const mine = s.seller === "Airbnb" && !s.via && p.airbnb && /^\d{1,24}$/.test(String(p.airbnb.listing_id ?? "")) ? p.airbnb : null;
       if (mine) { ab = airbnbRoom(mine); aid = String(mine.listing_id); }
-      offers.push({ ...s, room: mine ? AB : "_", total: p.total_usd, taxIn: p.tax_included === true ? true : p.tax_included === false ? false : null, checked: false, free: mine?.free_cancellation === true ? true : freeOf(notes), url: String(p.url ?? ""), notes, status: "ok", ...(p.per_room === true ? { perRoom: true } : {}) });
+      offers.push({ ...s, room: mine ? AB : "_", total: p.total_usd, taxIn: p.tax_included === true ? true : p.tax_included === false ? false : null, checked: false, free: mine?.free_cancellation === true ? true : freeOf(notes), url: String(p.url ?? ""), ...goOf(p), notes, status: "ok", ...(p.per_room === true ? { perRoom: true } : {}) });
     }
     if (!offers.length || typeof x.latitude !== "number" || typeof x.longitude !== "number") { dropped++; continue; }
     let id = slug(String(x.name ?? "")); for (let n = 2; seen.has(id); n++) id = slug(String(x.name ?? "")) + "-" + n; seen.add(id);
@@ -188,7 +193,7 @@ export function applyQuote(stay: Stay, q: any, full: boolean): Stay {
       const free = rates.find((x) => x.free_cancellation === true);
       for (const x of free && free !== rates[0] ? [rates[0], free] : [rates[0]])
         offers.push({ seller: "Booking.com", sellerRoom: String(r.room ?? ""), room: id, total: x.total_usd, taxIn: x.tax_included === true ? true : null, checked: true,
-          free: x.free_cancellation === true ? true : x.free_cancellation === false ? false : null, pricedFor: num(x.priced_for_guests), url: String(x.url ?? ""), status: "ok", ...(x.per_room === true ? { perRoom: true, left: num(x.rooms_left) } : {}) });
+          free: x.free_cancellation === true ? true : x.free_cancellation === false ? false : null, pricedFor: num(x.priced_for_guests), url: String(x.url ?? ""), ...goOf(x), status: "ok", ...(x.per_room === true ? { perRoom: true, left: num(x.rooms_left) } : {}) });
     });
     if (rooms.length > base) offers = offers.filter((o) => !(o.seller === "Booking.com" && !o.via && o.room === "_"));   // the room prices replace the headline price
   } else if (!src) note = "";   // Booking.com was not asked: this stay is one Airbnb listing
@@ -208,7 +213,7 @@ export function applyQuote(stay: Stay, q: any, full: boolean): Stay {
         const via = from === "Trivago" ? (/own site/i.test(String(o.seller)) ? "the stay's own site" : String(o.seller)) : undefined;
         const was = old.find((p) => (p.via ?? "") === (via ?? ""));
         offers.push({ seller: from, via, room: "_", total: o.total_usd, taxIn: o.tax_included === true ? true : was?.taxIn ?? null, checked: false,
-          free: o.free_cancellation === true ? true : o.free_cancellation === false ? false : null, url: String(o.url ?? ""), notes: Array.isArray(o.terms) ? o.terms.map(String) : [], status: "ok", ...(o.per_room === true ? { perRoom: true } : {}) });
+          free: o.free_cancellation === true ? true : o.free_cancellation === false ? false : null, url: String(o.url ?? ""), ...goOf(o), notes: Array.isArray(o.terms) ? o.terms.map(String) : [], status: "ok", ...(o.per_room === true ? { perRoom: true } : {}) });
       }
     }
   }

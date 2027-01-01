@@ -13,7 +13,7 @@ import { Memberships } from "@/components/roam/memberships";
 import { Footer, Header, StayPhoto, useSearch } from "@/components/roam/shell";
 import { cancelLabel, dateLabel, guestLabel, linkCarries, missingOf, money, roomFacts, sellerLines, sellerName, taxLabel } from "@/lib/engine";
 import { LINKS_NOTE, PATHS, approvedRequest, route, setTracked } from "@/lib/routing";
-import { trackedSellers } from "@/lib/live";
+import { linkStatus } from "@/lib/live";
 import { dataOf, isLive, query, roam } from "@/lib/store";
 import { cn } from "@/lib/utils";
 
@@ -31,8 +31,9 @@ export default function BookPage() {
   const s = useSearch(); const c = s.criteria;
   const [q, setQ] = useState<{ id: string; seller: string | null } | null>(null);
   // Which sellers have a tracked link on this server. The labels below follow it.
-  const [, setKnown] = useState(0);
-  useEffect(() => { let on = true; trackedSellers().then((t) => { if (on && t) { setTracked(t); setKnown((n) => n + 1); } }); return () => { on = false; }; }, []);
+  // Whether this server issues Roam's click links: null until it answers.
+  const [clickOn, setClickOn] = useState<boolean | null>(null);
+  useEffect(() => { let on = true; linkStatus().then((t) => { if (!on) return; if (t) setTracked(t.tracked); setClickOn(t ? t.click : false); }); return () => { on = false; }; }, []);
   useEffect(() => { const p = new URLSearchParams(window.location.search); setQ({ id: p.get("id") ?? "", seller: p.get("seller") }); }, []);
   const live = s.ready && isLive(c); const d = dataOf(s);
   const stay = q ? d.stays.find((x) => x.id === q.id) ?? (!live && !q.id ? d.stays[0] : null) : null;
@@ -83,8 +84,11 @@ export default function BookPage() {
   const sawN = /^\d{2,6}$/.test(saw.replace(/[$,\s]/g, "")) ? Number(saw.replace(/[$,\s]/g, "")) : null;
   const request = line && r ? approvedRequest({ stay: stay.name, place: c.place.trim(), dates: dateLabel(c), guests: guestLabel(c), room: line.room!.id === "_" ? "the room at this price; the seller did not name it" : roomFacts(line.room!), total: `${money(line.total!)}, ${taxLabel(line.offer)}`, seller: r.seller }) : "";
   const full = line ? sellerName(line.offer) : "";
-  const trip = [c.place.trim(), c.checkIn, c.checkOut].filter(Boolean).join(" ");
-  const href = line?.offer.url ? `/go?u=${encodeURIComponent(line.offer.url)}&stay=${encodeURIComponent(stay.name)}&trip=${encodeURIComponent(trip)}&room=${encodeURIComponent(line.room?.name ?? "")}` : "";
+  // The seller opens through Roam's click link, which the server issued with this price and which ends after two hours.
+  // Where this server issues none, the seller's own link opens as it is. The page never builds or sends an address itself.
+  const lapsed = !!line?.offer.go && !!line.offer.goUntil && line.offer.goUntil * 1000 < Date.now();
+  const own = line && /^https:\/\//i.test(line.offer.url ?? "") ? line.offer.url! : "";
+  const href = !line || lapsed ? "" : line.offer.go ? `/go/${line.offer.go}` : clickOn === false ? own : "";
   const places = [...new Set([...opened, full, ...Object.keys(s.seen)].filter(Boolean))];
   const seenAt = where && s.seen[where]?.cash != null ? s.seen[where].cash : null;
 
@@ -121,7 +125,10 @@ export default function BookPage() {
                       </div>
                     </div>
                   ) : !href ? (
-                    <p className="mt-3 w-fit rounded-md bg-muted px-3 py-2 text-sm">This is the example. It has no seller page to open. Search a place to book.</p>
+                    <p role="status" className="mt-3 w-fit rounded-md bg-muted px-3 py-2 text-sm">{!live ? "This is the example. It has no seller page to open. Search a place to book."
+                      : lapsed ? `This price was read more than two hours ago, so its link has ended. Read the price again to open ${r.seller}.`
+                      : own && clickOn === null ? "Preparing the link."
+                      : `Roam has no link to ${r.seller} for this price. Choose another seller, or search again.`}</p>
                   ) : agreed.includes(key) ? (
                     <Button asChild className="mt-3 h-12 px-6 text-base">
                       <a href={href} target="_blank" rel="noopener" onClick={() => open(full)}>{r.button}<ExternalLink aria-hidden /><span className="sr-only">, opens in a new tab</span></a>

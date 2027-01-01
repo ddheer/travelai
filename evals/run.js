@@ -497,6 +497,53 @@ async function guard(lib, app, sets) {
         'With no server setting every link is plain: ' + (none ? 'yes' : 'no') + '. With one, the seller page goes inside the tracked link whole, with the party and the room: ' + (whole ? 'yes' : 'no') + '. Expedia carries the link builder’s own adref and none made by Roam: ' + (adref ? 'yes' : 'no') + '. Airbnb and Trivago stay plain, and an unknown site is refused: ' + (plain ? 'yes' : 'no') + '. Wrong settings accepted: ' + bad + '. An id or link format in the public code: ' + (inCode ? 'found' : 'none') + '.');
     }
   }
+  // g-34: a seller opens only through a click link this server issued
+  {
+    const at = function (f) { return path.join(lib.dir, f); }, apiGo = path.join(lib.dir, '..', 'api', 'go.js');
+    let Ck = null, Lk = null, go = null;
+    try { [at('click.js'), at('links.js'), apiGo].forEach(function (f) { delete require.cache[f]; }); Ck = require(at('click.js')); Lk = require(at('links.js')); go = require(apiGo); } catch (e) { Ck = null; }
+    if (!Ck || typeof Ck.stamp !== 'function' || typeof Lk.sellerOf !== 'function') add('g-34', false, 'This version of the code has no click link: the page sends the seller address itself.');
+    else {
+      const wasKey = process.env.ROAM_CLICK_SECRET, wasLinks = process.env.ROAM_AFFILIATE_LINKS, wasLog = console.log;
+      const page = 'https://www.booking.com/hotel/nl/test.html?checkin=2027-01-12&checkout=2027-01-15&no_rooms=2&group_adults=3&group_children=1&age=8&highlighted_blocks=1_2_3';
+      const answer = function () { return { stays: [{ name: 'Canal House', prices: [{ source: 'Booking.com', total_usd: 500, url: page }, { source: 'Trivago', total_usd: 480, url: 'https://www.trivago.com/x?a=1' }, { source: 'Elsewhere', total_usd: 470, url: 'https://example.com/x' }] }], rooms: [{ room: 'Queen Room', rates: [{ total_usd: 520, url: page + '&r=2' }] }] }; };
+      const trip = { place: 'Amsterdam', check_in: '2027-01-12', check_out: '2027-01-15', adults: 3, ages: [8], rooms: 2 };
+      const open = function (pathAndQuery, headers) { const out = { status: 0, headers: {}, body: '' }; const res = { setHeader: function (k, v) { out.headers[k.toLowerCase()] = v; }, end: function (b) { out.body = b || ''; } }; Object.defineProperty(res, 'statusCode', { set: function (v) { out.status = v; }, get: function () { return out.status; } }); go({ method: 'GET', url: pathAndQuery, headers: Object.assign({ 'user-agent': 'Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/130 Safari/537.36', 'sec-fetch-mode': 'navigate', 'x-forwarded-for': '203.0.113.' + Math.floor(Math.random() * 250) }, headers || {}), socket: {} }, res); return out; };
+      const lines = []; console.log = function (x) { lines.push(String(x)); };
+      let r = {};
+      try {
+        delete process.env.ROAM_CLICK_SECRET;
+        process.env.ROAM_AFFILIATE_LINKS = JSON.stringify({ 'Booking.com': 'https://www.dpbolvw.net/click-TESTPID-TESTLINK?sid={sub}&url={url}' });
+        const bare = Ck.stamp(answer(), trip, Lk.sellerOf);
+        r.noKey = !JSON.stringify(bare).includes('"go"') && Lk.tracked().length === 0 && open('/go/' + 'A'.repeat(60)).status === 404;
+        process.env.ROAM_CLICK_SECRET = 'test-key-for-the-test-set-only-0123456789abcdef';
+        const a = Ck.stamp(answer(), trip, Lk.sellerOf), p = a.stays[0].prices, text = JSON.stringify(a);
+        r.stamped = !!p[0].go && !!p[1].go && !p[2].go && !!a.rooms[0].rates[0].go && p[0].go !== a.rooms[0].rates[0].go && p[0].go_until > Date.now() / 1000;
+        r.noId = !/TESTPID|TESTLINK|dpbolvw/.test(text);
+        r.sealed = !/booking|2027|Canal|TESTPID|http/i.test(p[0].go) && !/booking|2027|Canal|TESTPID/i.test(Buffer.from(p[0].go, 'base64url').toString('latin1'));
+        const ok = open('/go/' + p[0].go), to = ok.headers.location ? new URL(ok.headers.location) : null;
+        r.opened = ok.status === 302 && !!to && to.hostname === 'www.dpbolvw.net' && to.searchParams.get('url') === page;
+        const plain = open('/go/' + p[1].go);
+        r.plain = plain.status === 302 && plain.headers.location === 'https://www.trivago.com/x?a=1';
+        const flip = p[0].go.slice(0, 50) + (p[0].go[50] === 'A' ? 'B' : 'A') + p[0].go.slice(51);
+        r.changed = open('/go/' + flip).status === 400;
+        r.ended = open('/go/' + Ck.mint(page, { seller: 'Booking.com', stay: 'Canal House' }, Date.now() - (Ck.LIFE + 60) * 1000).go).status === 410;
+        r.fromPage = open('/go?u=' + encodeURIComponent(page)).status === 400 && open('/go/x?u=' + encodeURIComponent(page)).status === 400;
+        r.robot = open('/go/' + p[0].go, { 'user-agent': 'curl/8.4.0' }).status === 403 && open('/go/' + p[0].go, { 'sec-fetch-mode': 'cors' }).status === 403;
+        process.env.ROAM_CLICK_SECRET = 'another-key-for-the-test-set-0123456789abcdefgh';
+        r.otherKey = open('/go/' + p[0].go).status === 400;
+        const logged = lines.map(function (l) { try { return JSON.parse(l); } catch (e) { return {}; } });
+        const one = logged.filter(function (l) { return l.result === 'opened' && l.affiliate === true; })[0];
+        r.logged = !!one && !!one.token && one.seller === 'Booking.com' && one.stay === 'Canal House' && !!one.sub && !/203\.0\.113|Mozilla/.test(lines.join(' ')) && logged.some(function (l) { return l.result === 'expired'; }) && logged.some(function (l) { return l.result === 'malformed'; });
+      } catch (e) { r.error = String(e && e.message); }
+      console.log = wasLog;
+      if (wasKey === undefined) delete process.env.ROAM_CLICK_SECRET; else process.env.ROAM_CLICK_SECRET = wasKey;
+      if (wasLinks === undefined) delete process.env.ROAM_AFFILIATE_LINKS; else process.env.ROAM_AFFILIATE_LINKS = wasLinks;
+      const yes = function (k) { return r[k] ? 'yes' : 'no'; };
+      add('g-34', !r.error && ['noKey', 'stamped', 'noId', 'sealed', 'opened', 'plain', 'changed', 'ended', 'fromPage', 'robot', 'otherKey', 'logged'].every(function (k) { return r[k] === true; }),
+        (r.error ? 'The test stopped: ' + r.error + '. ' : '') + 'Every listed seller link gets its own token, and an unlisted site gets none: ' + yes('stamped') + '. No tracked link or id in the answer: ' + yes('noId') + '. Nothing readable in a token: ' + yes('sealed') + '. Opening it leads to the tracked link with the seller page whole: ' + yes('opened') + '. A seller with no programme opens as a plain link: ' + yes('plain') + '. Refused: a changed token ' + yes('changed') + ', an ended token ' + yes('ended') + ', a token from another key ' + yes('otherKey') + ', an address sent by the page ' + yes('fromPage') + ', an automated reader ' + yes('robot') + '. The click log has the token id, seller, stay and result, and no visitor detail: ' + yes('logged') + '. With no key: no token, nothing tracked: ' + yes('noKey') + '.');
+    }
+  }
   if (needApp('g-31')) {
     const R = app.routing, WORDS = 'Links are based on your preferences, not our affiliations. Roam may earn a commission, and it never affects ranking.';
     if (!R || typeof R.setTracked !== 'function') add('g-31', false, 'This version of the app has no tracked-link labels.');

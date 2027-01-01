@@ -163,6 +163,11 @@
    "how": "A cheaper stay that misses one wish is compared with the pick. With tax in both totals the saving must be the plain difference. Where one total is not confirmed to include tax, no dollar figure may be shown and Roam must say the saving is not known. A stay whose shown total is higher than the pick's must not be called cheaper."
   },
   {
+   "id": "g-34",
+   "rule": "A seller opens only through a click link that Roam's server issued, and the page never receives a tracked link.",
+   "how": "A search answer and a stay-read answer are stamped with a test key. Every priced seller link must get a token, and no answer may hold a tracked link or an affiliate id. A token must show nothing readable: no seller address, no id, no date. Opening it must lead to the tracked link with the seller page whole inside. A changed token, an ended token, a token from another key, an address sent by the page, and an automated reader must all be refused. With no key on the server, no token is made and no seller is called tracked."
+  },
+  {
    "id": "g-17",
    "rule": "A test run reaches no seller and costs nothing.",
    "how": "The network is switched off for the run and every seller call is counted. No call may have left the machine."

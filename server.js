@@ -12,7 +12,7 @@ const API = { status: require('./api/status'), mcp: require('./api/mcp'), locate
 http.createServer(function (req, res) {
   const url = new URL(req.url, 'http://localhost');
   // The web host sends /go to /api/go (vercel.json) and serves /app from app.html. This server does the same.
-  const m = url.pathname === '/go' ? [0, 'go'] : /^\/api\/([a-z]+)$/.exec(url.pathname);
+  const m = url.pathname === '/go' || /^\/go\/[^/]+$/.test(url.pathname) ? [0, 'go'] : /^\/api\/([a-z]+)$/.exec(url.pathname);
   if (m) {
     const fn = API[m[1]];
     if (!fn) { res.statusCode = 404; res.end('{"error":{"code":"not_found"}}'); return; }

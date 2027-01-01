@@ -2,7 +2,7 @@
 // It runs after the pick. Ranking is fit, then whole-stay total, and never reads this file.
 // The agent decides only how the traveller reaches the seller that was already chosen, attaches tracking where a programme is live,
 // and writes the click to the log. It never types a password, a one-time code, a CAPTCHA answer or a card number.
-// The live link hand-off is the existing /go endpoint and lib/links.js. This file does not replace them. It records, seller by seller,
+// The live link hand-off is the /go/{token} endpoint, lib/click.js and lib/links.js. This file does not replace them. It records, seller by seller,
 // what was read on the seller's and network's public pages on 12 December 2026, and marks everything else "not known".
 
 export type Path = "api" | "together" | "muse" | "affiliate" | "blocked" | "plain";
@@ -370,7 +370,7 @@ export const PORTALS: Record<string, { url: string; points: boolean; short: stri
 
 // The attribution contract: every event the agent writes, and what may never be in it.
 export const EVENTS: { event: string; when: string; fields: string; state: string }[] = [
-  { event: "roam_click", when: "The traveller opens a seller from Roam.", fields: "time, seller, path, network, programme status, affiliate yes or no, sub-ID, stay, room, trip", state: "Live today in /go" },
+  { event: "roam_click", when: "The traveller opens a seller from Roam.", fields: "time, result, token id, seller, path, network, programme status, affiliate yes or no, sub-ID, stay, room, trip", state: "Live today in /go" },
   { event: "roam_return", when: "The traveller comes back and answers Did you book.", fields: "time, sub-ID, answer (booked, not yet, booked elsewhere)", state: "Designed, shown on the booking page" },
   { event: "roam_confirmation", when: "The traveller adds a confirmation.", fields: "time, sub-ID, seller, total, currency, check-in, check-out. The confirmation number stays with the traveller's trip, not in this log.", state: "Designed" },
   { event: "network_postback", when: "The network reports a booking against the sub-ID.", fields: "time, network, sub-ID, booking value, commission, status (pending, approved, rejected)", state: "Designed. Needs a network that sends postbacks or a report Roam reads daily." },

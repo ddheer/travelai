@@ -4,6 +4,7 @@
     "api/*.js": { "maxDuration": 60 }
   },
   "rewrites": [
+    { "source": "/go/:token", "destination": "/api/go?t=:token" },
     { "source": "/go", "destination": "/api/go" }
   ]
 }

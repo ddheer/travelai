@@ -2,6 +2,8 @@
 const { send, sendError, readJson, passcodeOk } = require('../lib/http');
 const { readParty } = require('../lib/party');
 const { quote } = require('../lib/quote');
+const { sellerOf } = require('../lib/links');
+const click = require('../lib/click');
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 function point(lat, lng) { lat = lat == null ? NaN : Number(lat); lng = lng == null ? NaN : Number(lng); return isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat: lat, lng: lng } : null; }
@@ -41,7 +43,8 @@ module.exports = async function (req, res) {
   if (who.error) return sendError(res, 400, 'bad_request', who.error);
   Object.assign(q, who);
   try {
-    send(res, 200, await quote(q));
+    // Each seller link in the answer gets Roam's click token beside it, sealed for this stay, these dates and this party.
+    send(res, 200, click.stamp(await quote(q), { stay: q.name, place: q.city, check_in: q.check_in, check_out: q.check_out, adults: q.adults, ages: q.ages, rooms: q.rooms }, sellerOf));
   } catch (e) {
     const code = (e && e.code) || 'failed';
     sendError(res, STATUS[code] || 502, code, (e && e.message) || 'The quote could not be completed.');
