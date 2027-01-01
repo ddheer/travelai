@@ -151,6 +151,8 @@ const IDENTITY: Record<string, string> = {
 // Rechecks one stay. The quick form reads the rooms at Booking.com. The full form also asks the other sellers again.
 export async function liveQuote(d: Dataset, stay: Stay, c: Criteria, full: boolean): Promise<Stay> {
   const body: Record<string, unknown> = { name: stay.name, city: c.place.trim(), check_in: c.checkIn, check_out: c.checkOut, ...partyOf(c), latitude: stay.lat, longitude: stay.lng };
+  // A vacation rental is one place for the whole party: its price is asked for everyone, as the search asked.
+  if (stay.type === "rental") body.whole_place = true;
   if (stay.ref?.bid) { body.booking_property_id = stay.ref.bid; if (stay.ref.bbt) body.booking_search_usd = stay.ref.bbt; }
   if (d.at) { body.anchor_latitude = d.at.lat; body.anchor_longitude = d.at.lng; }
   const aid = stay.ref?.aid;

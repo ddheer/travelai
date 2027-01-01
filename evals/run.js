@@ -403,6 +403,16 @@ async function guard(lib, app, sets) {
     const words = E.totalWord({ total: 400, perRoom: true }, 2, false), carries = E.linkCarries({ seller: 'Expedia', perRoom: true }, c);
     add('g-26', whole === 999 && one === 800 && /one room at a time/.test(words) && /one room for 2 guests/.test(carries), 'A seller total of $999 for 2 rooms is shown as $' + whole + '. A price of $400 for one room is shown as $' + one + ', labelled “' + words + '”.');
   }
+  // g-32: a whole place is priced for the whole party at every step
+  {
+    const EXP = 'Expedia/search_hotels';
+    const row = { hotel_name: 'Canal House', total_price: 1800, currency: 'USD', url: 'https://www.expedia.com/Canal-House.h1.Hotel-Information', geo_location: { latitude: AMS.lat, longitude: AMS.lng }, tax_and_fee_clarify_message: 'includes taxes & fees' };
+    const ask = async function (extra) { reset(); lib.ctx.answers[EXP] = { data: [row] }; const r = await quote(Object.assign({ name: 'Canal House', city: 'Amsterdam', sellers: ['Expedia'], at: AMS, adults: 7, ages: [9], rooms: 2 }, extra)); const i = lib.ctx.inputs.filter(function (x) { return x.key === EXP; })[0]; return { o: (r.offers || [])[0] || {}, sent: i ? i.input : {} }; };
+    const place = await ask({ whole_place: true }), hotel = await ask({});
+    const okPlace = place.sent.adult_count === 7 && JSON.stringify(place.sent.children_age_list) === '[9]' && !place.o.per_room && place.o.total_usd === 1800 && (place.o.stay_total_usd === undefined || place.o.stay_total_usd === 1800);
+    const okHotel = hotel.sent.adult_count === 4 && hotel.o.per_room === true && hotel.o.stay_total_usd === 3600;
+    add('g-32', okPlace && okHotel, 'A vacation rental, 8 guests, 2 rooms: Expedia was asked for ' + place.sent.adult_count + ' adults and child ages ' + JSON.stringify(place.sent.children_age_list || []) + ', and its $' + place.o.total_usd + ' is shown as the total' + (place.o.per_room ? ', wrongly marked as one room' : ', not multiplied') + '. A hotel: asked for one room for ' + hotel.sent.adult_count + ', marked as one room: ' + (hotel.o.per_room ? 'yes' : 'no') + ', shown for 2 rooms as $' + hotel.o.stay_total_usd + '.');
+  }
   // g-27 to g-29: a kitchen counts only where a seller says so
   {
     let K = null; try { K = require(path.join(lib.dir, 'kitchen.js')); } catch (e) { K = null; }

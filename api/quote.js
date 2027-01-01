@@ -17,6 +17,8 @@ module.exports = async function (req, res) {
     city: String(b.city || '').trim().slice(0, 80),
     check_in: String(b.check_in || ''),
     check_out: String(b.check_out || ''),
+    // True when the search listed this stay as a whole place (a vacation rental). Its price is then asked for the whole party, never for one room.
+    whole_place: b.whole_place === true,
     sellers: Array.isArray(b.sellers) ? b.sellers.map(function (x) { return String(x).slice(0, 30); }).slice(0, 6) : null,
     // Booking.com's own number for the property, as the search returned it. The rooms are opened by this number, never by name.
     booking_id: Number.isInteger(b.booking_property_id) && b.booking_property_id > 0 ? b.booking_property_id : 0,

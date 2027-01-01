@@ -188,8 +188,8 @@ export function totalWord(o: Offer, rooms: number, perNight: boolean, rental = f
   return rental || o.seller === "Airbnb" ? "total for the whole place" : `total for ${rooms} rooms`;
 }
 // What the seller's link tells the seller. It is shown before the traveller agrees to open it.
-export function linkCarries(o: Offer, c: Criteria) {
-  const need = perRoomNeed(c); const many = c.rooms > 1;
+export function linkCarries(o: Offer, c: Criteria, whole = false) {
+  const need = perRoomNeed(c); const many = c.rooms > 1 && !whole;
   const who = c.children > 0 ? "your guests with each child's age" : "your guests";
   if (o.perRoom && many && o.seller !== "Booking.com")
     return `${o.seller} prices one room at a time. This link tells it the stay, your dates and one room for ${need} guest${need === 1 ? "" : "s"}. Set ${c.rooms} rooms there before you book.`;

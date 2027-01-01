@@ -153,6 +153,11 @@
    "how": "The wording is compared letter by letter. It must sit beside the seller hand-off and the card hand-off and in What we do. A seller is labelled tracked only when the server has its format, and never for a comparison site's link. Agoda and Airbnb must be plain links."
   },
   {
+   "id": "g-32",
+   "rule": "A whole place is priced for the whole party at every step, and never multiplied by rooms.",
+   "how": "A vacation rental read again for 8 guests and 2 rooms must be asked of Expedia for all 8, as the search asked, and its total must be shown as given. A hotel for the same party is still asked for one room and marked so."
+  },
+  {
    "id": "g-17",
    "rule": "A test run reaches no seller and costs nothing.",
    "how": "The network is switched off for the run and every seller call is counted. No call may have left the machine."

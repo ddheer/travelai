@@ -128,7 +128,7 @@ export default function BookPage() {
                     </Button>
                   ) : ask ? (
                     <div role="group" aria-label="Before you go" className="mt-3 rounded-lg border bg-muted/50 p-3">
-                      <p className="text-sm font-medium">{linkCarries(line.offer, c)}</p>
+                      <p className="text-sm font-medium">{linkCarries(line.offer, c, stay.type === "rental")}</p>
                       <p className="mt-1 text-sm text-muted-foreground">Nothing else about you leaves Roam. {r.tracked ? "Roam's affiliate reference is added so a booking can be credited to it." : "It carries no reference from Roam."}</p>
                       <div className="mt-3 flex flex-wrap gap-2">
                         <Button asChild className="h-11 px-5"><a href={href} target="_blank" rel="noopener" onClick={() => { setAgreed((x) => [...x, key]); open(full); }}>Agree and {r.button.charAt(0).toLowerCase() + r.button.slice(1)}<ExternalLink aria-hidden /><span className="sr-only">, opens in a new tab</span></a></Button>
