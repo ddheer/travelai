@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Result, Row, SHOW_LABEL, Show, dateLabel, guestLabel, kindOf, money, tidy, whyShort, whyText } from "@/lib/engine";
+import { Result, Row, SHOW_LABEL, Show, dateLabel, guestLabel, kindOf, missingOf, money, tidy, whyShort, whyText } from "@/lib/engine";
 import { EXAMPLE, STAY } from "@/lib/fixture";
 import { Progress as Prog, query, roam, useRoam } from "@/lib/store";
 import { Toggle } from "@/components/ui/toggle";
@@ -253,8 +253,7 @@ export function ResultList({ compact }: { compact?: boolean }) {
 }
 function dataOf0(s: ReturnType<typeof useRoam>) { return s.data; }
 function missingText(s: ReturnType<typeof useRoam>) {
-  const c = s.criteria; const m: string[] = [];
-  if (!c.place.trim()) m.push("a place"); if (!c.datesOpen && !(c.checkIn && c.checkOut)) m.push("dates"); if (!c.adults) m.push("adults");
+  const m = missingOf(s.criteria);   // the same list the search itself checks, so a missing child's age is named
   return m.length ? m : ["a place"];
 }
 

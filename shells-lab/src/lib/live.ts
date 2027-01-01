@@ -207,7 +207,7 @@ export function applyQuote(stay: Stay, q: any, full: boolean): Stay {
   }
   const abSrc = ((q?.sources ?? []) as any[]).find((s) => s.name === "Airbnb");
   if (ab && !listed && abSrc) note = [note, "The Airbnb listing page could not be read this time, so its beds are as Airbnb's search page gave them and its guest limit is not known."].filter(Boolean).join(" ");
-  return { ...stay, rooms, offers, quoted: full ? "full" : "rooms", quoteNote: note || undefined };
+  return { ...stay, rooms, offers, quoted: full ? "full" : "rooms", quoteNote: note || undefined, ...(full ? { readAt: clock(String(q?.quoted_at ?? "")) } : {}) };
 }
 // City suggestions for the place field. No price is read.
 export async function livePlaces(q: string): Promise<{ label: string }[]> {

@@ -379,7 +379,7 @@ export function roomCheck(stay: Stay, o: Offer, room: Room | null): { label: str
   }
   if (!stay.live) return { label: "Room not named", why: "" };
   const s = o.seller;
-  return { label: "Room not named", why: s === "Expedia" ? "Expedia gives one total for the stay and does not say which room."
+  return { label: "Room not named", why: s === "Expedia" ? (o.perRoom ? "Expedia gives one total for one room and does not say which room." : "Expedia gives one total for the stay and does not say which room.")
     : s === "Trivago" ? "Trivago names the seller and its terms, not the room."
     : s === "Tripadvisor" ? "Tripadvisor gives one price and does not say which room."
     : s === "Booking.com" ? (stay.quoted ? "Booking.com named no room for this price." : "Booking.com's rooms have not been read yet.")

@@ -55,6 +55,7 @@ export type Stay = {
   type?: "hotel" | "rental";   // live: from the seller's own word for the property; a hotel when the seller gave none
   quoted?: "rooms" | "full" | "failed";      // live: whether the rooms were read at the seller
   quoteNote?: string;
+  readAt?: string;                            // live: when every seller's price for this stay was last read again
   ref?: { bid: number | null; bbt: number | null; aid?: string };   // the sellers' own numbers for this stay: Booking.com property, its search price, Airbnb listing
 };
 

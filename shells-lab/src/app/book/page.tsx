@@ -101,9 +101,12 @@ export default function BookPage() {
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{r.def.name}</p>
                   {line.offer.via && <p className="mt-1 text-sm text-muted-foreground">{site} passes you to {r.seller}, which takes the booking.</p>}
                   <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm" role="status">
-                    <span><b className="num text-base">{money(line.total!)}</b> <span className="text-muted-foreground">read at {d.readTime}{live ? "" : " · sample data"}</span></span>
+                    <span><b className="num text-base">{money(line.total!)}</b> <span className="text-muted-foreground">read at {stay.readAt ?? d.readTime}{live ? "" : " · sample data"}</span></span>
                     {live && <Button variant="outline" className="h-10" disabled={!!reading} onClick={() => roam.reread(stay.id)}><RefreshCw aria-hidden className={cn(reading && "animate-spin")} />{reading ? "Reading the price again" : "Read the price again"}</Button>}
                   </div>
+                  {line.offer.perRoom && c.rooms > 1 && line.offer.total != null && (
+                    <p className="mt-2 text-sm">{r.seller} gives <b className="num">{money(line.offer.total)}</b> for one room. Roam shows it for your {c.rooms} rooms: <b className="num">{money(line.total!)}</b>. Check the total for {c.rooms} rooms on {r.seller} before you pay.</p>
+                  )}
                   {changed ? (
                     <div role="alert" className="mt-3 rounded-lg border border-warn/50 bg-card p-3">
                       <p className="font-medium">The price changed: {money(was!)} is now {money(line.total!)}.</p>
@@ -241,7 +244,7 @@ export default function BookPage() {
                   ))}
                   <Item k="Cancellation" v={cancelLabel(line.offer)} />
                   <Item k="Seller" v={full} />
-                  <Item k="Price read" v={<span className="num">{d.readTime}{live ? "" : " · sample data"}</span>} />
+                  <Item k="Price read" v={<span className="num">{stay.readAt ?? d.readTime}{live ? "" : " · sample data"}</span>} />
                 </dl>
               ) : (
                 <p className="border-t p-4 text-sm text-muted-foreground">{searchable && live ? "No price to show for this stay now." : "Add dates and guests in the search to see the room, total and seller here."}</p>
