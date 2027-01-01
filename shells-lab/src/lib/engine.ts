@@ -393,10 +393,17 @@ export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean
   const tradeoffs: Row[] = [];
   for (const r of maybe) {
     const f = r.fails[0];
-    if (pick && fairTotal(r) < fairTotal(pick)) {
-      const saving = Math.round(fairTotal(pick) - fairTotal(r));
-      tradeoffs.push({ ...r, saving, head: `Cheaper if you accept ${f.accept}`,
-        body: `You asked ${f.asked}. This ${f.subject} ${f.actual}. It saves ${r.offer.checked ? "" : "up to "}${money(saving)}${r.perNight ? " a night" : ""}. ${r.offer.checked ? "Room checked."
+    // A trade-off shows a lower total than the pick, and is still lower once tax is allowed for in the order.
+    if (pick && r.total < pick.total && fairTotal(r) < fairTotal(pick)) {
+      // The saving is the difference of the two totals as the sellers show them, and a figure only when both include tax.
+      // Nothing is guessed: where a total does not include tax for certain, Roam says the saving is not known.
+      const known = both(r, pick);
+      const saving = known ? Math.round(pick.total - r.total) : undefined;
+      const unsure = r.offer.taxIn === true ? "the pick's total is" : pick.offer.taxIn === true ? "this total is" : "neither total is";
+      const gain = known ? `It saves ${r.offer.checked ? "" : "up to "}${money(saving!)}${r.perNight ? " a night" : ""}.`
+        : `Its total is lower as shown. The saving is not known, because ${unsure} not confirmed to include tax.`;
+      tradeoffs.push({ ...r, saving, head: `${known ? "Cheaper" : "Lower price shown"} if you accept ${f.accept}`,
+        body: `You asked ${f.asked}. This ${f.subject} ${f.actual}. ${gain} ${r.offer.checked ? "Room checked."
           : r.stay.quoted === "failed" ? "Booking.com did not return the rooms of this stay."
           : r.stay.quoted ? "The rooms Booking.com names were read. None has everything you asked."
           : "Room not yet checked."}` });

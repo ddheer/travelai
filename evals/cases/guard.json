@@ -158,6 +158,11 @@
    "how": "A vacation rental read again for 8 guests and 2 rooms must be asked of Expedia for all 8, as the search asked, and its total must be shown as given. A hotel for the same party is still asked for one room and marked so."
   },
   {
+   "id": "g-33",
+   "rule": "A saving is the difference of two totals as the sellers show them, and never a guess.",
+   "how": "A cheaper stay that misses one wish is compared with the pick. With tax in both totals the saving must be the plain difference. Where one total is not confirmed to include tax, no dollar figure may be shown and Roam must say the saving is not known. A stay whose shown total is higher than the pick's must not be called cheaper."
+  },
+  {
    "id": "g-17",
    "rule": "A test run reaches no seller and costs nothing.",
    "how": "The network is switched off for the run and every seller call is counted. No call may have left the machine."

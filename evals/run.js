@@ -413,6 +413,15 @@ async function guard(lib, app, sets) {
     const okHotel = hotel.sent.adult_count === 4 && hotel.o.per_room === true && hotel.o.stay_total_usd === 3600;
     add('g-32', okPlace && okHotel, 'A vacation rental, 8 guests, 2 rooms: Expedia was asked for ' + place.sent.adult_count + ' adults and child ages ' + JSON.stringify(place.sent.children_age_list || []) + ', and its $' + place.o.total_usd + ' is shown as the total' + (place.o.per_room ? ', wrongly marked as one room' : ', not multiplied') + '. A hotel: asked for one room for ' + hotel.sent.adult_count + ', marked as one room: ' + (hotel.o.per_room ? 'yes' : 'no') + ', shown for 2 rooms as $' + hotel.o.stay_total_usd + '.');
   }
+  // g-33: a saving is never a guess
+  if (needApp('g-33')) {
+    const c = crit({ want: ['r9'] }), top = { onStay: { rating: 9.2 } };
+    const run = function (pickExtra, otherTotal, otherExtra) { const res = E.evaluate(c, {}, data([stayOf('A', 500, Object.assign({}, top, pickExtra)), stayOf('B', otherTotal, otherExtra)])); return res.tradeoffs.filter(function (x) { return x.stay.id === 'B'; })[0] || null; };
+    const both = run({}, 400, {}), oneSide = run({}, 400, { taxIn: null }), higher = run({ taxIn: null }, 520, {});
+    const okBoth = !!both && both.saving === 100 && /It saves \$100\./.test(both.body);
+    const okOne = !!oneSide && oneSide.saving === undefined && !/\$/.test(oneSide.body) && /saving is not known/.test(oneSide.body) && !/^Cheaper/.test(oneSide.head);
+    add('g-33', okBoth && okOne && !higher, 'Pick $500 and a stay at $400, tax in both: ' + (both ? 'saving shown as $' + both.saving : 'no trade-off') + '. The same with tax not stated on the $400: ' + (oneSide ? (oneSide.saving === undefined ? 'no figure, “' + oneSide.head + '”' : 'a figure of $' + oneSide.saving) : 'no trade-off') + '. A stay at $520 against a $500 pick with tax not stated: ' + (higher ? 'called cheaper' : 'not called cheaper') + '.');
+  }
   // g-27 to g-29: a kitchen counts only where a seller says so
   {
     let K = null; try { K = require(path.join(lib.dir, 'kitchen.js')); } catch (e) { K = null; }
