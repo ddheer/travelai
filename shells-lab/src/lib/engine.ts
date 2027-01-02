@@ -22,7 +22,22 @@ export type Criteria = {
   anchor: AnchorId | null;     // the example's three places
   near: string;                // live: a landmark, area or address, as typed
   walk: number | null;         // minutes
+  rank?: string[];             // the traveller's own order of what matters: need keys, "near" and "price". Absent: Roam's order
+  soft?: string[];             // needs the traveller marked nice to have. Every other need is a must-have
 };
+// What the traveller can order: each need, the place to stay near, and the total price.
+export type FactorKey = Want | "near" | "price";
+export function factorsOf(c: Criteria): FactorKey[] {
+  const base: FactorKey[] = [...c.want, ...(hasAnchor(c) ? ["near" as const] : []), "price"];
+  const ranked = (c.rank ?? []).filter((k): k is FactorKey => base.includes(k as FactorKey));
+  return [...ranked, ...base.filter((k) => !ranked.includes(k))];
+}
+export const isSoft = (c: Criteria, k: string) => (c.soft ?? []).includes(k);
+export const custom = (c: Criteria) => !!c.rank?.length || !!c.soft?.length;
+export function factorLabel(c: Criteria, k: FactorKey, anchor = "") {
+  return k === "price" ? "Total price" : k === "near" ? `Stay near ${anchor || c.near.trim() || (c.anchor ? ANCHORS[c.anchor].name : "")}${c.walk ? `, within ${c.walk} minutes` : ""}` : WANT_LABEL[k];
+}
+const factorOf = (failKey: string) => (failKey === "walk" ? "near" : failKey);
 // One set of stays, read for one place, dates and party.
 export type Dataset = {
   live: boolean; key: string; stays: Stay[];
@@ -71,6 +86,9 @@ export function tidy(raw: Partial<Criteria> & { who?: unknown }): Criteria {
   c.more = Array.isArray(c.more) ? c.more.filter((x) => typeof x === "string" && x.trim()).slice(0, 8) : [];
   c.want = Array.isArray(c.want) ? c.want.filter((w) => w in WANT_LABEL) : [];
   c.budgetPer = c.budgetPer === "night" ? "night" : "total";
+  const keys = (a: unknown) => (Array.isArray(a) ? a.filter((k) => typeof k === "string" && (k in WANT_LABEL || k === "near" || k === "price")) : []);
+  c.rank = keys(c.rank); c.soft = keys(c.soft).filter((k) => k !== "price");
+  if (!c.rank.length) delete c.rank; if (!c.soft.length) delete c.soft;
   c.rooms = Math.max(1, Number(c.rooms) || 1);
   c.children = Math.max(0, Math.min(8, Math.round(Number(c.children) || 0)));
   const ages = Array.isArray(c.childAges) ? c.childAges : [];
@@ -106,7 +124,19 @@ export type Row = {
   why?: string;                                     // the pick: the reason it is first, in plain words
   flex?: string;                                    // a nudge about cancellation at another seller of the same room
   unread?: boolean;                                 // live: the rooms of this stay have not been read yet
+  gave?: Fail[];                                    // nice-to-have needs this stay does not meet; they never set a stay aside
+  match?: MatchItem[];                              // every need, what the seller states for it, and who states it
+  versus?: string;                                  // what this stay costs against the pick, or the pick against the next stay
 };
+// One need, checked against what a seller states. "yes": confirmed. "unknown": the seller does not state it. "no": not met.
+export type MatchItem = { key: string; need: string; must: boolean; status: "yes" | "unknown" | "no"; stated: string; by: string };
+export function matchCount(m: MatchItem[] = []) {
+  return { n: m.length, yes: m.filter((x) => x.status === "yes").length, unknown: m.filter((x) => x.status === "unknown").length, no: m.filter((x) => x.status === "no").length };
+}
+export function matchText(m: MatchItem[] = []) {
+  const k = matchCount(m);
+  return `${k.yes} of ${k.n} need${k.n === 1 ? "" : "s"} confirmed${k.unknown ? ` · ${k.unknown} not stated` : ""}${k.no ? ` · ${k.no} not met` : ""}`;
+}
 export type Result = {
   state: "need" | "invalid" | "none" | "ok";
   missing: string[];
@@ -114,6 +144,7 @@ export type Result = {
   bends: Bend[];
   pick: Row | null; others: Row[]; tradeoffs: Row[]; aside: Row[];
   asked: string[]; failed: string[]; why?: Record<string, string>;
+  custom?: boolean;                                 // ordered by the traveller's own order of what matters
   readTime: string;
   live: boolean; notes: string[]; read: number;     // read: how many stays the search returned
 };
@@ -332,6 +363,56 @@ function pickWhy(pick: Row, fits: Row[], c: Criteria) {
   const why = lack.length ? `, which is ${lack.join(" and ")}` : "";
   return `Best balance of what you asked${has}. ${gap} ${low.stay.name}${why}.`;
 }
+// Every need beside what the seller states. The source is named only where the answer carries it.
+function matchOf(stay: Stay, room: Room, o: Offer, c: Criteria, d: Dataset, checks: Check[]): MatchItem[] {
+  const roomBy = `${room.from ?? (d.live ? "Booking.com" : o.seller)}${o.sellerRoom ? ` · “${o.sellerRoom}”` : ""}${room.id === "_" ? "" : o.checked ? " · room page read" : " · room page not read yet"}`;
+  const out: MatchItem[] = [];
+  for (const k of factorsOf(c)) {
+    if (k === "price") continue;
+    const ck = checks.find((x) => factorOf(x.key) === k);
+    const w = d.walks[stay.id];
+    const base = { key: k, need: factorLabel(c, k, d.anchor?.name), must: !isSoft(c, k) };
+    if (k === "near") out.push({ ...base, status: ck ? (ck.ok ? "yes" : ck.unknown ? "unknown" : "no") : w ? "yes" : "unknown", stated: w ? `${w.min} minute walk` : "Walk not measured", by: "Walking route measured by Roam" });
+    else if (ck) out.push({ ...base, status: ck.ok ? "yes" : ck.unknown ? "unknown" : "no", stated: ck.label,
+      by: k === "r8" || k === "r9" ? (d.live ? "Guest rating from the seller's answer" : "Guest rating") : k === "free" ? sellerName(o) : roomBy });
+  }
+  return out;
+}
+// The traveller's own order. Stays are compared from the top of the list down. A nice-to-have a stay has comes before one
+// it lacks; the total price is compared where the traveller placed it, so a need below it only decides between equal totals.
+function byOrder(c: Criteria) {
+  const order = factorsOf(c);
+  const lacks = (r: Row, k: string) => (r.gave ?? []).some((f) => factorOf(f.key) === k) ? 1 : 0;
+  return (a: Row, b: Row) => {
+    for (const k of order) {
+      const diff = k === "price" ? Math.round(fairTotal(a)) - Math.round(fairTotal(b)) : isSoft(c, k) ? lacks(a, k) - lacks(b, k) : 0;
+      if (diff) return diff;
+    }
+    return score(a) - score(b);
+  };
+}
+function decider(c: Criteria, a: Row, b: Row): FactorKey | null {
+  const lacks = (r: Row, k: string) => (r.gave ?? []).some((f) => factorOf(f.key) === k) ? 1 : 0;
+  for (const k of factorsOf(c)) {
+    if (k === "price") { if (Math.round(fairTotal(a)) !== Math.round(fairTotal(b))) return k; }
+    else if (isSoft(c, k) && lacks(a, k) !== lacks(b, k)) return k;
+  }
+  return null;
+}
+const gap = (a: Row, b: Row) => both(a, b) ? (a.total === b.total ? "the same total as" : `${money(Math.abs(a.total - b.total))} ${a.total > b.total ? "more" : "less"} than`) : a.total === b.total ? "the same price shown as" : `a ${a.total > b.total ? "higher" : "lower"} price shown than`;
+const taxNote = (a: Row, b: Row) => both(a, b) ? "" : " Tax is not stated on both, so the gap is not known.";
+function pickWhyOrder(pick: Row, fits: Row[], c: Criteria, d: Dataset) {
+  const g = pick.gave ?? [];
+  const gives = g.length ? ` ${g.map((f) => `This ${f.subject} ${f.actual}.`).join(" ")} You marked ${g.length > 1 ? "those" : "that"} nice to have.` : "";
+  if (fits.length === 1) return `The one stay with every must-have.${gives}`;
+  // The reason is told against the lowest total with every must-have: either the pick is that stay, or a need ranked above price put it first.
+  const low = [...fits].sort((x, y) => fairTotal(x) - fairTotal(y))[0];
+  if (low === pick || Math.round(fairTotal(low)) === Math.round(fairTotal(pick))) return `Lowest total of the ${fits.length} stays with every must-have.${gives}`;
+  const k = decider(c, pick, low);
+  if (k === "price" || k === null) return `First in your order of the ${fits.length} stays with every must-have.${gives}`;
+  return `Has ${factorLabel(c, k, d.anchor?.name)}, which you ranked above Total price. It is ${gap(pick, low)} ${low.stay.name}, which does not.${taxNote(pick, low)}${gives}`;
+}
+
 export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean } = {}, d: Dataset = fixtureData(c)): Result {
   const failed = d.live ? d.failed : opt.failed ?? [];
   const base: Result = { state: "need", missing: [], bends: [], pick: null, others: [], tradeoffs: [], aside: [], asked: d.asked, failed, why: d.why, readTime: d.readTime, live: d.live, notes: d.notes, read: d.stays.length };
@@ -350,7 +431,9 @@ export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean
     const site = (o: Offer) => o.seller + "|" + (o.via ?? "");
     const mk = (o: Offer, extra: Partial<Row>): Row => {
       const j = judge(stay, room(o), o, c, d);
-      return { stay, offer: o, room: room(o), total: priceOf(o, c), perNight: c.datesOpen, rooms: c.rooms, checks: j.checks, fails: j.fails, walk, badge, unread: d.live && !stay.quoted,
+      // A nice-to-have that is not met is kept apart: it is shown on the stay and never sets the stay aside.
+      const hard = j.fails.filter((f) => !isSoft(c, factorOf(f.key))); const gave = j.fails.filter((f) => isSoft(c, factorOf(f.key)));
+      return { stay, offer: o, room: room(o), total: priceOf(o, c), perNight: c.datesOpen, rooms: c.rooms, checks: j.checks, fails: hard, gave, match: matchOf(stay, room(o), o, c, d, j.checks), walk, badge, unread: d.live && !stay.quoted,
         others: d.live ? new Set(live.filter((x) => site(x) !== site(o)).map(site)).size : new Set(live.filter((x) => x.room === o.room && x !== o).map((x) => x.seller)).size, ...extra };
     };
     if (!live.length) { continue; }
@@ -367,7 +450,8 @@ export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean
       aside.push(mk(big, { reasons: [partyReason(c, sleeps)], bend: { label: `Search ${n} rooms`, patch: { rooms: n } } }));
       continue;
     }
-    const rows = sized.map((o) => mk(o, {})).sort((a, b) => a.fails.length - b.fails.length || offerCost(a) - offerCost(b));
+    const mine = custom(c); const cmp = byOrder(c);
+    const rows = sized.map((o) => mk(o, {})).sort((a, b) => a.fails.length - b.fails.length || (mine ? cmp(a, b) : 0) || offerCost(a) - offerCost(b));
     const best = rows[0];
     // Same misses, another seller: say what cancellation costs or saves, so the choice is the traveller's.
     const peers = rows.filter((x) => x.fails.length === best.fails.length && x !== best && both(x, best));
@@ -385,11 +469,12 @@ export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean
     else if (best.fails.length === 1) maybe.push(best);
     else aside.push({ ...best, reasons: best.fails.map((f) => sentence(f)) });
   }
-  fits.sort((a, b) => score(a) - score(b));
+  const mine = custom(c);
+  fits.sort(mine ? byOrder(c) : (a, b) => score(a) - score(b));
   const pick = fits[0] ?? null;
-  if (pick) pick.why = pickWhy(pick, fits, c);
-  // After the pick, the rest that fit are listed by total, as their heading says.
-  fits.splice(1, fits.length, ...fits.slice(1).sort((a, b) => a.total - b.total));
+  if (pick) pick.why = mine ? pickWhyOrder(pick, fits, c, d) : pickWhy(pick, fits, c);
+  // After the pick, the rest that fit are listed by total, as their heading says. With the traveller's own order, they stay in it.
+  if (!mine) fits.splice(1, fits.length, ...fits.slice(1).sort((a, b) => a.total - b.total));
   const tradeoffs: Row[] = [];
   for (const r of maybe) {
     const f = r.fails[0];
@@ -425,7 +510,11 @@ export function evaluate(c: Criteria, opt: { failed?: string[]; circle?: boolean
       : "No stay fits everything you asked. Each one is listed below with its reason.";
     return { ...base, state: "none", reason, bends, aside };
   }
-  return { ...base, state: "ok", pick, others: fits.slice(1), tradeoffs, aside };
+  // What each stay costs against the pick, and the pick against the next stay, from the totals as the sellers show them.
+  const second = fits[1] ?? tradeoffs[0] ?? null;
+  if (second) pick.versus = `Next: ${second.stay.name}. Roam's pick is ${gap(pick, second)} it.${taxNote(pick, second)}`;
+  for (const r of [...fits.slice(1), ...tradeoffs]) r.versus = `${gap(r, pick).replace(/^./, (x) => x.toUpperCase())} Roam's pick, ${pick.stay.name}.${taxNote(r, pick)}`;
+  return { ...base, state: "ok", pick, others: fits.slice(1), tradeoffs, aside, custom: mine };
 }
 function sentence(f: Fail) { return `You asked ${f.asked}. This ${f.subject} ${f.actual}.`; }
 

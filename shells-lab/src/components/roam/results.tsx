@@ -14,6 +14,7 @@ import { Progress as Prog, query, roam, useRoam } from "@/lib/store";
 import { Toggle } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 import { StayCard } from "./stay-card";
+import { Priorities } from "./priorities";
 
 export function ResumeCard() {
   const c = tidy({ ...EXAMPLE, want: [...EXAMPLE.want] });
@@ -192,13 +193,14 @@ export function ResultList({ compact }: { compact?: boolean }) {
   if (r.state === "none" && r.live && s.stage)
     return <div aria-busy="true"><p className="mb-3 text-sm text-muted-foreground" role="status">{s.stage}. Reading the rooms of the lowest-priced stays takes up to a minute.</p><SkeletonCards /></div>;
   if (r.state === "invalid" || r.state === "none")
-    return <div className={cn("flex flex-col gap-4 transition-opacity", s.pending && "opacity-60")} aria-busy={s.pending}><Calm r={r} /><Aside rows={r.aside} open /></div>;
+    return <div className={cn("flex flex-col gap-4 transition-opacity", s.pending && "opacity-60")} aria-busy={s.pending}><Calm r={r} />{r.state === "none" && <Priorities open />}<Aside rows={r.aside} open /></div>;
   const why = whyText(r.failed, r.why, s.criteria.place);
   const fitAll = [r.pick!, ...r.others];
   const both = new Set([...fitAll, ...r.tradeoffs, ...r.aside].map((x) => kindOf(x.stay))).size > 1;
   const fit = of(fitAll, show), trade = of(r.tradeoffs, show), aside = of(r.aside, show);
   const noun = show === "all" ? "stays" : SHOW_LABEL[show].toLowerCase();
-  const g = topOf(fit, noun, show === "all" ? "Roam's pick" : "Lowest total");
+  const soft = (s.criteria.soft ?? []).length > 0;
+  const g = topOf(fit, noun, show === "all" ? "Roam's pick" : r.custom ? "First in your order" : "Lowest total", r.custom);
   return (
     <div className={cn("flex flex-col gap-6 transition-opacity duration-200", s.pending && !s.progress && "opacity-60")} aria-busy={s.pending}>
       {s.progress && <Sellers p={s.progress} note={dataOf0(s)?.partial ? "First prices are in. The other sellers are still being read" : undefined} />}
@@ -221,8 +223,9 @@ export function ResultList({ compact }: { compact?: boolean }) {
           ))}
         </div>
       )}
+      <Priorities />
       <p className="num -mb-2 text-sm text-muted-foreground" role="status">
-        {show === "all" && `Checked ${r.read} stay${r.read === 1 ? "" : "s"} across ${r.asked.length - r.failed.length} seller${r.asked.length - r.failed.length === 1 ? "" : "s"} · `}{fit.length} fit everything you asked · {trade.length} trade-off{trade.length === 1 ? "" : "s"}{aside.length > 0 && ` · ${aside.length} set aside`} · prices checked {r.readTime}{s.stage && !s.progress && ` · ${s.stage}`}
+        {show === "all" && `Checked ${r.read} stay${r.read === 1 ? "" : "s"} across ${r.asked.length - r.failed.length} seller${r.asked.length - r.failed.length === 1 ? "" : "s"} · `}{fit.length} {soft ? (fit.length === 1 ? "has every must-have" : "have every must-have") : "fit everything you asked"} · {trade.length} trade-off{trade.length === 1 ? "" : "s"}{aside.length > 0 && ` · ${aside.length} set aside`} · prices checked {r.readTime}{s.stage && !s.progress && ` · ${s.stage}`}
       </p>
       <AnimatePresence mode="popLayout" initial={false}>
         {show !== "all" && fit.length === 0 && <p key="nofit" className="rounded-lg border px-4 py-3 text-sm">No {SHOW_LABEL[show].toLowerCase()} fit everything you asked.{trade.length > 0 && " The closest are below, each with what it gives up."}</p>}
@@ -234,7 +237,7 @@ export function ResultList({ compact }: { compact?: boolean }) {
         )}
         {g.rest.length > 0 && (
           <motion.section layout="position" key="others" aria-label="More that fit">
-            <H n={g.rest.length}>{show === "all" ? "More that fit" : `More ${noun} that fit`}, by total</H>
+            <H n={g.rest.length}>{show === "all" ? "More that fit" : `More ${noun} that fit`}, {r.custom ? "in your order" : "by total"}</H>
             <div className={cn("grid gap-5", compact && "gap-4")}><AnimatePresence mode="popLayout" initial={false}>{(all ? g.rest : g.rest.slice(0, SHOWN)).map((x) => <StayCard key={x.stay.id} row={x} kind="other" compact={compact} />)}</AnimatePresence></div>
             {g.rest.length > SHOWN && <Button variant="outline" className="mt-4 h-11 w-full" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${g.rest.length}`}</Button>}
           </motion.section>
@@ -262,10 +265,10 @@ const of = (rows: Row[], show: Show) => show === "all" ? rows : rows.filter((x) 
 // The few stays worth reading first, each named by the fact that puts it there, then the rest by total.
 // The first is always the lowest total that fits; the others appear only when they are a different stay.
 type Top = { row: Row; tag: string; why: string };
-function topOf(fit: Row[], noun: string, first: string): { top: Top[]; rest: Row[] } {
+function topOf(fit: Row[], noun: string, first: string, mine = false): { top: Top[]; rest: Row[] } {
   if (!fit.length) return { top: [], rest: [] };
   // The first is the engine's pick: the best balance of everything asked. A filtered list starts from its own best.
-  const lead = [...fit].sort((a, b) => score(a) - score(b))[0];
+  const lead = mine ? fit[0] : [...fit].sort((a, b) => score(a) - score(b))[0];
   const low = [...fit].sort((a, b) => fairTotal(a) - fairTotal(b))[0];
   // "More than the lowest" only where both totals include tax; otherwise the gap is not known.
   const more = (x: Row) => x === low || x.total <= low.total ? "" : x.offer.taxIn === true && low.offer.taxIn === true ? ` ${money(x.total - low.total)} more than the lowest.` : " Tax is not stated on both, so the gap is not known.";

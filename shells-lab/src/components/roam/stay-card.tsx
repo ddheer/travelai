@@ -1,10 +1,11 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { Check, CircleHelp, Clock, Footprints, Home, Star, X, CalendarCheck, CalendarX } from "lucide-react";
+import { Check, ChevronDown, CircleHelp, Clock, Footprints, Home, Star, X, CalendarCheck, CalendarX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Row, cancelLabel, dateLabel, guestLabel, money, nightsOf, ratingText, sellerName, taxLabel, totalWord } from "@/lib/engine";
+import { Row, cancelLabel, dateLabel, guestLabel, matchCount, matchText, money, nightsOf, ratingText, sellerName, taxLabel, totalWord } from "@/lib/engine";
 import { query, roam, useRoam } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import { StayPhoto } from "./shell";
@@ -29,6 +30,48 @@ export function Ticks({ row, className }: { row: Row; className?: string }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+// The match: how many of the traveller's needs a seller confirms for this stay. It opens to each need, what the seller
+// states for it and who states it, and then what the stay costs against the next one. A count, never a percentage.
+export function Match({ row, className }: { row: Row; className?: string }) {
+  const s = useRoam(); const [open, setOpen] = useState(false);
+  const m = row.match ?? []; const more = s.criteria.more;
+  if (!m.length && !more.length) return null;
+  const k = matchCount(m); const id = `match-${row.stay.id}`;
+  return (
+    <div data-match className={className}>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
+        className="-mx-1 flex min-h-11 flex-wrap items-center gap-x-1.5 rounded px-1 text-left text-sm font-medium">
+        <span className={cn("num grid size-6 shrink-0 place-items-center rounded-full text-xs", k.yes === k.n && k.n > 0 ? "bg-good text-white" : "border border-warn text-warn")}>{k.yes}</span>
+        <span className="min-w-0 flex-1 basis-40 sm:flex-none sm:basis-auto">{m.length ? matchText(m) : "No need Roam can check"}</span>
+        <span className="flex items-center whitespace-nowrap font-normal text-foreground/75 max-sm:basis-full max-sm:pl-[1.875rem]">{open ? "Hide" : "See"} the proof<ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} aria-hidden /></span>
+      </button>
+      {!open && <Ticks row={row} />}
+      {open && (
+        <div id={id} className="mt-1 border-t">
+          <ul className="divide-y">
+            {m.map((x) => (
+              <li key={x.key} className="grid grid-cols-[1.25rem_1fr] gap-x-2 py-2 text-sm">
+                {x.status === "yes" ? <Check className="mt-0.5 size-4 text-good" aria-hidden /> : x.status === "unknown" ? <CircleHelp className="mt-0.5 size-4 text-warn" aria-hidden /> : <X className="mt-0.5 size-4 text-warn" aria-hidden />}
+                <div className="min-w-0">
+                  <p><span className="font-medium">{x.need}</span><span className="text-foreground/75"> · {x.must ? "must have" : "nice to have"} · {x.status === "yes" ? "confirmed" : x.status === "unknown" ? "not stated" : "not met"}</span></p>
+                  <p className="text-foreground/75">{x.stated}{x.by && <> · {x.by}</>}</p>
+                </div>
+              </li>
+            ))}
+            {more.map((t) => (
+              <li key={t} className="grid grid-cols-[1.25rem_1fr] gap-x-2 py-2 text-sm">
+                <CircleHelp className="mt-0.5 size-4 text-muted-foreground" aria-hidden />
+                <div className="min-w-0"><p><span className="font-medium">{t}</span><span className="text-foreground/75"> · Roam cannot check this yet</span></p><p className="text-foreground/75">Not counted in the match. Check it on the seller's page.</p></div>
+              </li>
+            ))}
+          </ul>
+          {row.versus && <p className="border-t py-2 text-sm">{row.versus}</p>}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -97,7 +140,7 @@ export function StayCard({ row, kind, compact, tag, why }: { row: Row; kind: "pi
         </div>
         {why && <p className="text-sm">{why}</p>}
         {row.flex && kind !== "trade" && <p className="text-sm text-muted-foreground">{row.flex}</p>}
-        <Ticks row={row} />
+        <Match row={row} />
         {live && row.unread && kind === "trade" && (
           <Button variant="outline" className="h-10 w-fit" disabled={quoting.includes(id)} onClick={() => roam.rooms(id)}>{quoting.includes(id) ? "Reading the rooms" : "Read the rooms"}</Button>
         )}
